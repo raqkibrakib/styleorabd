@@ -1,0 +1,6 @@
+{
+  "name": "STYLEORA — Bangladesh Fashion Store",
+  "description": "Contemporary fashion e-commerce platform for men, women, and kids across Bangladesh with bKash, Nagad, SSLCommerz & Cash on Delivery.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

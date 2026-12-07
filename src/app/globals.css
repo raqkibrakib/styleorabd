@@ -1,0 +1,59 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-script: var(--font-script), cursive, sans-serif;
+  --font-serif: var(--font-jakarta), var(--font-hind), system-ui, sans-serif;
+  --font-sans: var(--font-jakarta), var(--font-hind), system-ui, sans-serif;
+  --font-mono: var(--font-mono), ui-monospace, monospace;
+}
+
+:root {
+  --bg-canvas: #ffffff;
+  --bg-ivory: #fff5f9;
+  --bg-stone: #ffe4ef;
+  --border-hairline: #f1dce6;
+  --ink-primary: #111827;
+  --ink-muted: #4b5563;
+  --brand-primary: #d70f64;
+  --brand-primary-dark: #b80b54;
+  --brand-bright: #e21b70;
+  --brand-yellow: #f9c823;
+  --brand-red: #9e0b47;
+  --accent-crimson: #d70f64;
+  --accent-forest: #d70f64;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--bg-canvas);
+  color: var(--ink-primary);
+  font-family: var(--font-jakarta), var(--font-hind), system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-script {
+  font-family: var(--font-script), cursive, sans-serif;
+}
+
+.font-editorial {
+  font-family: var(--font-jakarta), var(--font-hind), system-ui, sans-serif;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+}
