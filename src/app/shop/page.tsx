@@ -21,6 +21,7 @@ export default async function ShopPage({
       categories={db.categories.filter((c) => c.isActive)}
       initialDiscountOnly={sp.discounted === 'true'}
       initialSearch={sp.q || ''}
+      collectionKey="all"
     />
   );
 }

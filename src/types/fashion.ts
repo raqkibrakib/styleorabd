@@ -344,13 +344,29 @@ export interface StoreSettings {
   brandName: string;
   tagline: string;
   taglineBn: string;
+  defaultLang: Lang;
   supportEmail: string;
   supportPhone: string;
   whatsappNumber: string;
   messengerHandle: string;
   storeAddress: string;
+  storeAddressBn: string;
+  storeHours: string;
+  storeHoursBn: string;
+  storeLat: number;
+  storeLng: number;
+  storeMapLabel: string;
+  storeMapLabelBn: string;
+  announcementEnabled: boolean;
   announcementText: string;
   announcementTextBn: string;
+  homeGridLimit: number;
+  showSeasonalCarousel: boolean;
+  showOutfitInspiration: boolean;
+  showJustDropped: boolean;
+  showLimitedEdition: boolean;
+  showTrustStrip: boolean;
+  showStoreMapSection: boolean;
   codEnabled: boolean;
   bkashEnabled: boolean;
   nagadEnabled: boolean;
@@ -358,4 +374,16 @@ export interface StoreSettings {
   autoAssignDelivery: boolean;
   seoTitle: string;
   seoDescription: string;
+}
+
+export interface CustomerMessage {
+  id: number;
+  name: string;
+  phone: string;
+  email: string;
+  topic: string;
+  message: string;
+  deliveryArea: string;
+  status: 'unread' | 'replied';
+  createdAt: string;
 }

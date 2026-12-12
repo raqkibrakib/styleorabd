@@ -15,6 +15,7 @@ import type {
   StoreSettings,
 } from '@/types/fashion';
 import type { GatewayCapability } from '@/lib/server/payments';
+import { authFetch, clearAuthToken } from '@/lib/auth-client';
 
 export interface SelectedDeliveryLocation {
   district: string;
@@ -28,7 +29,8 @@ interface StoreContextValue {
   setDeliveryLocation: (loc: SelectedDeliveryLocation) => void;
   user: ProfileUser | null;
   setUser: (u: ProfileUser | null) => void;
-  refreshSession: () => Promise<void>;
+  setAuthSession: (u: ProfileUser, token?: string | null) => void;
+  refreshSession: (explicitToken?: string | null) => Promise<void>;
   signOut: () => Promise<void>;
   settings: StoreSettings | null;
   categories: Category[];
@@ -37,6 +39,8 @@ interface StoreContextValue {
   paymentGateways: GatewayCapability[];
   featuredReviews: ProductReview[];
   adminBootstrapAvailable: boolean;
+  sessionReady: boolean;
+  storeReady: boolean;
   cart: CartItem[];
   cartCount: number;
   cartSubtotal: number;
@@ -64,8 +68,54 @@ const RECENT_STORAGE_KEY = 'styleora_recent_v1';
 const LANG_STORAGE_KEY = 'styleora_lang_v1';
 const LOCATION_STORAGE_KEY = 'styleora_location_v1';
 
+function readPersistedLang(): Lang | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const ls = window.localStorage.getItem(LANG_STORAGE_KEY);
+    if (ls === 'bn' || ls === 'en') return ls;
+  } catch {
+    // ignore storage restriction
+  }
+  try {
+    const ss = window.sessionStorage.getItem(LANG_STORAGE_KEY);
+    if (ss === 'bn' || ss === 'en') return ss;
+  } catch {
+    // ignore
+  }
+  try {
+    const m = document.cookie.match(/(?:^|;\s*)styleora_lang=(bn|en)/);
+    if (m && (m[1] === 'bn' || m[1] === 'en')) return m[1];
+  } catch {
+    // ignore
+  }
+  return null;
+}
+
+function writePersistedLang(next: Lang): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(LANG_STORAGE_KEY, next);
+  } catch {
+    // ignore
+  }
+  try {
+    window.sessionStorage.setItem(LANG_STORAGE_KEY, next);
+  } catch {
+    // ignore
+  }
+  try {
+    const isHttps = window.location.protocol === 'https:';
+    document.cookie = isHttps
+      ? `styleora_lang=${next}; Path=/; Max-Age=2592000; SameSite=None; Secure`
+      : `styleora_lang=${next}; Path=/; Max-Age=2592000; SameSite=Lax`;
+  } catch {
+    // ignore
+  }
+}
+
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [lang, setLangState] = useState<Lang>('bn');
+  const langExplicitlyChosenRef = React.useRef(false);
   const [deliveryLocation, setDeliveryLocationState] = useState<SelectedDeliveryLocation>({
     district: 'Dhaka',
     area: 'Banani',
@@ -78,6 +128,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [paymentGateways, setPaymentGateways] = useState<GatewayCapability[]>([]);
   const [featuredReviews, setFeaturedReviews] = useState<ProductReview[]>([]);
   const [adminBootstrapAvailable, setAdminBootstrapAvailable] = useState(false);
+  const [sessionReady, setSessionReady] = useState(false);
+  const [storeReady, setStoreReady] = useState(false);
 
   const [cart, setCart] = useState<CartItem[]>([]);
   const [isCartOpen, setIsCartOpen] = useState(false);
@@ -93,12 +145,27 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }, 3200);
   }, []);
 
-  const setLang = useCallback((next: Lang) => {
-    setLangState(next);
-    try {
-      localStorage.setItem(LANG_STORAGE_KEY, next);
-    } catch {
-      // ignore storage errors
+  const setLang = useCallback(
+    (next: Lang) => {
+      langExplicitlyChosenRef.current = true;
+      setLangState(next);
+      if (typeof document !== 'undefined') {
+        document.documentElement.lang = next;
+      }
+      writePersistedLang(next);
+      showToast(next === 'en' ? 'Language switched to English' : 'ভাষা বাংলায় পরিবর্তন হয়েছে');
+    },
+    [showToast]
+  );
+
+  const setAuthSession = useCallback((nextUser: ProfileUser, token?: string | null) => {
+    if (token) {
+      import('@/lib/auth-client').then((m) => m.setAuthToken(token)).catch(() => {});
+    }
+    setUser(nextUser);
+    setSessionReady(true);
+    if (['super_admin', 'admin'].includes(nextUser.role)) {
+      setAdminBootstrapAvailable(false);
     }
   }, []);
 
@@ -112,11 +179,22 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const refreshStoreConfig = useCallback(async () => {
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = controller ? window.setTimeout(() => controller.abort(), 8000) : null;
     try {
-      const res = await fetch('/api/store', { cache: 'no-store' });
+      const res = await fetch('/api/store', { cache: 'no-store', signal: controller?.signal });
       if (!res.ok) return;
       const data = await res.json();
       setSettings(data.settings || null);
+      if (
+        !langExplicitlyChosenRef.current &&
+        (data.settings?.defaultLang === 'bn' || data.settings?.defaultLang === 'en')
+      ) {
+        const savedLang = readPersistedLang();
+        if (!savedLang) {
+          setLangState(data.settings.defaultLang);
+        }
+      }
       setCategories(data.categories || []);
       setBanners(data.banners || []);
       setShippingZones(data.shippingZones || []);
@@ -125,29 +203,51 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       setAdminBootstrapAvailable(Boolean(data.adminBootstrapAvailable));
     } catch {
       // ignore offline error
+    } finally {
+      if (timer) window.clearTimeout(timer);
+      setStoreReady(true);
     }
   }, []);
 
-  const refreshSession = useCallback(async () => {
+  const refreshSession = useCallback(async (explicitToken?: string | null) => {
+    const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = controller ? window.setTimeout(() => controller.abort(), 8000) : null;
     try {
-      const res = await fetch('/api/auth/session', { cache: 'no-store' });
+      const res = await authFetch(
+        '/api/auth/session',
+        { cache: 'no-store', signal: controller?.signal },
+        explicitToken
+      );
       if (!res.ok) return;
       const data = await res.json();
       setUser(data.user || null);
       setNotifications(data.notifications || []);
       setAdminBootstrapAvailable(Boolean(data.adminBootstrapAvailable));
+      if (!data.user && !explicitToken) {
+        clearAuthToken();
+      }
       if (data.user && Array.isArray(data.wishlist) && data.wishlist.length > 0) {
         setWishlistIds(data.wishlist);
       }
     } catch {
       // ignore
+    } finally {
+      if (timer) window.clearTimeout(timer);
+      setSessionReady(true);
     }
   }, []);
 
   useEffect(() => {
+    const pendingLang =
+      typeof window !== 'undefined'
+        ? (window as unknown as { __styleoraPendingLang?: Lang }).__styleoraPendingLang
+        : undefined;
+    const savedLang = pendingLang === 'bn' || pendingLang === 'en' ? pendingLang : readPersistedLang();
+    if (savedLang) {
+      langExplicitlyChosenRef.current = true;
+      setLangState(savedLang);
+    }
     try {
-      const savedLang = localStorage.getItem(LANG_STORAGE_KEY);
-      if (savedLang === 'bn' || savedLang === 'en') setLangState(savedLang);
       const savedLoc = localStorage.getItem(LOCATION_STORAGE_KEY);
       if (savedLoc) {
         const parsedLoc = JSON.parse(savedLoc);
@@ -176,6 +276,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     void refreshStoreConfig();
     void refreshSession();
   }, [refreshSession, refreshStoreConfig]);
+
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      document.documentElement.lang = lang;
+    }
+  }, [lang]);
 
   const persistCart = useCallback((nextCart: CartItem[]) => {
     try {
@@ -323,7 +429,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           : 'Removed from wishlist'
       );
       if (user) {
-        await fetch('/api/account', {
+        await authFetch('/api/account', {
           method: 'PATCH',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ action: 'toggle_wishlist', productId }),
@@ -346,7 +452,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const signOut = useCallback(async () => {
-    await fetch('/api/auth/session', { method: 'DELETE' }).catch(() => {});
+    await authFetch('/api/auth/session', { method: 'DELETE' }).catch(() => {});
+    clearAuthToken();
     setUser(null);
     setNotifications([]);
     showToast(lang === 'bn' ? 'সাইন আউট সম্পন্ন হয়েছে' : 'Signed out');
@@ -364,6 +471,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         setDeliveryLocation,
         user,
         setUser,
+        setAuthSession,
         refreshSession,
         signOut,
         settings,
@@ -373,6 +481,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         paymentGateways,
         featuredReviews,
         adminBootstrapAvailable,
+        sessionReady,
+        storeReady,
         cart,
         cartCount,
         cartSubtotal,
@@ -396,7 +506,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       {toast ? (
         <div
           role="status"
-          className="fixed top-20 right-5 z-50 rounded-full bg-[#D70F64] px-5 py-2.5 text-xs font-bold tracking-wide text-white shadow-xl border border-white/25 no-print"
+          className="fixed bottom-20 left-1/2 -translate-x-1/2 sm:bottom-6 sm:left-6 sm:translate-x-0 z-[120] pointer-events-none max-w-[92vw] truncate rounded-full bg-[#111827] px-5 py-2.5 text-xs font-bold tracking-wide text-white shadow-2xl border border-white/20 no-print"
         >
           {toast}
         </div>

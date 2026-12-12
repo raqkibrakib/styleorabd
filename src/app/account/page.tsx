@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Bell, Heart, LogOut, MapPin, Package, RotateCcw, Trash2, User } from 'lucide-react';
 import { useStore } from '@/components/StoreProvider';
+import { authFetch } from '@/lib/auth-client';
 import {
   BANGLADESH_DISTRICTS,
   formatBdt,
@@ -50,7 +51,7 @@ function AccountInner() {
   const loadAccount = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/account', { cache: 'no-store' });
+      const res = await authFetch('/api/account', { cache: 'no-store' });
       if (res.status === 401) {
         setLoading(false);
         return;
@@ -108,7 +109,7 @@ function AccountInner() {
 
   const handleSaveAddress = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = await fetch('/api/account', {
+    const res = await authFetch('/api/account', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -133,7 +134,7 @@ function AccountInner() {
   };
 
   const handleDeleteAddress = async (addressId: number) => {
-    await fetch('/api/account', {
+    await authFetch('/api/account', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action: 'delete_address', addressId }),
@@ -143,7 +144,7 @@ function AccountInner() {
 
   const handleRequestReturn = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = await fetch('/api/account', {
+    const res = await authFetch('/api/account', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -168,7 +169,7 @@ function AccountInner() {
 
   const handleUpdateProfile = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = await fetch('/api/account', {
+    const res = await authFetch('/api/account', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -187,7 +188,7 @@ function AccountInner() {
 
   const handlePasswordChange = async (e: React.FormEvent) => {
     e.preventDefault();
-    const res = await fetch('/api/account', {
+    const res = await authFetch('/api/account', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -613,7 +614,7 @@ function AccountInner() {
               <button
                 type="button"
                 onClick={async () => {
-                  await fetch('/api/account', {
+                  await authFetch('/api/account', {
                     method: 'PATCH',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ action: 'mark_notifications_read' }),

@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { CheckCircle2, Phone, RefreshCw, Truck } from 'lucide-react';
 import { useStore } from '@/components/StoreProvider';
+import { authFetch } from '@/lib/auth-client';
 import { formatBdt, ORDER_STATUS_META } from '@/lib/bangladesh';
 import type { DeliveryStaff, Order } from '@/types/fashion';
 
@@ -24,7 +25,7 @@ export default function DeliveryDashboardPage() {
   const loadDelivery = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch('/api/delivery', { cache: 'no-store' });
+      const res = await authFetch('/api/delivery', { cache: 'no-store' });
       if (res.status === 401 || res.status === 403) {
         setForbidden(true);
         return;
@@ -45,7 +46,7 @@ export default function DeliveryDashboardPage() {
 
   const toggleAvailability = async () => {
     if (!staff) return;
-    const res = await fetch('/api/delivery', {
+    const res = await authFetch('/api/delivery', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -61,7 +62,7 @@ export default function DeliveryDashboardPage() {
   };
 
   const updateOrderDelivery = async (orderId: number, deliveryStatus: string) => {
-    const res = await fetch('/api/delivery', {
+    const res = await authFetch('/api/delivery', {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({

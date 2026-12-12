@@ -21,6 +21,7 @@ export default async function SearchPage({
       initialProducts={products}
       categories={db.categories.filter((c) => c.isActive)}
       initialSearch={q}
+      isSearchPage
     />
   );
 }

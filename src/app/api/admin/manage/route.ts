@@ -31,9 +31,12 @@ export async function POST(req: NextRequest) {
       const cat = db.categories.find((c) => c.id === id);
       if (!cat) return NextResponse.json({ error: 'Category not found.' }, { status: 404 });
       cat.name = name;
-      cat.nameBn = String(body.nameBn || cat.nameBn);
-      cat.description = String(body.description || cat.description);
-      cat.imageUrl = String(body.imageUrl || cat.imageUrl);
+      cat.nameBn = String(body.nameBn ?? cat.nameBn);
+      cat.description = String(body.description ?? cat.description);
+      cat.imageUrl = String(body.imageUrl ?? cat.imageUrl);
+      if (typeof body.audience === 'string') {
+        cat.audience = body.audience as typeof cat.audience;
+      }
       cat.isActive = typeof body.isActive === 'boolean' ? body.isActive : cat.isActive;
       return NextResponse.json({ category: cat });
     }
@@ -121,9 +124,16 @@ export async function POST(req: NextRequest) {
 
   if (action === 'save_banner') {
     const id = body.id ? Number(body.id) : null;
+    const validPlacements = new Set(['hero', 'announcement', 'promotional', 'seasonal']);
+    const incomingPlacement =
+      typeof body.placement === 'string' && validPlacements.has(body.placement)
+        ? (body.placement as 'hero' | 'announcement' | 'promotional' | 'seasonal')
+        : undefined;
+
     if (id) {
       const banner = db.banners.find((b) => b.id === id);
       if (!banner) return NextResponse.json({ error: 'Banner not found.' }, { status: 404 });
+      if (incomingPlacement) banner.placement = incomingPlacement;
       banner.title = String(body.title ?? banner.title);
       banner.titleBn = String(body.titleBn ?? banner.titleBn);
       banner.subtitle = String(body.subtitle ?? banner.subtitle);
@@ -132,25 +142,126 @@ export async function POST(req: NextRequest) {
       banner.ctaLabelBn = String(body.ctaLabelBn ?? banner.ctaLabelBn);
       banner.ctaHref = String(body.ctaHref ?? banner.ctaHref);
       banner.imageUrl = String(body.imageUrl ?? banner.imageUrl);
+      if (typeof body.sortOrder === 'number' && Number.isFinite(body.sortOrder)) {
+        banner.sortOrder = Math.max(1, Math.round(body.sortOrder));
+      }
       banner.isActive = typeof body.isActive === 'boolean' ? body.isActive : banner.isActive;
-      return NextResponse.json({ banner });
+      db.banners.sort((a, b) => a.sortOrder - b.sortOrder);
+      return NextResponse.json({ banner, banners: db.banners });
     }
+    const maxSort = db.banners.reduce((m, b) => Math.max(m, b.sortOrder || 0), 0);
+    const nextBannerId = Math.max(db.seq.banner, ...db.banners.map((b) => b.id), 0) + 1;
+    db.seq.banner = nextBannerId;
     const banner = {
-      id: ++db.seq.banner,
-      placement: (body.placement as 'hero' | 'announcement' | 'promotional' | 'seasonal') || 'promotional',
+      id: nextBannerId,
+      placement: incomingPlacement || 'hero',
       title: String(body.title || 'New Season'),
       titleBn: String(body.titleBn || 'নতুন কালেকশন'),
       subtitle: String(body.subtitle || ''),
       subtitleBn: String(body.subtitleBn || ''),
-      ctaLabel: String(body.ctaLabel || 'Shop Now'),
+      ctaLabel: String(body.ctaLabel || 'SHOP NOW'),
       ctaLabelBn: String(body.ctaLabelBn || 'শপ করুন'),
       ctaHref: String(body.ctaHref || '/shop'),
       imageUrl: String(body.imageUrl || '/images/hero_fashion_campaign.jpg'),
-      sortOrder: db.banners.length + 1,
-      isActive: true,
+      sortOrder:
+        typeof body.sortOrder === 'number' && Number.isFinite(body.sortOrder)
+          ? Math.max(1, Math.round(body.sortOrder))
+          : maxSort + 1,
+      isActive: typeof body.isActive === 'boolean' ? body.isActive : true,
     };
     db.banners.push(banner);
-    return NextResponse.json({ banner }, { status: 201 });
+    db.banners.sort((a, b) => a.sortOrder - b.sortOrder);
+    return NextResponse.json({ banner, banners: db.banners }, { status: 201 });
+  }
+
+  if (action === 'save_all_banners') {
+    const list = Array.isArray(body.banners) ? (body.banners as Array<Record<string, unknown>>) : [];
+    const validPlacements = new Set(['hero', 'announcement', 'promotional', 'seasonal']);
+    for (const item of list) {
+      const id = Number(item.id);
+      const banner = db.banners.find((b) => b.id === id);
+      if (!banner) continue;
+      if (typeof item.placement === 'string' && validPlacements.has(item.placement)) {
+        banner.placement = item.placement as typeof banner.placement;
+      }
+      banner.title = String(item.title ?? banner.title);
+      banner.titleBn = String(item.titleBn ?? banner.titleBn);
+      banner.subtitle = String(item.subtitle ?? banner.subtitle);
+      banner.subtitleBn = String(item.subtitleBn ?? banner.subtitleBn);
+      banner.ctaLabel = String(item.ctaLabel ?? banner.ctaLabel);
+      banner.ctaLabelBn = String(item.ctaLabelBn ?? banner.ctaLabelBn);
+      banner.ctaHref = String(item.ctaHref ?? banner.ctaHref);
+      banner.imageUrl = String(item.imageUrl ?? banner.imageUrl);
+      if (typeof item.sortOrder === 'number' && Number.isFinite(item.sortOrder)) {
+        banner.sortOrder = Math.max(1, Math.round(item.sortOrder));
+      }
+      banner.isActive = typeof item.isActive === 'boolean' ? item.isActive : banner.isActive;
+    }
+    db.banners.sort((a, b) => a.sortOrder - b.sortOrder);
+    return NextResponse.json({ banners: db.banners });
+  }
+
+  if (action === 'duplicate_banner') {
+    const id = Number(body.id);
+    const source = db.banners.find((b) => b.id === id);
+    if (!source) return NextResponse.json({ error: 'Banner not found.' }, { status: 404 });
+    const maxSort = db.banners.reduce((m, b) => Math.max(m, b.sortOrder || 0), 0);
+    const nextBannerId = Math.max(db.seq.banner, ...db.banners.map((b) => b.id), 0) + 1;
+    db.seq.banner = nextBannerId;
+    const copy = {
+      ...source,
+      id: nextBannerId,
+      title: `${source.title} (Copy)`,
+      titleBn: `${source.titleBn} (কপি)`,
+      sortOrder: maxSort + 1,
+    };
+    db.banners.push(copy);
+    db.banners.sort((a, b) => a.sortOrder - b.sortOrder);
+    return NextResponse.json({ banner: copy, banners: db.banners }, { status: 201 });
+  }
+
+  if (action === 'reorder_banner') {
+    const id = Number(body.id);
+    const direction = body.direction === 'up' ? 'up' : 'down';
+    db.banners.sort((a, b) => a.sortOrder - b.sortOrder);
+    const idx = db.banners.findIndex((b) => b.id === id);
+    if (idx < 0) return NextResponse.json({ error: 'Banner not found.' }, { status: 404 });
+    const swapIdx = direction === 'up' ? idx - 1 : idx + 1;
+    if (swapIdx >= 0 && swapIdx < db.banners.length) {
+      const current = db.banners[idx];
+      const target = db.banners[swapIdx];
+      db.banners[idx] = target;
+      db.banners[swapIdx] = current;
+      db.banners.forEach((b, i) => {
+        b.sortOrder = i + 1;
+      });
+    }
+    return NextResponse.json({ banners: db.banners });
+  }
+
+  if (action === 'delete_banner') {
+    const id = Number(body.id);
+    const idx = db.banners.findIndex((b) => b.id === id);
+    if (idx < 0) return NextResponse.json({ error: 'Banner not found.' }, { status: 404 });
+    db.banners.splice(idx, 1);
+    db.banners.forEach((b, i) => {
+      b.sortOrder = i + 1;
+    });
+    return NextResponse.json({ deleted: true, banners: db.banners });
+  }
+
+  if (action === 'restock_low_stock') {
+    const addAmount = Math.max(1, Math.min(100, Number(body.amount || 10)));
+    let updatedCount = 0;
+    for (const product of db.products) {
+      for (const variant of product.variants) {
+        if (variant.isActive && variant.stockQuantity <= variant.lowStockThreshold) {
+          variant.stockQuantity += addAmount;
+          updatedCount++;
+        }
+      }
+    }
+    return NextResponse.json({ updatedCount, addAmount });
   }
 
   if (action === 'moderate_review') {
@@ -174,13 +285,35 @@ export async function POST(req: NextRequest) {
       if (typeof s.brandName === 'string' && s.brandName.trim()) db.settings.brandName = s.brandName.trim();
       if (typeof s.tagline === 'string') db.settings.tagline = s.tagline;
       if (typeof s.taglineBn === 'string') db.settings.taglineBn = s.taglineBn;
+      if (s.defaultLang === 'bn' || s.defaultLang === 'en') db.settings.defaultLang = s.defaultLang;
       if (typeof s.supportEmail === 'string') db.settings.supportEmail = s.supportEmail;
       if (typeof s.supportPhone === 'string') db.settings.supportPhone = s.supportPhone;
       if (typeof s.whatsappNumber === 'string') db.settings.whatsappNumber = s.whatsappNumber;
       if (typeof s.messengerHandle === 'string') db.settings.messengerHandle = s.messengerHandle;
       if (typeof s.storeAddress === 'string') db.settings.storeAddress = s.storeAddress;
+      if (typeof s.storeAddressBn === 'string') db.settings.storeAddressBn = s.storeAddressBn;
+      if (typeof s.storeHours === 'string') db.settings.storeHours = s.storeHours;
+      if (typeof s.storeHoursBn === 'string') db.settings.storeHoursBn = s.storeHoursBn;
+      if (typeof s.storeMapLabel === 'string') db.settings.storeMapLabel = s.storeMapLabel;
+      if (typeof s.storeMapLabelBn === 'string') db.settings.storeMapLabelBn = s.storeMapLabelBn;
+      if (typeof s.storeLat === 'number' && Number.isFinite(s.storeLat)) {
+        db.settings.storeLat = Math.max(-90, Math.min(90, s.storeLat));
+      }
+      if (typeof s.storeLng === 'number' && Number.isFinite(s.storeLng)) {
+        db.settings.storeLng = Math.max(-180, Math.min(180, s.storeLng));
+      }
+      if (typeof s.announcementEnabled === 'boolean') db.settings.announcementEnabled = s.announcementEnabled;
       if (typeof s.announcementText === 'string') db.settings.announcementText = s.announcementText;
       if (typeof s.announcementTextBn === 'string') db.settings.announcementTextBn = s.announcementTextBn;
+      if (typeof s.homeGridLimit === 'number' && Number.isFinite(s.homeGridLimit)) {
+        db.settings.homeGridLimit = Math.max(6, Math.min(48, Math.round(s.homeGridLimit)));
+      }
+      if (typeof s.showSeasonalCarousel === 'boolean') db.settings.showSeasonalCarousel = s.showSeasonalCarousel;
+      if (typeof s.showOutfitInspiration === 'boolean') db.settings.showOutfitInspiration = s.showOutfitInspiration;
+      if (typeof s.showJustDropped === 'boolean') db.settings.showJustDropped = s.showJustDropped;
+      if (typeof s.showLimitedEdition === 'boolean') db.settings.showLimitedEdition = s.showLimitedEdition;
+      if (typeof s.showTrustStrip === 'boolean') db.settings.showTrustStrip = s.showTrustStrip;
+      if (typeof s.showStoreMapSection === 'boolean') db.settings.showStoreMapSection = s.showStoreMapSection;
       if (typeof s.codEnabled === 'boolean') db.settings.codEnabled = s.codEnabled;
       if (typeof s.bkashEnabled === 'boolean') db.settings.bkashEnabled = s.bkashEnabled;
       if (typeof s.nagadEnabled === 'boolean') db.settings.nagadEnabled = s.nagadEnabled;
@@ -256,6 +389,36 @@ export async function POST(req: NextRequest) {
     const cred = db.localCredentials.get(profile.email.toLowerCase());
     if (cred) cred.role = role;
     return NextResponse.json({ profile });
+  }
+
+  if (action === 'update_admin_pin') {
+    if (!hasRole(user, ['super_admin', 'admin'])) {
+      return NextResponse.json({ error: 'Admin authorization required.' }, { status: 403 });
+    }
+    const newPin = String(body.pin || '').trim();
+    if (newPin.length < 4 || newPin.length > 64) {
+      return NextResponse.json({ error: 'Passcode must be 4 to 64 characters.' }, { status: 400 });
+    }
+    const hash = hashPassword(newPin);
+    db.adminClaimed = true;
+    db.adminPinHash = hash;
+    return NextResponse.json({ updated: true });
+  }
+
+  if (action === 'mark_message_replied') {
+    const id = Number(body.id);
+    const msg = db.customerMessages.find((m) => m.id === id);
+    if (!msg) return NextResponse.json({ error: 'Message not found.' }, { status: 404 });
+    msg.status = msg.status === 'replied' ? 'unread' : 'replied';
+    return NextResponse.json({ customerMessage: msg });
+  }
+
+  if (action === 'delete_message') {
+    const id = Number(body.id);
+    const idx = db.customerMessages.findIndex((m) => m.id === id);
+    if (idx < 0) return NextResponse.json({ error: 'Message not found.' }, { status: 404 });
+    db.customerMessages.splice(idx, 1);
+    return NextResponse.json({ deleted: true });
   }
 
   return NextResponse.json({ error: 'Unsupported management action.' }, { status: 400 });

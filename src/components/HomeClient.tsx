@@ -1,27 +1,38 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowRight,
+  Check,
   ChevronLeft,
   ChevronRight,
+  Clock,
+  Copy,
   Headphones,
   Layers,
   MapPin,
+  MessageCircle,
+  Navigation,
+  Phone,
   Play,
+  QrCode,
   RotateCcw,
+  Send,
   ShieldCheck,
   Shirt,
   ShoppingBag,
   Sparkles,
+  Store,
   Truck,
   X,
 } from 'lucide-react';
 import type { Banner, Category, Product, ProductReview } from '@/types/fashion';
 import { useStore } from '@/components/StoreProvider';
 import { ProductCard } from '@/components/ProductCard';
-import { formatBdt, toBengaliDigits } from '@/lib/bangladesh';
+import { FreeBangladeshMap } from '@/components/FreeBangladeshMap';
+import { QrCodeCard } from '@/components/QrCodeCard';
+import { BANGLADESH_DISTRICTS, formatBdt, toBengaliDigits } from '@/lib/bangladesh';
 
 interface HomeClientProps {
   initialProducts: Product[];
@@ -29,63 +40,6 @@ interface HomeClientProps {
   initialBanners: Banner[];
   initialReviews: ProductReview[];
 }
-
-const SEASONAL_CARDS = [
-  {
-    id: 'sunny-days',
-    label: 'SUNNY DAYS',
-    labelBn: 'রোদেলা দিন',
-    href: '/women',
-    image: '/images/fashion_women_atelier.jpg',
-    bgClass: 'bg-gradient-to-b from-[#F9C823] via-[#FFD84D] to-[#F59E0B]',
-    tintClass: 'bg-[#F9C823]/10',
-  },
-  {
-    id: 'sea-breeze',
-    label: 'SEA BREEZE',
-    labelBn: 'সমুদ্র হাওয়া',
-    href: '/shirts',
-    image: '/images/fashion_men_tailored.jpg',
-    bgClass: 'bg-gradient-to-b from-[#FF5C9D] via-[#F472B6] to-[#E21B70]',
-    tintClass: 'bg-[#FF5C9D]/10',
-  },
-  {
-    id: 'city-vibes',
-    label: 'CITY VIBES',
-    labelBn: 'সিটি ভাইবস',
-    href: '/hoodies-jackets',
-    image: '/images/fashion_outerwear_denim.jpg',
-    bgClass: 'bg-gradient-to-b from-[#E21B70] via-[#D70F64] to-[#9E0B47]',
-    tintClass: 'bg-[#D70F64]/15',
-  },
-  {
-    id: 'weekend-escapes',
-    label: 'WEEKEND ESCAPES',
-    labelBn: 'উইকেন্ড লুক',
-    href: '/panjabi',
-    image: '/images/fashion_panjabi_festive.jpg',
-    bgClass: 'bg-gradient-to-b from-[#FFF0F6] via-[#FFD6E7] to-[#FFC2DC]',
-    tintClass: 'bg-[#FFF0F6]/10',
-  },
-  {
-    id: 'junior-cotton',
-    label: 'JUNIOR COTTON',
-    labelBn: 'ছোটদের কটন',
-    href: '/kids',
-    image: '/images/fashion_kids_collection.jpg',
-    bgClass: 'bg-gradient-to-b from-[#FDE047] via-[#F9C823] to-[#F59E0B]',
-    tintClass: 'bg-[#F9C823]/10',
-  },
-  {
-    id: 'dhaka-denim',
-    label: 'ATELIER DENIM',
-    labelBn: 'স্টুডিও ডেনিম',
-    href: '/jeans-pants',
-    image: '/images/hero_fashion_campaign.jpg',
-    bgClass: 'bg-gradient-to-b from-[#FB7185] via-[#E11D48] to-[#D70F64]',
-    tintClass: 'bg-[#D70F64]/10',
-  },
-];
 
 const STYLE_ARTICLES = [
   {
@@ -132,45 +86,219 @@ const STYLE_ARTICLES = [
 export function HomeClient({ initialProducts, initialBanners }: HomeClientProps) {
   const {
     lang,
+    user,
+    settings,
     banners: storeBanners,
     deliveryLocation,
+    setDeliveryLocation,
     cartCount,
     cartSubtotal,
     setIsCartOpen,
     addToCart,
+    showToast,
   } = useStore();
-  const [carouselIndex, setCarouselIndex] = useState(0);
+  const [products, setProducts] = useState<Product[]>(initialProducts);
+  const [heroSlideIdx, setHeroSlideIdx] = useState(0);
+  const [heroPaused, setHeroPaused] = useState(false);
   const [activeTab, setActiveTab] = useState<
     'all' | 'new' | 'men' | 'women' | 'kids' | 'panjabi' | 'tees'
   >('all');
   const [storyOpen, setStoryOpen] = useState(false);
   const [articlesOpen, setArticlesOpen] = useState(false);
+  const [storeQrOpen, setStoreQrOpen] = useState(false);
+  const [copiedPromo, setCopiedPromo] = useState(false);
+  const [originUrl, setOriginUrl] = useState('https://styleora.bd');
+
+  // Online delivery address quick setter
+  const [addrDistrict, setAddrDistrict] = useState(deliveryLocation.district || 'Dhaka');
+  const [addrArea, setAddrArea] = useState(deliveryLocation.area || 'Banani');
+  const [addrSavedNote, setAddrSavedNote] = useState(false);
+
+  // Direct customer message form
+  const [msgName, setMsgName] = useState('');
+  const [msgPhone, setMsgPhone] = useState('');
+  const [msgTopic, setMsgTopic] = useState('সাইজ ও পোশাক তথ্য');
+  const [msgText, setMsgText] = useState('');
+  const [msgSending, setMsgSending] = useState(false);
+  const [msgError, setMsgError] = useState('');
+  const [msgSentSummary, setMsgSentSummary] = useState<{ id: number; name: string } | null>(null);
+
+  useEffect(() => {
+    setAddrDistrict(deliveryLocation.district || 'Dhaka');
+    setAddrArea(deliveryLocation.area || '');
+  }, [deliveryLocation.district, deliveryLocation.area]);
+
+  useEffect(() => {
+    if (user) {
+      setMsgName((prev) => prev || user.fullName || '');
+      setMsgPhone((prev) => prev || user.phone || '');
+    }
+  }, [user]);
 
   const activeBanners = storeBanners.length > 0 ? storeBanners : initialBanners;
-  const heroBanner = activeBanners.find((b) => b.placement === 'hero') || activeBanners[0];
-  const promoBanner = activeBanners.find((b) => b.placement === 'promotional');
+  const heroSlides = React.useMemo(() => {
+    const heroes = activeBanners
+      .filter((b) => b.placement === 'hero' && b.isActive)
+      .sort((a, b) => (a.sortOrder ?? a.id) - (b.sortOrder ?? b.id));
+    if (heroes.length >= 1) return heroes;
+    const base = activeBanners[0];
+    if (base) return [base];
+    return [
+      {
+        id: 901,
+        placement: 'hero' as const,
+        title: 'Meet Your New Season',
+        titleBn: 'নতুন ফ্যাশন সিজন',
+        subtitle: 'FRESH LOOKS. BOLD YOU.',
+        subtitleBn: 'নতুন লুক। প্রাণবন্ত আপনি।',
+        ctaLabel: 'SHOP NEW IN',
+        ctaLabelBn: 'নতুন কালেকশন দেখুন',
+        ctaHref: '/new-arrivals',
+        imageUrl: '/images/fashion_women_atelier.jpg',
+        sortOrder: 1,
+        isActive: true,
+      },
+    ];
+  }, [activeBanners]);
 
-  const justDropped = initialProducts.filter((p) => p.isNewArrival).slice(0, 3);
-  const droppedList = justDropped.length >= 3 ? justDropped : initialProducts.slice(0, 3);
+  useEffect(() => {
+    if (!storyOpen && !articlesOpen && !storeQrOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setStoryOpen(false);
+        setArticlesOpen(false);
+        setStoreQrOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [storyOpen, articlesOpen, storeQrOpen]);
+
+  useEffect(() => {
+    if (heroSlideIdx >= heroSlides.length) {
+      setHeroSlideIdx(0);
+    }
+  }, [heroSlideIdx, heroSlides.length]);
+
+  useEffect(() => {
+    if (heroPaused || heroSlides.length <= 1) return;
+    if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return;
+    }
+    const timer = window.setInterval(() => {
+      setHeroSlideIdx((prev) => (prev + 1) % heroSlides.length);
+    }, 5500);
+    return () => window.clearInterval(timer);
+  }, [heroPaused, heroSlides.length]);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      setOriginUrl(window.location.origin);
+    }
+    let cancelled = false;
+    fetch('/api/products?sort=bestseller', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!cancelled && Array.isArray(data?.products)) {
+          setProducts(data.products);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const heroBanner = heroSlides[heroSlideIdx] || heroSlides[0];
+  const promoBanner = activeBanners
+    .filter((b) => b.placement === 'promotional' && b.isActive)
+    .sort((a, b) => (a.sortOrder ?? a.id) - (b.sortOrder ?? b.id))[0];
+
+  const justDropped = products.filter((p) => p.isNewArrival).slice(0, 3);
+  const droppedList = justDropped.length >= 3 ? justDropped : products.slice(0, 3);
 
   const limitedEditionItem =
-    initialProducts.find((p) => p.slug.includes('jamdani') || p.categorySlug === 'panjabi') ||
-    initialProducts.find((p) => p.isBestSeller) ||
-    initialProducts[0];
+    products.find((p) => p.slug.includes('jamdani') || p.categorySlug === 'panjabi') ||
+    products.find((p) => p.isBestSeller) ||
+    products[0];
 
-  const visibleSeasonal = Array.from({ length: 4 }, (_, idx) => {
-    return SEASONAL_CARDS[(carouselIndex + idx) % SEASONAL_CARDS.length];
-  });
-
-  const handlePrevSeason = () => {
-    setCarouselIndex((prev) => (prev - 1 + SEASONAL_CARDS.length) % SEASONAL_CARDS.length);
+  const handleSaveAddress = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanDistrict = addrDistrict.trim() || 'Dhaka';
+    const cleanArea = addrArea.trim() || cleanDistrict;
+    setDeliveryLocation({ district: cleanDistrict, area: cleanArea });
+    setAddrSavedNote(true);
+    window.setTimeout(() => setAddrSavedNote(false), 3500);
+    showToast(
+      lang === 'bn'
+        ? `ডেলিভারি ঠিকানা সেভ হয়েছে: ${cleanArea}, ${cleanDistrict}`
+        : `Delivery address saved: ${cleanArea}, ${cleanDistrict}`
+    );
   };
 
-  const handleNextSeason = () => {
-    setCarouselIndex((prev) => (prev + 1) % SEASONAL_CARDS.length);
+  const handleSendDirectMessage = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setMsgError('');
+    setMsgSentSummary(null);
+    if (msgName.trim().length < 2) {
+      setMsgError(lang === 'bn' ? 'অনুগ্রহ করে আপনার নাম লিখুন।' : 'Please enter your name.');
+      return;
+    }
+    if (msgPhone.trim().length < 5) {
+      setMsgError(
+        lang === 'bn'
+          ? 'অনুগ্রহ করে সঠিক মোবাইল নম্বর লিখুন।'
+          : 'Please enter a valid mobile number.'
+      );
+      return;
+    }
+    if (msgText.trim().length < 3) {
+      setMsgError(
+        lang === 'bn' ? 'অনুগ্রহ করে আপনার মেসেজ লিখুন।' : 'Please write your message.'
+      );
+      return;
+    }
+
+    setMsgSending(true);
+    try {
+      const res = await fetch('/api/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: msgName.trim(),
+          phone: msgPhone.trim(),
+          topic: msgTopic,
+          message: msgText.trim(),
+          deliveryArea: `${addrDistrict}${addrArea.trim() ? `, ${addrArea.trim()}` : ''}`,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setMsgError(
+          data.error ||
+            (lang === 'bn' ? 'মেসেজ পাঠানো যায়নি, আবার চেষ্টা করুন।' : 'Could not send message.')
+        );
+        return;
+      }
+      setMsgSentSummary({
+        id: data.customerMessage?.id || 1,
+        name: msgName.trim(),
+      });
+      setMsgText('');
+      showToast(
+        lang === 'bn'
+          ? 'আপনার মেসেজ আমাদের অনলাইন টিমে পৌঁছে গেছে!'
+          : 'Your message has been sent to our online team!'
+      );
+    } catch {
+      setMsgError(lang === 'bn' ? 'নেটওয়ার্ক সমস্যা, আবার চেষ্টা করুন।' : 'Network error.');
+    } finally {
+      setMsgSending(false);
+    }
   };
 
-  const filteredCatalog = initialProducts
+  const homeGridLimit = settings?.homeGridLimit || 24;
+  const filteredCatalog = products
     .filter((p) => {
       if (activeTab === 'new') return p.isNewArrival;
       if (activeTab === 'men') return p.audience === 'men';
@@ -180,9 +308,23 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
       if (activeTab === 'tees') return ['t-shirts', 'shirts'].includes(p.categorySlug);
       return true;
     })
-    .slice(0, 12);
+    .slice(0, homeGridLimit);
 
-  const heroLine1 = lang === 'bn' ? 'নতুন সিজনে' : 'Meet Your';
+  const hasMeetYourPrefix = /^Meet Your\s+/i.test(heroBanner?.title || '');
+  const heroLine1 =
+    lang === 'bn'
+      ? heroSlideIdx === 0
+        ? 'নতুন সিজনে'
+        : heroSlideIdx === 1
+        ? 'উৎসবের সেরা'
+        : 'ঢাকা এডিট'
+      : hasMeetYourPrefix
+      ? 'Meet Your'
+      : heroSlideIdx === 0
+      ? 'Featured Drop'
+      : heroSlideIdx === 1
+      ? 'Handcrafted'
+      : 'Everyday';
   const heroLine2 =
     lang === 'bn'
       ? heroBanner?.titleBn || 'আপনার স্টাইল'
@@ -209,9 +351,23 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
 
   return (
     <div className="bg-white text-[#111827]">
-      {/* 1. SEAMLESS HERO MATCHING UPLOADED MOCKUP IN FOODORA PINK + ARCHITECTURAL COLOR BLOCKS */}
-      <section className="relative bg-gradient-to-br from-[#E21B70] via-[#D70F64] to-[#B80B54] text-white overflow-hidden min-h-[450px] sm:min-h-[520px] lg:min-h-[560px] flex items-center">
-        {/* Right-side Architectural Blocks & Seamless Model Showcase matching Mockup */}
+      {/* 1. INTERACTIVE MULTI-SLIDE HERO SLIDER IN FOODORA PINK + ARCHITECTURAL COLOR BLOCKS */}
+      <section
+        aria-roledescription="carousel"
+        aria-label={lang === 'bn' ? 'হিরো স্লাইডার' : 'Featured Fashion Campaigns'}
+        onMouseEnter={() => setHeroPaused(true)}
+        onMouseLeave={() => setHeroPaused(false)}
+        onKeyDown={(e) => {
+          if (e.key === 'ArrowRight') {
+            setHeroSlideIdx((prev) => (prev + 1) % heroSlides.length);
+          } else if (e.key === 'ArrowLeft') {
+            setHeroSlideIdx((prev) => (prev - 1 + heroSlides.length) % heroSlides.length);
+          }
+        }}
+        tabIndex={0}
+        className="relative bg-gradient-to-br from-[#E21B70] via-[#D70F64] to-[#B80B54] text-white overflow-hidden min-h-[450px] sm:min-h-[520px] lg:min-h-[560px] flex items-center outline-none"
+      >
+        {/* Right-side Architectural Blocks & Seamless Model Showcase */}
         <div
           className="hidden lg:block absolute top-10 right-0 w-32 h-72 bg-[#8E0840] rounded-l-3xl shadow-xl pointer-events-none z-0"
           aria-hidden="true"
@@ -221,17 +377,19 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
           aria-hidden="true"
         />
 
-        {/* Editorial Model Figure without clunky square card box — soft seamless cut into pink sky */}
-        <div className="hidden md:block absolute top-3 right-10 lg:right-20 bottom-0 w-[340px] lg:w-[410px] pointer-events-none z-10">
+        {/* Editorial Model Figure smoothly transitioning across slides */}
+        <div className="hidden md:block absolute top-3 right-14 lg:right-24 bottom-0 w-[340px] lg:w-[410px] pointer-events-none z-10">
           <div className="relative w-full h-full flex items-end justify-center">
             <div
               className="absolute bottom-6 inset-x-4 h-[88%] rounded-full bg-white/15 blur-2xl"
               aria-hidden="true"
             />
             <img
+              key={heroImage}
               src={heroImage}
-              alt="STYLEORA New Season Campaign Model"
-              className="relative w-[300px] lg:w-[355px] h-[94%] object-cover object-top rounded-t-[170px] drop-shadow-[0_22px_32px_rgba(17,24,39,0.28)]"
+              alt={heroLine2}
+              referrerPolicy="no-referrer"
+              className="relative w-[300px] lg:w-[355px] h-[94%] object-cover object-top rounded-t-[170px] drop-shadow-[0_22px_32px_rgba(17,24,39,0.28)] transition-opacity duration-500"
               style={{
                 maskImage: 'linear-gradient(to bottom, black 82%, transparent 100%)',
                 WebkitMaskImage: 'linear-gradient(to bottom, black 82%, transparent 100%)',
@@ -246,8 +404,34 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
           aria-hidden="true"
         />
 
+        {/* Hero Slide Prev / Next Arrows */}
+        {heroSlides.length > 1 ? (
+          <>
+            <button
+              type="button"
+              data-testid="hero-prev"
+              onClick={() =>
+                setHeroSlideIdx((prev) => (prev - 1 + heroSlides.length) % heroSlides.length)
+              }
+              aria-label={lang === 'bn' ? 'আগের স্লাইড' : 'Previous hero slide'}
+              className="hidden sm:flex absolute left-3 lg:left-5 top-1/2 -translate-y-1/2 z-30 w-10 h-10 rounded-full bg-white/20 hover:bg-white text-white hover:text-[#D70F64] backdrop-blur-xs items-center justify-center border border-white/30 shadow-md transition-colors cursor-pointer"
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </button>
+            <button
+              type="button"
+              data-testid="hero-next"
+              onClick={() => setHeroSlideIdx((prev) => (prev + 1) % heroSlides.length)}
+              aria-label={lang === 'bn' ? 'পরের স্লাইড' : 'Next hero slide'}
+              className="hidden sm:flex absolute right-3 lg:right-5 top-1/2 -translate-y-1/2 z-30 w-10 h-10 rounded-full bg-white/20 hover:bg-white text-white hover:text-[#D70F64] backdrop-blur-xs items-center justify-center border border-white/30 shadow-md transition-colors cursor-pointer"
+            >
+              <ChevronRight className="w-5 h-5" />
+            </button>
+          </>
+        ) : null}
+
         {/* Hero Typography & Actions (Left) */}
-        <div className="relative z-20 mx-auto w-full max-w-[1440px] px-4 sm:px-8 pt-7 pb-24 sm:pb-28">
+        <div className="relative z-20 mx-auto w-full max-w-[1440px] px-4 sm:px-14 pt-7 pb-24 sm:pb-28">
           <div className="max-w-2xl space-y-3.5">
             <div className="select-none">
               <p className="font-script text-4xl sm:text-5xl lg:text-[62px] text-white leading-[1.02] drop-shadow-sm">
@@ -258,7 +442,7 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
               </h1>
             </div>
 
-            {/* Tilted Jagged Brushstroke Ribbon matching Mockup */}
+            {/* Tilted Jagged Brushstroke Ribbon */}
             <div className="pt-1 relative inline-block -rotate-2">
               <svg
                 viewBox="0 0 380 56"
@@ -268,7 +452,7 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
               >
                 <path d="M8,12 C90,4 260,6 372,10 L364,22 L375,34 L360,46 C240,51 95,48 12,50 L2,36 L14,24 Z" />
               </svg>
-              <span className="absolute inset-0 flex items-center justify-center font-editorial italic uppercase tracking-[0.05em] text-sm sm:text-lg text-[#F9C823]">
+              <span className="absolute inset-0 flex items-center justify-center font-editorial italic uppercase tracking-[0.05em] text-sm sm:text-lg text-[#F9C823] px-5 text-center truncate">
                 {heroRibbon}
               </span>
             </div>
@@ -296,17 +480,62 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
               </button>
             </div>
 
-            {/* Subtle Foodora-style Fast Dispatch ETA Note */}
-            <div className="pt-1 flex items-center gap-2 text-xs font-semibold text-white/95">
-              <MapPin className="w-3.5 h-3.5 text-[#F9C823] shrink-0" />
-              <span>
-                {lang === 'bn'
-                  ? `${deliveryLocation.area}, ${deliveryLocation.district} — ২৪–৪৮ ঘণ্টায় এক্সপ্রেস ডেলিভারি · ক্যাশ অন ডেলিভারি ও বিকাশ`
-                  : `Express dispatch to ${deliveryLocation.area}, ${deliveryLocation.district} · COD & bKash ready`}
-              </span>
+            {/* Subtle Foodora-style Fast Dispatch ETA + Hero Slider Dots */}
+            <div className="pt-1 flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-2 text-xs font-semibold text-white/95">
+                <MapPin className="w-3.5 h-3.5 text-[#F9C823] shrink-0" />
+                <span>
+                  {lang === 'bn'
+                    ? `${deliveryLocation.area}, ${deliveryLocation.district} — ২৪–৪৮ ঘণ্টায় এক্সপ্রেস ডেলিভারি · ক্যাশ অন ডেলিভারি ও বিকাশ`
+                    : `Express dispatch to ${deliveryLocation.area}, ${deliveryLocation.district} · COD & bKash ready`}
+                </span>
+              </div>
             </div>
           </div>
         </div>
+
+        {/* Hero Slider Pagination Controls */}
+        {heroSlides.length > 1 ? (
+          <div className="absolute bottom-12 sm:bottom-16 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 rounded-full bg-[#111827]/45 backdrop-blur-xs px-3 py-1.5 border border-white/20">
+            <button
+              type="button"
+              onClick={() =>
+                setHeroSlideIdx((prev) => (prev - 1 + heroSlides.length) % heroSlides.length)
+              }
+              aria-label={lang === 'bn' ? 'আগের স্লাইড' : 'Previous'}
+              className="sm:hidden text-white p-0.5 cursor-pointer"
+            >
+              <ChevronLeft className="w-3.5 h-3.5" />
+            </button>
+            {heroSlides.map((slide, idx) => {
+              const active = idx === heroSlideIdx;
+              return (
+                <button
+                  key={slide.id}
+                  type="button"
+                  data-testid={`hero-dot-${idx}`}
+                  onClick={() => setHeroSlideIdx(idx)}
+                  aria-label={
+                    lang === 'bn'
+                      ? `স্লাইড ${toBengaliDigits(idx + 1)}`
+                      : `Go to slide ${idx + 1}`
+                  }
+                  className={`h-2 rounded-full transition-all cursor-pointer ${
+                    active ? 'w-7 bg-[#F9C823]' : 'w-2 bg-white/60 hover:bg-white'
+                  }`}
+                />
+              );
+            })}
+            <button
+              type="button"
+              onClick={() => setHeroSlideIdx((prev) => (prev + 1) % heroSlides.length)}
+              aria-label={lang === 'bn' ? 'পরের স্লাইড' : 'Next'}
+              className="sm:hidden text-white p-0.5 cursor-pointer"
+            >
+              <ChevronRight className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        ) : null}
 
         {/* Crisp White Wave Divider sweeping seamlessly up left-to-right */}
         <svg
@@ -319,180 +548,622 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
         </svg>
       </section>
 
-      {/* 2. 4 COLORFUL ICON CIRCLES + AUTHENTIC DUAL-LAYER BRUSH SPLASH "UP TO 60% OFF" */}
-      <section className="mx-auto max-w-[1440px] px-4 sm:px-8 pt-4 pb-6">
-        <div className="grid grid-cols-1 lg:grid-cols-12 items-center gap-6">
-          {/* Left: 4 Circular Feature Icons */}
-          <div className="lg:col-span-7 grid grid-cols-4 gap-2 sm:gap-5">
+      {/* 2. EXPANDED QUICK-ORDER CATALOG GRID (Right below Hero Banner) */}
+      <section className="mx-auto max-w-[1440px] px-4 sm:px-8 pt-7 pb-6">
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-5">
+          <div>
+            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#D70F64] mb-1">
+              {lang === 'bn'
+                ? `১-ক্লিকে অর্ডার · ${deliveryLocation.area}, ${deliveryLocation.district} (${toBengaliDigits(products.length)}টি আইটেম)`
+                : `Express 1-Tap Order · ${deliveryLocation.area}, ${deliveryLocation.district} (${products.length} items)`}
+            </p>
+            <h2 className="font-editorial text-2xl sm:text-3xl text-[#111827]">
+              {lang === 'bn' ? 'চটজলদি অর্ডার করুন — রেডি স্টক' : 'Trending Styles Ready to Ship'}
+            </h2>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              lang === 'bn'
+                ? ([
+                    ['all', 'সবগুলো'],
+                    ['new', 'নতুন'],
+                    ['men', 'পুরুষ'],
+                    ['women', 'নারী'],
+                    ['kids', 'শিশু'],
+                    ['panjabi', 'পাঞ্জাবি'],
+                    ['tees', 'টি-শার্ট ও শার্ট'],
+                  ] as const)
+                : ([
+                    ['all', 'All'],
+                    ['new', 'New In'],
+                    ['men', 'Men'],
+                    ['women', 'Women'],
+                    ['kids', 'Kids'],
+                    ['panjabi', 'Panjabi'],
+                    ['tees', 'Tees & Shirts'],
+                  ] as const)
+            ).map(([key, label]) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setActiveTab(key)}
+                className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer ${
+                  activeTab === key
+                    ? 'bg-[#D70F64] text-white shadow-xs'
+                    : 'bg-[#FFF5F9] text-[#475569] hover:text-[#111827]'
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Compact 6-col desktop / 4-col tablet / 2-col mobile grid */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
+          {filteredCatalog.map((product) => (
+            <ProductCard key={product.id} product={product} />
+          ))}
+        </div>
+
+        <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+          <Link
+            href="/shop"
+            className="inline-flex items-center gap-2 bg-[#111827] hover:bg-[#D70F64] text-white px-8 py-3 rounded-full text-xs font-extrabold uppercase tracking-wider transition-colors"
+          >
+            {lang === 'bn'
+              ? `সব ${toBengaliDigits(products.length)}টি পোশাক দেখুন`
+              : `View All ${products.length} Products`}{' '}
+            <ArrowRight className="w-4 h-4" />
+          </Link>
+          <button
+            type="button"
+            onClick={() => setStoreQrOpen(true)}
+            className="inline-flex items-center gap-2 bg-[#FFF5F9] hover:bg-[#D70F64] text-[#D70F64] hover:text-white border border-[#F1DCE6] px-6 py-3 rounded-full text-xs font-extrabold uppercase tracking-wider transition-colors cursor-pointer"
+          >
+            <QrCode className="w-4 h-4" />
+            <span>{lang === 'bn' ? 'স্টোর QR স্ক্যান করুন' : 'Store QR Code'}</span>
+          </button>
+        </div>
+      </section>
+
+      {/* 3. CURATED QUICK-ACCESS COLLECTION TILES + CLEAN PROMO CODE CARD */}
+      <section className="mx-auto max-w-[1440px] px-4 sm:px-8 pt-6 pb-8">
+        <div className="grid grid-cols-1 lg:grid-cols-12 items-stretch gap-4 sm:gap-6">
+          {/* Left: 4 Clean Interactive Collection Tiles */}
+          <div className="lg:col-span-7 grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
             {[
               {
-                label: lang === 'bn' ? 'ট্রেন্ড কালেকশন' : 'TREND COLLECTIONS',
+                label: lang === 'bn' ? 'ট্রেন্ডিং স্টাইল' : 'Trending',
+                meta:
+                  lang === 'bn'
+                    ? `${toBengaliDigits(products.filter((p) => p.isTrending).length || 8)}+ ডিজাইন`
+                    : `${products.filter((p) => p.isTrending).length || 8}+ picks`,
                 href: '/trending',
-                bg: 'bg-[#F9C823]',
-                fg: 'text-[#111827]',
+                iconWrap: 'bg-[#FEF3C7] text-[#B45309]',
                 Icon: Shirt,
               },
               {
-                label: lang === 'bn' ? 'কালার স্টোরি' : 'COLOR STORIES',
+                label: lang === 'bn' ? 'সব কালেকশন' : 'All Styles',
+                meta:
+                  lang === 'bn'
+                    ? `${toBengaliDigits(products.length)}+ পোশাক`
+                    : `${products.length}+ items`,
                 href: '/shop',
-                bg: 'bg-[#FF5C9D]',
-                fg: 'text-white',
+                iconWrap: 'bg-[#FCE7F3] text-[#D70F64]',
                 Icon: Layers,
               },
               {
-                label: lang === 'bn' ? 'নতুন ড্রপস' : 'NEW DROPS',
+                label: lang === 'bn' ? 'নতুন ড্রপস' : 'New Arrivals',
+                meta:
+                  lang === 'bn'
+                    ? `${toBengaliDigits(products.filter((p) => p.isNewArrival).length || 6)}+ নতুন`
+                    : `${products.filter((p) => p.isNewArrival).length || 6}+ fresh`,
                 href: '/new-arrivals',
-                bg: 'bg-[#D70F64]',
-                fg: 'text-white',
+                iconWrap: 'bg-[#FFF1F5] text-[#B80B54]',
                 Icon: Sparkles,
               },
               {
-                label: lang === 'bn' ? 'পাঞ্জাবি ও স্পেশাল' : 'STATEMENT PIECES',
+                label: lang === 'bn' ? 'পাঞ্জাবি এডিট' : 'Panjabi Edit',
+                meta:
+                  lang === 'bn'
+                    ? `${toBengaliDigits(products.filter((p) => p.categorySlug === 'panjabi').length || 4)}+ উৎসব`
+                    : `${products.filter((p) => p.categorySlug === 'panjabi').length || 4}+ craft`,
                 href: '/panjabi',
-                bg: 'bg-[#F9C823]',
-                fg: 'text-[#111827]',
+                iconWrap: 'bg-[#FEF9C3] text-[#854D0E]',
                 Icon: ShoppingBag,
               },
-            ].map(({ label, href, bg, fg, Icon }) => (
+            ].map(({ label, meta, href, iconWrap, Icon }) => (
               <Link
                 key={label}
                 href={href}
-                className="group flex flex-col items-center text-center gap-2"
+                className="group flex flex-col justify-between rounded-2xl border border-[#F1DCE6] bg-white p-4 shadow-2xs hover:border-[#D70F64]/45 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 min-h-[120px]"
               >
-                <div
-                  className={`w-13 h-13 sm:w-16 sm:h-16 rounded-full ${bg} ${fg} flex items-center justify-center shadow-sm group-hover:-translate-y-1 transition-transform`}
-                >
-                  <Icon className="w-6 h-6 sm:w-7 sm:h-7" />
+                <div className="flex items-start justify-between gap-2">
+                  <div
+                    className={`w-11 h-11 rounded-xl ${iconWrap} flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105`}
+                  >
+                    <Icon className="w-5 h-5" />
+                  </div>
+                  <ArrowRight className="w-4 h-4 text-[#94A3B8] group-hover:text-[#D70F64] group-hover:translate-x-0.5 transition-all shrink-0 mt-1" />
                 </div>
-                <span className="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wide text-[#111827] leading-tight max-w-[115px]">
-                  {label}
-                </span>
+                <div className="pt-3 min-w-0">
+                  <p className="text-[13px] sm:text-sm font-bold text-[#111827] group-hover:text-[#D70F64] transition-colors truncate">
+                    {label}
+                  </p>
+                  <p className="text-[11px] font-medium text-[#475569] tabular-nums mt-0.5 truncate">
+                    {meta}
+                  </p>
+                </div>
               </Link>
             ))}
           </div>
 
-          {/* Right: Jagged Brush-Stroke Paint Splash Card */}
-          <div className="lg:col-span-5 relative py-3 px-1 sm:px-4">
-            <svg
-              viewBox="0 0 500 200"
-              className="absolute inset-0 w-full h-full text-[#F9C823] fill-current translate-x-2 translate-y-2 pointer-events-none"
-              preserveAspectRatio="none"
+          {/* Right: Sleek Architectural Offer Card with 1-Click Promo Copy */}
+          <div className="lg:col-span-5 relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#D70F64] via-[#E21B70] to-[#B80B54] text-white p-5 sm:p-6 shadow-md flex flex-col justify-between gap-4">
+            <div
+              className="pointer-events-none absolute -right-10 -top-10 w-40 h-40 rounded-full bg-[#F9C823]/20"
               aria-hidden="true"
-            >
-              <path d="M55,44 L145,32 L265,24 L432,36 L478,52 L456,74 L486,98 L452,126 L476,154 L410,174 L260,180 L110,174 L34,158 L14,130 L42,102 L12,72 Z" />
-            </svg>
-            <svg
-              viewBox="0 0 500 200"
-              className="absolute inset-0 w-full h-full text-[#D70F64] fill-current drop-shadow-md pointer-events-none"
-              preserveAspectRatio="none"
+            />
+            <div
+              className="pointer-events-none absolute -left-8 -bottom-10 w-28 h-28 rounded-full bg-white/10"
               aria-hidden="true"
-            >
-              <path d="M40,34 C135,14 315,12 435,28 L468,46 L438,68 L474,94 L444,124 L462,152 L396,168 C290,178 135,176 42,158 L18,132 L46,104 L16,74 L44,50 Z" />
-              <circle cx="480" cy="24" r="7" />
-              <circle cx="22" cy="172" r="8" />
-              <circle cx="476" cy="176" r="5" />
-              <circle cx="490" cy="162" r="3" />
-              <circle cx="14" cy="36" r="4" />
-            </svg>
+            />
 
-            <div className="relative z-10 px-7 py-5 sm:px-10 sm:py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-white">
-              <div>
-                <p className="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-[0.14em] text-white/95">
+            <div className="relative z-10 flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-[11px] font-bold tracking-[0.1em] uppercase text-white/90">
                   {promoSub}
                 </p>
-                <p className="font-editorial text-2xl sm:text-3xl font-extrabold text-[#F9C823] leading-tight mt-0.5">
+                <p className="font-editorial text-2xl sm:text-[28px] font-extrabold text-[#F9C823] leading-tight mt-0.5">
                   {promoHeadline}
                 </p>
-                <p className="text-[11px] font-semibold text-white/95 mt-1">
-                  {lang === 'bn' ? 'চেকআউটে কোড দিন:' : 'Code'}{' '}
-                  <span className="font-mono font-bold text-[#F9C823]">STYLE15</span>
-                </p>
               </div>
+              <button
+                type="button"
+                onClick={async () => {
+                  let copied = false;
+                  try {
+                    if (navigator.clipboard?.writeText) {
+                      await navigator.clipboard.writeText('STYLE15');
+                      copied = true;
+                    }
+                  } catch {
+                    copied = false;
+                  }
+                  if (!copied && typeof document !== 'undefined') {
+                    try {
+                      const ta = document.createElement('textarea');
+                      ta.value = 'STYLE15';
+                      ta.style.position = 'fixed';
+                      ta.style.opacity = '0';
+                      document.body.appendChild(ta);
+                      ta.select();
+                      copied = document.execCommand('copy');
+                      ta.remove();
+                    } catch {
+                      copied = false;
+                    }
+                  }
+                  setCopiedPromo(true);
+                  window.setTimeout(() => setCopiedPromo(false), 2000);
+                  showToast(
+                    copied
+                      ? lang === 'bn'
+                        ? 'কুপন কোড STYLE15 কপি হয়েছে!'
+                        : 'Promo code STYLE15 copied!'
+                      : lang === 'bn'
+                      ? 'চেকআউটে কোড STYLE15 ব্যবহার করুন'
+                      : 'Use code STYLE15 at checkout'
+                  );
+                }}
+                aria-label={lang === 'bn' ? 'কুপন কোড কপি করুন' : 'Copy promo code STYLE15'}
+                className="shrink-0 inline-flex items-center gap-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 px-3 py-1.5 text-xs font-mono font-bold text-[#F9C823] transition-colors cursor-pointer"
+              >
+                <span>STYLE15</span>
+                {copiedPromo ? (
+                  <Check className="w-3.5 h-3.5 text-white" />
+                ) : (
+                  <Copy className="w-3.5 h-3.5 text-white/90" />
+                )}
+              </button>
+            </div>
+
+            <div className="relative z-10 flex flex-wrap items-center justify-between gap-3 pt-1 border-t border-white/15">
+              <span className="text-xs text-white/90 font-medium">
+                {lang === 'bn'
+                  ? 'কুপন কপি করে চেকআউটে অতিরিক্ত ১৫% ছাড় পান'
+                  : 'Tap code to copy · Extra 15% off at checkout'}
+              </span>
               <Link
                 href={promoBanner?.ctaHref || '/shop?discounted=true'}
-                className="inline-flex items-center justify-center gap-2 bg-white text-[#111827] hover:bg-[#F9C823] px-5 py-2.5 rounded-full text-xs font-extrabold uppercase tracking-wider shadow-sm transition-colors shrink-0"
+                className="inline-flex items-center justify-center gap-1.5 bg-white text-[#111827] hover:bg-[#F9C823] px-5 py-2.5 rounded-full text-xs font-extrabold uppercase tracking-wider shadow-sm transition-colors whitespace-nowrap shrink-0"
               >
-                {promoCta} <ArrowRight className="w-3.5 h-3.5" />
+                <span>{promoCta}</span>
+                <ArrowRight className="w-3.5 h-3.5" />
               </Link>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 3. "Shop the Season" 4-CARD CAROUSEL WITH COLORED BACKDROPS & SIDE ARROWS */}
-      <section className="mx-auto max-w-[1440px] px-4 sm:px-8 py-5">
-        <div className="flex items-center gap-3 mb-5">
-          <h2 className="font-script text-3xl sm:text-4xl text-[#111827]">
-            {lang === 'bn' ? 'সিজনের সেরা লুক' : 'Shop the Season'}
-          </h2>
-          <span className="inline-block w-14 h-2 rounded-full bg-[#F9C823]" />
-        </div>
+      {/* 3. ONLINE SHOP ADDRESS, DELIVERY ZONE, STORE ESSENTIALS & DIRECT MESSAGE HUB */}
+      <section
+        data-testid="online-shop-hub"
+        className="mx-auto max-w-[1440px] px-4 sm:px-8 py-6"
+      >
+        <div className="rounded-3xl bg-gradient-to-br from-[#FFF5F9] via-white to-[#FFFBEB] border border-[#F1DCE6] p-5 sm:p-8 shadow-sm">
+          {/* Top Header */}
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-6 border-b border-[#F1DCE6]">
+            <div>
+              <div className="inline-flex items-center gap-2 bg-[#FCE7F1] text-[#D70F64] px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider">
+                <Store className="w-3.5 h-3.5" />
+                <span>
+                  {lang === 'bn'
+                    ? '১০০% অনলাইন ফ্যাশন শপ · কোনো শোরুম নেই'
+                    : '100% Online Fashion Store · No Physical Showroom'}
+                </span>
+              </div>
+              <h2 className="mt-2 font-script text-3xl sm:text-4xl text-[#111827] leading-tight">
+                {lang === 'bn'
+                  ? 'অনলাইন শপ ঠিকানা, মেসেজ ও ডেলিভারি সেবা'
+                  : 'Online Store Address, Messaging & Delivery'}
+              </h2>
+              <p className="mt-1 text-sm text-[#475569] font-medium flex items-center gap-1.5 flex-wrap">
+                <MapPin className="w-4 h-4 text-[#D70F64] shrink-0" />
+                <span>
+                  {lang === 'bn'
+                    ? settings?.storeAddressBn ||
+                      '১০০% অনলাইন ফ্যাশন শপ · ডিসপ্যাচ হাব: ঢাকা (সারাদেশের ৬৪ জেলায় হোম ডেলিভারি)'
+                    : settings?.storeAddress ||
+                      '100% Online Fashion Store · Dispatch Hub: Dhaka (Delivery Across All 64 Districts)'}
+                </span>
+              </p>
+            </div>
 
-        <div className="relative">
-          <button
-            type="button"
-            onClick={handlePrevSeason}
-            aria-label="Previous season looks"
-            className="hidden md:flex absolute -left-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full border border-[#F1DCE6] bg-white hover:border-[#D70F64] hover:text-[#D70F64] items-center justify-center shadow-lg transition-colors cursor-pointer"
-          >
-            <ChevronLeft className="w-5 h-5" />
-          </button>
-
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5">
-            {visibleSeasonal.map((card) => (
-              <Link
-                key={card.id}
-                href={card.href}
-                className={`group relative aspect-[4/4.3] rounded-3xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 p-2 ${card.bgClass}`}
-              >
-                <div className="w-full h-full rounded-2xl overflow-hidden relative bg-white/25">
-                  <img
-                    src={card.image}
-                    alt={lang === 'bn' ? card.labelBn : card.label}
-                    className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-105"
-                  />
-                  <div className={`absolute inset-0 ${card.tintClass} pointer-events-none`} />
-                </div>
-                <div className="absolute inset-x-4 bottom-3.5 bg-white/95 backdrop-blur-xs rounded-2xl py-2 px-3 text-center shadow-sm">
-                  <span className="text-xs font-extrabold uppercase tracking-[0.06em] text-[#111827]">
-                    {lang === 'bn' ? card.labelBn : card.label}
-                  </span>
-                </div>
-              </Link>
-            ))}
+            <div className="flex flex-wrap items-center gap-2.5 text-xs">
+              <div className="inline-flex items-center gap-2 bg-white border border-[#F1DCE6] rounded-2xl px-3.5 py-2.5 font-semibold text-[#111827]">
+                <Clock className="w-4 h-4 text-[#D70F64]" />
+                <span>
+                  {lang === 'bn'
+                    ? settings?.storeHoursBn || 'অনলাইন অর্ডার ২৪/৭ · সাপোর্ট সকাল ৯টা – রাত ১১টা'
+                    : settings?.storeHours || 'Online Orders 24/7 · Support 9 AM – 11 PM'}
+                </span>
+              </div>
+              <div className="inline-flex items-center gap-2 bg-[#111827] text-white rounded-2xl px-3.5 py-2.5 font-bold">
+                <Truck className="w-4 h-4 text-[#F9C823]" />
+                <span>
+                  {lang === 'bn'
+                    ? `ডেলিভারি এলাকা: ${deliveryLocation.area}, ${deliveryLocation.district}`
+                    : `Delivering to: ${deliveryLocation.area}, ${deliveryLocation.district}`}
+                </span>
+              </div>
+            </div>
           </div>
 
-          <button
-            type="button"
-            onClick={handleNextSeason}
-            aria-label="Next season looks"
-            className="hidden md:flex absolute -right-4 top-1/2 -translate-y-1/2 z-20 w-10 h-10 rounded-full border border-[#F1DCE6] bg-white hover:border-[#D70F64] hover:text-[#D70F64] items-center justify-center shadow-lg transition-colors cursor-pointer"
-          >
-            <ChevronRight className="w-5 h-5" />
-          </button>
+          {/* Main 2-Column Interactive Grid */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-6 items-start">
+            {/* LEFT: Customer Delivery Address Setter + Essential Online Store Tools */}
+            <div className="lg:col-span-7 space-y-5">
+              {/* Online Delivery Address Updater */}
+              <form
+                onSubmit={handleSaveAddress}
+                data-testid="online-address-form"
+                className="bg-white rounded-2xl border border-[#F1DCE6] p-5 shadow-xs space-y-4"
+              >
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-base font-extrabold text-[#111827] flex items-center gap-2">
+                      <Navigation className="w-4 h-4 text-[#D70F64]" />
+                      <span>
+                        {lang === 'bn'
+                          ? 'আপনার ডেলিভারি ঠিকানা সেট / পরিবর্তন করুন'
+                          : 'Set or Update Your Delivery Address'}
+                      </span>
+                    </h3>
+                    <p className="text-xs text-[#64748B] mt-0.5">
+                      {lang === 'bn'
+                        ? 'আপনার জেলা ও বাসা/এলাকার ঠিকানা সেভ করলে সাথে সাথে ডেলিভারি চার্জ ও সময় হিসাব হবে।'
+                        : 'Save your district and area to calculate live shipping fee and delivery ETA across Bangladesh.'}
+                    </p>
+                  </div>
+                  {addrSavedNote ? (
+                    <span className="inline-flex items-center gap-1 text-xs font-bold text-[#15803D] bg-[#DCFCE7] px-3 py-1 rounded-full shrink-0">
+                      <Check className="w-3.5 h-3.5" />
+                      {lang === 'bn' ? 'সেভ হয়েছে' : 'Saved'}
+                    </span>
+                  ) : null}
+                </div>
 
-          <div className="flex md:hidden justify-end gap-2 mt-3">
-            <button
-              type="button"
-              onClick={handlePrevSeason}
-              aria-label="Previous"
-              className="w-9 h-9 rounded-full border border-[#F1DCE6] bg-white flex items-center justify-center"
-            >
-              <ChevronLeft className="w-4 h-4" />
-            </button>
-            <button
-              type="button"
-              onClick={handleNextSeason}
-              aria-label="Next"
-              className="w-9 h-9 rounded-full border border-[#F1DCE6] bg-white flex items-center justify-center"
-            >
-              <ChevronRight className="w-4 h-4" />
-            </button>
+                <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+                  <div className="sm:col-span-4">
+                    <label className="block text-[11px] font-bold text-[#475569] mb-1">
+                      {lang === 'bn' ? 'জেলা নির্বাচন করুন' : 'Select District'}
+                    </label>
+                    <select
+                      value={addrDistrict}
+                      onChange={(e) => setAddrDistrict(e.target.value)}
+                      data-testid="online-address-district"
+                      className="w-full h-11 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 text-sm font-semibold text-[#111827] focus:border-[#D70F64] focus:bg-white focus:outline-none"
+                    >
+                      {BANGLADESH_DISTRICTS.map((dist) => (
+                        <option key={dist} value={dist}>
+                          {dist}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="sm:col-span-5">
+                    <label className="block text-[11px] font-bold text-[#475569] mb-1">
+                      {lang === 'bn' ? 'এলাকা / রোড / বাসা নম্বর' : 'Area / Road / House'}
+                    </label>
+                    <input
+                      type="text"
+                      value={addrArea}
+                      onChange={(e) => setAddrArea(e.target.value)}
+                      data-testid="online-address-area"
+                      placeholder={lang === 'bn' ? 'যেমন: মিরপুর ১০, রোড ৪, বাসা ১২' : 'e.g. Banani, Road 11'}
+                      className="w-full h-11 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 text-sm text-[#111827] focus:border-[#D70F64] focus:bg-white focus:outline-none"
+                    />
+                  </div>
+                  <div className="sm:col-span-3 flex items-end">
+                    <button
+                      type="submit"
+                      data-testid="online-address-save"
+                      className="w-full h-11 rounded-xl bg-[#D70F64] hover:bg-[#B00C52] text-white text-xs font-extrabold uppercase tracking-wider px-4 transition-colors cursor-pointer shadow-xs"
+                    >
+                      {lang === 'bn' ? 'ঠিকানা সেভ করুন' : 'Save Address'}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Shipping Fees & Payment Info Row */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1 text-xs">
+                  <div className="rounded-xl bg-[#FFF5F9] border border-[#F1DCE6] px-3 py-2.5">
+                    <div className="font-extrabold text-[#D70F64]">
+                      {lang === 'bn' ? 'ঢাকার ভেতরে ডেলিভারি' : 'Inside Dhaka'}
+                    </div>
+                    <div className="text-[#334155] font-semibold mt-0.5">
+                      {lang === 'bn' ? '৳৬০ · ২৪–৪৮ ঘণ্টা' : '৳60 · 24–48 Hours'}
+                    </div>
+                  </div>
+                  <div className="rounded-xl bg-[#FFFBEB] border border-[#FDE68A] px-3 py-2.5">
+                    <div className="font-extrabold text-[#B45309]">
+                      {lang === 'bn' ? 'সারাদেশে (৬৪ জেলা)' : 'All 64 Districts'}
+                    </div>
+                    <div className="text-[#334155] font-semibold mt-0.5">
+                      {lang === 'bn' ? '৳১২০ · ২–৪ কর্মদিবস' : '৳120 · 2–4 Business Days'}
+                    </div>
+                  </div>
+                  <div className="rounded-xl bg-[#F0FDF4] border border-[#BBF7D0] px-3 py-2.5">
+                    <div className="font-extrabold text-[#15803D]">
+                      {lang === 'bn' ? 'পেমেন্ট সুবিধা' : 'Flexible Payment'}
+                    </div>
+                    <div className="text-[#334155] font-semibold mt-0.5">
+                      {lang === 'bn'
+                        ? 'ক্যাশ অন ডেলিভারি · bKash · Nagad'
+                        : 'Cash on Delivery · bKash · Nagad'}
+                    </div>
+                  </div>
+                </div>
+              </form>
+
+              {/* Essential Online Store Quick Services */}
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <Link
+                  href="/track-order"
+                  className="group rounded-2xl bg-white border border-[#F1DCE6] hover:border-[#D70F64] p-4 transition-all hover:shadow-sm"
+                >
+                  <div className="w-9 h-9 rounded-xl bg-[#FCE7F1] text-[#D70F64] flex items-center justify-center mb-2.5">
+                    <Truck className="w-4 h-4" />
+                  </div>
+                  <div className="text-xs font-extrabold text-[#111827] group-hover:text-[#D70F64]">
+                    {lang === 'bn' ? 'অর্ডার ট্র্যাক করুন' : 'Track Order'}
+                  </div>
+                  <p className="text-[11px] text-[#64748B] mt-0.5">
+                    {lang === 'bn' ? 'লাইভ পার্সেল অবস্থান' : 'Live courier status'}
+                  </p>
+                </Link>
+
+                <Link
+                  href="/return-policy"
+                  className="group rounded-2xl bg-white border border-[#F1DCE6] hover:border-[#D70F64] p-4 transition-all hover:shadow-sm"
+                >
+                  <div className="w-9 h-9 rounded-xl bg-[#FEF3C7] text-[#B45309] flex items-center justify-center mb-2.5">
+                    <RotateCcw className="w-4 h-4" />
+                  </div>
+                  <div className="text-xs font-extrabold text-[#111827] group-hover:text-[#D70F64]">
+                    {lang === 'bn' ? '৭ দিনে এক্সচেঞ্জ' : '7-Day Exchange'}
+                  </div>
+                  <p className="text-[11px] text-[#64748B] mt-0.5">
+                    {lang === 'bn' ? 'সাইজ বা রিটার্ন সুবিধা' : 'Hassle-free returns'}
+                  </p>
+                </Link>
+
+                <Link
+                  href="/shipping-policy"
+                  className="group rounded-2xl bg-white border border-[#F1DCE6] hover:border-[#D70F64] p-4 transition-all hover:shadow-sm"
+                >
+                  <div className="w-9 h-9 rounded-xl bg-[#DCFCE7] text-[#15803D] flex items-center justify-center mb-2.5">
+                    <ShieldCheck className="w-4 h-4" />
+                  </div>
+                  <div className="text-xs font-extrabold text-[#111827] group-hover:text-[#D70F64]">
+                    {lang === 'bn' ? 'ডেলিভারি পলিসি' : 'Delivery Policy'}
+                  </div>
+                  <p className="text-[11px] text-[#64748B] mt-0.5">
+                    {lang === 'bn' ? '২,৫০০+ এ ফ্রি ডেলিভারি' : 'Free shipping ৳2,500+'}
+                  </p>
+                </Link>
+
+                <Link
+                  href="/shop"
+                  className="group rounded-2xl bg-white border border-[#F1DCE6] hover:border-[#D70F64] p-4 transition-all hover:shadow-sm"
+                >
+                  <div className="w-9 h-9 rounded-xl bg-[#E0E7FF] text-[#4338CA] flex items-center justify-center mb-2.5">
+                    <ShoppingBag className="w-4 h-4" />
+                  </div>
+                  <div className="text-xs font-extrabold text-[#111827] group-hover:text-[#D70F64]">
+                    {lang === 'bn' ? 'সব কালেকশন' : 'Browse Shop'}
+                  </div>
+                  <p className="text-[11px] text-[#64748B] mt-0.5">
+                    {lang === 'bn' ? 'নারী, পুরুষ ও বাচ্চাদের' : 'All online arrivals'}
+                  </p>
+                </Link>
+              </div>
+            </div>
+
+            {/* RIGHT: Direct Customer Message Box + WhatsApp / Messenger / Call */}
+            <div className="lg:col-span-5 bg-white rounded-2xl border border-[#F1DCE6] p-5 shadow-xs space-y-4">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <h3 className="text-base font-extrabold text-[#111827] flex items-center gap-2">
+                    <MessageCircle className="w-4 h-4 text-[#D70F64]" />
+                    <span>
+                      {lang === 'bn' ? 'অনলাইন শপে সরাসরি মেসেজ দিন' : 'Direct Message to Store'}
+                    </span>
+                  </h3>
+                  <p className="text-xs text-[#64748B] mt-0.5">
+                    {lang === 'bn'
+                      ? 'যেকোনো পোশাক, সাইজ বা অর্ডার নিয়ে সরাসরি মেসেজ করুন — অ্যাডমিন সাথে সাথে উত্তর দেবেন।'
+                      : 'Ask about sizes, stock, custom orders, or delivery — goes straight to our store inbox.'}
+                  </p>
+                </div>
+              </div>
+
+              {/* Instant Chat / Call Buttons */}
+              <div className="grid grid-cols-3 gap-2">
+                <a
+                  href={`https://wa.me/${(settings?.whatsappNumber || '8801700000000').replace(/\D/g, '')}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-center gap-1.5 rounded-xl bg-[#DCFCE7] hover:bg-[#BBF7D0] text-[#15803D] py-2 px-2 text-xs font-extrabold transition-colors"
+                >
+                  <MessageCircle className="w-3.5 h-3.5 shrink-0" />
+                  <span>WhatsApp</span>
+                </a>
+                <a
+                  href={`https://m.me/${settings?.messengerHandle || 'styleorabd'}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-center gap-1.5 rounded-xl bg-[#E0F2FE] hover:bg-[#BAE6FD] text-[#0369A1] py-2 px-2 text-xs font-extrabold transition-colors"
+                >
+                  <Send className="w-3.5 h-3.5 shrink-0" />
+                  <span>Messenger</span>
+                </a>
+                <a
+                  href={`tel:${settings?.supportPhone || '+8801700000000'}`}
+                  className="flex items-center justify-center gap-1.5 rounded-xl bg-[#FCE7F1] hover:bg-[#FBCFE8] text-[#D70F64] py-2 px-2 text-xs font-extrabold transition-colors"
+                >
+                  <Phone className="w-3.5 h-3.5 shrink-0" />
+                  <span>{lang === 'bn' ? 'সরাসরি কল' : 'Call Us'}</span>
+                </a>
+              </div>
+
+              {/* Direct Message Form */}
+              <form
+                onSubmit={handleSendDirectMessage}
+                data-testid="online-message-form"
+                className="space-y-3 pt-1"
+              >
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <input
+                    type="text"
+                    value={msgName}
+                    onChange={(e) => setMsgName(e.target.value)}
+                    data-testid="msg-name-input"
+                    placeholder={lang === 'bn' ? 'আপনার নাম *' : 'Your Name *'}
+                    className="w-full h-10 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 text-sm text-[#111827] focus:border-[#D70F64] focus:bg-white focus:outline-none"
+                    required
+                  />
+                  <input
+                    type="tel"
+                    value={msgPhone}
+                    onChange={(e) => setMsgPhone(e.target.value)}
+                    data-testid="msg-phone-input"
+                    placeholder={lang === 'bn' ? 'মোবাইল নম্বর (017...) *' : 'Mobile (017...) *'}
+                    className="w-full h-10 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 text-sm text-[#111827] focus:border-[#D70F64] focus:bg-white focus:outline-none"
+                    required
+                  />
+                </div>
+
+                <select
+                  value={msgTopic}
+                  onChange={(e) => setMsgTopic(e.target.value)}
+                  data-testid="msg-topic-select"
+                  className="w-full h-10 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 text-sm font-medium text-[#111827] focus:border-[#D70F64] focus:bg-white focus:outline-none"
+                >
+                  <option value="সাইজ ও পোশাক তথ্য">
+                    {lang === 'bn' ? 'বিষয়: সাইজ ও পোশাক তথ্য' : 'Topic: Size & Product Info'}
+                  </option>
+                  <option value="অর্ডার ও ডেলিভারি">
+                    {lang === 'bn' ? 'বিষয়: অর্ডার ও হোম ডেলিভারি' : 'Topic: Order & Delivery'}
+                  </option>
+                  <option value="কাস্টম / পাইকারি অর্ডার">
+                    {lang === 'bn' ? 'বিষয়: কাস্টম বা পাইকারি অর্ডার' : 'Topic: Custom / Bulk Order'}
+                  </option>
+                  <option value="রিটার্ন ও এক্সচেঞ্জ">
+                    {lang === 'bn' ? 'বিষয়: রিটার্ন ও এক্সচেঞ্জ' : 'Topic: Return & Exchange'}
+                  </option>
+                </select>
+
+                <textarea
+                  rows={3}
+                  value={msgText}
+                  onChange={(e) => setMsgText(e.target.value)}
+                  data-testid="msg-text-input"
+                  placeholder={
+                    lang === 'bn'
+                      ? 'আপনার পছন্দের পোশাক, সাইজ বা ঠিকানা সম্পর্কে লিখুন...'
+                      : 'Write about the product, size, or delivery details...'
+                  }
+                  className="w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2.5 text-sm text-[#111827] focus:border-[#D70F64] focus:bg-white focus:outline-none resize-none"
+                  required
+                />
+
+                {msgError ? (
+                  <p className="text-xs font-semibold text-[#DC2626]">{msgError}</p>
+                ) : null}
+
+                {msgSentSummary ? (
+                  <div
+                    data-testid="msg-sent-banner"
+                    className="rounded-xl bg-[#DCFCE7] border border-[#86EFAC] px-3.5 py-2.5 text-xs text-[#166534] font-semibold flex items-center gap-2"
+                  >
+                    <Check className="w-4 h-4 shrink-0" />
+                    <span>
+                      {lang === 'bn'
+                        ? `ধন্যবাদ ${msgSentSummary.name}! আপনার মেসেজ (#${toBengaliDigits(msgSentSummary.id)}) ইনবক্সে জমা হয়েছে।`
+                        : `Thanks ${msgSentSummary.name}! Your message (#${msgSentSummary.id}) is in our inbox.`}
+                    </span>
+                  </div>
+                ) : null}
+
+                <button
+                  type="submit"
+                  disabled={msgSending}
+                  data-testid="msg-submit-btn"
+                  className="w-full h-11 rounded-xl bg-[#111827] hover:bg-[#D70F64] disabled:opacity-60 text-white text-xs font-extrabold uppercase tracking-wider flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                >
+                  <Send className="w-3.5 h-3.5" />
+                  <span>
+                    {msgSending
+                      ? lang === 'bn'
+                        ? 'পাঠানো হচ্ছে...'
+                        : 'Sending...'
+                      : lang === 'bn'
+                      ? 'মেসেজ পাঠান'
+                      : 'Send Direct Message'}
+                  </span>
+                </button>
+              </form>
+            </div>
           </div>
         </div>
       </section>
 
       {/* 4. 2-COLUMN EDITORIAL SPLIT: "Outfit Inspiration" & "Fashion Articles" */}
+      {settings?.showOutfitInspiration !== false ? (
       <section
         id="outfit-inspiration"
         className="mx-auto max-w-[1440px] px-4 sm:px-8 py-5"
@@ -571,12 +1242,15 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
           </div>
         </div>
       </section>
+      ) : null}
 
-      {/* 5. 2-COLUMN VIBRANT ROW: "Just Dropped" (Foodora Pink) & "Limited Edition" (Yellow + 3D Pink Pedestal) */}
+      {/* 5. 2-COLUMN VIBRANT ROW: "Just Dropped" & "Limited Edition" */}
+      {settings?.showJustDropped !== false || settings?.showLimitedEdition !== false ? (
       <section className="mx-auto max-w-[1440px] px-4 sm:px-8 py-5">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           {/* Left Foodora Pink "Just Dropped" Container */}
-          <div className="lg:col-span-6 rounded-3xl bg-[#D70F64] text-white p-5 sm:p-6 flex flex-col justify-between shadow-md">
+          {settings?.showJustDropped !== false ? (
+          <div className={`${settings?.showLimitedEdition === false ? 'lg:col-span-12' : 'lg:col-span-6'} rounded-3xl bg-[#D70F64] text-white p-5 sm:p-6 flex flex-col justify-between shadow-md`}>
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-2">
                 <h2 className="font-script text-3xl sm:text-4xl text-white">
@@ -643,9 +1317,11 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
               })}
             </div>
           </div>
+          ) : null}
 
           {/* Right Sunny Yellow "Limited Edition" Container with 3D Pink Pedestal */}
-          <div className="lg:col-span-6 rounded-3xl bg-[#F9C823] text-[#111827] p-6 sm:p-7 grid grid-cols-1 sm:grid-cols-12 items-center gap-5 shadow-md overflow-hidden relative">
+          {settings?.showLimitedEdition !== false ? (
+          <div className={`${settings?.showJustDropped === false ? 'lg:col-span-12' : 'lg:col-span-6'} rounded-3xl bg-[#F9C823] text-[#111827] p-6 sm:p-7 grid grid-cols-1 sm:grid-cols-12 items-center gap-5 shadow-md overflow-hidden relative`}>
             <div className="sm:col-span-6 space-y-2.5 z-10">
               <h2 className="font-script text-3xl sm:text-4xl text-[#111827] leading-tight">
                 {lang === 'bn' ? 'লিমিটেড এডিশন' : 'Limited Edition'}
@@ -695,10 +1371,13 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
               </Link>
             </div>
           </div>
+          ) : null}
         </div>
       </section>
+      ) : null}
 
       {/* 6. 4-COLUMN TRUST STRIP (Directly matching Uploaded Design Order) */}
+      {settings?.showTrustStrip !== false ? (
       <section className="border-t border-b border-[#F1DCE6] bg-white py-6 mt-2">
         <div className="mx-auto max-w-[1440px] px-4 sm:px-8 grid grid-cols-2 lg:grid-cols-4 gap-5">
           {[
@@ -737,78 +1416,14 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
           ))}
         </div>
       </section>
+      ) : null}
 
-      {/* 7. FOODORA-STYLE COMPACT 12-ITEM QUICK-ORDER CATALOG */}
-      <section className="mx-auto max-w-[1440px] px-4 sm:px-8 py-8">
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-5">
-          <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#D70F64] mb-1">
-              {lang === 'bn'
-                ? `১-ক্লিকে অর্ডার · ${deliveryLocation.area}, ${deliveryLocation.district} (${toBengaliDigits(initialProducts.length)}টি আইটেম)`
-                : `Express 1-Tap Order · ${deliveryLocation.area}, ${deliveryLocation.district} (${initialProducts.length} items)`}
-            </p>
-            <h2 className="font-editorial text-2xl sm:text-3xl text-[#111827]">
-              {lang === 'bn' ? 'চটজলদি অর্ডার করুন — রেডি স্টক' : 'Trending Styles Ready to Ship'}
-            </h2>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-1.5">
-            {(
-              lang === 'bn'
-                ? ([
-                    ['all', 'সবগুলো'],
-                    ['new', 'নতুন'],
-                    ['men', 'পুরুষ'],
-                    ['women', 'নারী'],
-                    ['kids', 'শিশু'],
-                    ['panjabi', 'পাঞ্জাবি'],
-                    ['tees', 'টি-শার্ট ও শার্ট'],
-                  ] as const)
-                : ([
-                    ['all', 'All'],
-                    ['new', 'New In'],
-                    ['men', 'Men'],
-                    ['women', 'Women'],
-                    ['kids', 'Kids'],
-                    ['panjabi', 'Panjabi'],
-                    ['tees', 'Tees & Shirts'],
-                  ] as const)
-            ).map(([key, label]) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setActiveTab(key)}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer ${
-                  activeTab === key
-                    ? 'bg-[#D70F64] text-white shadow-xs'
-                    : 'bg-[#FFF5F9] text-[#475569] hover:text-[#111827]'
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Compact 6-col desktop / 4-col tablet / 2-col mobile grid */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
-          {filteredCatalog.map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
-        </div>
-
-        <div className="mt-7 text-center">
-          <Link
-            href="/shop"
-            className="inline-flex items-center gap-2 bg-[#111827] hover:bg-[#D70F64] text-white px-8 py-3 rounded-full text-xs font-extrabold uppercase tracking-wider transition-colors"
-          >
-            {lang === 'bn'
-              ? `সব ${toBengaliDigits(initialProducts.length)}টি পোশাক দেখুন`
-              : `View All ${initialProducts.length} Products`}{' '}
-            <ArrowRight className="w-4 h-4" />
-          </Link>
-        </div>
-      </section>
+      {/* 8. FREE INTERACTIVE BANGLADESH DELIVERY HUBS & SHOWROOM MAP */}
+      {settings?.showStoreMapSection !== false ? (
+        <section className="mx-auto max-w-[1440px] px-4 sm:px-8 pb-10">
+          <FreeBangladeshMap />
+        </section>
+      ) : null}
 
       {/* Foodora-Style Floating Quick-Checkout Bag Pill Bar whenever items are in cart */}
       {cartCount > 0 ? (
@@ -834,7 +1449,15 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
 
       {/* Modal: "SEE THE STORY" Lookbook Story */}
       {storyOpen ? (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={lang === 'bn' ? 'নতুন সিজন লুকবুক' : 'New Season Lookbook'}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setStoryOpen(false);
+          }}
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4"
+        >
           <div className="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl space-y-5 relative">
             <button
               type="button"
@@ -898,7 +1521,15 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
 
       {/* Modal: "Fashion Articles" Style Guide Reader */}
       {articlesOpen ? (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={lang === 'bn' ? 'ফ্যাশন আর্টিকেল ও স্টাইল গাইড' : 'Fashion Articles & Style Guides'}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setArticlesOpen(false);
+          }}
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4"
+        >
           <div className="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl space-y-5 relative max-h-[85vh] overflow-y-auto">
             <button
               type="button"
@@ -943,6 +1574,39 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
                 </div>
               ))}
             </div>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Modal: Storefront QR Share Card */}
+      {storeQrOpen ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={lang === 'bn' ? 'স্টোর QR কোড' : 'Store QR Code'}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setStoreQrOpen(false);
+          }}
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 relative">
+            <button
+              type="button"
+              onClick={() => setStoreQrOpen(false)}
+              aria-label="Close store QR modal"
+              className="absolute top-4 right-4 p-2 rounded-full bg-[#FFF5F9] hover:bg-[#FFE4EF] cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+            <QrCodeCard
+              value={originUrl}
+              title={`${settings?.brandName || 'STYLEORA'} Bangladesh Shop`}
+              titleBn={`${settings?.brandName || 'STYLEORA'} অনলাইন শপ`}
+              subtitle="Scan to browse our full Bangladesh collection directly from mobile."
+              subtitleBn="মোবাইল ক্যামেরা দিয়ে স্ক্যান করে সরাসরি শপিং করুন।"
+              downloadFileName="styleora-shop-qr.png"
+              className="border-0 p-0 shadow-none"
+            />
           </div>
         </div>
       ) : null}

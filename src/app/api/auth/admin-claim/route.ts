@@ -14,7 +14,7 @@ export const dynamic = 'force-dynamic';
 const claimSchema = z.object({
   fullName: z.string().min(2).max(100).optional().default('STYLEORA Store Owner'),
   email: z.string().email().optional().default('owner@styleora.bd'),
-  pin: z.string().min(6).max(64),
+  pin: z.string().min(4).max(64),
 });
 
 export async function POST(req: NextRequest) {
@@ -34,7 +34,7 @@ export async function POST(req: NextRequest) {
 
   const parsed = claimSchema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json({ error: 'Passcode must be at least 6 characters.' }, { status: 400 });
+    return NextResponse.json({ error: 'Passcode must be at least 4 characters.' }, { status: 400 });
   }
 
   const db = getStoreDb();

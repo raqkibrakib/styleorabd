@@ -2,11 +2,14 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { Check, Facebook, Heart, Instagram, Mail, MessageCircle } from 'lucide-react';
 import { useStore } from '@/components/StoreProvider';
 
 export function Footer() {
+  const pathname = usePathname();
   const { lang, settings, showToast } = useStore();
+  const hideFloatingHelp = pathname?.startsWith('/admin') || pathname?.startsWith('/delivery');
   const brandName = settings?.brandName || 'STYLEORA';
   const whatsapp = settings?.whatsappNumber || '8801700000000';
 
@@ -182,8 +185,11 @@ export function Footer() {
       <div className="bg-[#FFF5F9]">
         <div className="mx-auto max-w-[1440px] px-4 sm:px-8 sm:pr-44 pt-3.5 pb-14 sm:pb-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] text-[#475569]">
           <p>
-            © {new Date().getFullYear()} {brandName} Bangladesh ·{' '}
-            {settings?.storeAddress || 'Banani, Dhaka 1213'}
+            © {new Date().getFullYear()} {brandName}{' '}
+            {lang === 'bn' ? 'বাংলাদেশ' : 'Bangladesh'} ·{' '}
+            {lang === 'bn'
+              ? settings?.storeAddressBn || '১০০% অনলাইন ফ্যাশন শপ · ৬৪ জেলায় হোম ডেলিভারি'
+              : settings?.storeAddress || '100% Online Store · Delivery Across All 64 Districts'}
           </p>
           <div className="flex flex-wrap items-center gap-3 font-mono uppercase tracking-wider">
             <span>{lang === 'bn' ? 'ক্যাশ অন ডেলিভারি' : 'Cash on Delivery'}</span>
@@ -197,19 +203,21 @@ export function Footer() {
         </div>
       </div>
 
-      {/* WhatsApp Style Help Pill positioned bottom-right so it never collides with bottom-left dev tools */}
-      <a
-        href={`https://wa.me/${whatsapp.replace(/[^\d]/g, '')}`}
-        target="_blank"
-        rel="noreferrer"
-        aria-label="Chat on WhatsApp"
-        className="fixed bottom-5 right-5 z-30 inline-flex items-center gap-2 rounded-full bg-[#D70F64] text-white px-4 py-2.5 text-xs font-bold shadow-lg hover:bg-[#B80B54] transition-colors"
-      >
-        <MessageCircle className="w-4 h-4 text-[#F9C823]" />
-        <span className="hidden sm:inline">
-          {lang === 'bn' ? 'হোয়াটসঅ্যাপ হেল্প' : 'WhatsApp Help'}
-        </span>
-      </a>
+      {/* WhatsApp Style Help Pill positioned bottom-right on storefront pages only */}
+      {!hideFloatingHelp ? (
+        <a
+          href={`https://wa.me/${whatsapp.replace(/[^\d]/g, '')}`}
+          target="_blank"
+          rel="noreferrer"
+          aria-label="Chat on WhatsApp"
+          className="fixed bottom-5 right-5 z-30 inline-flex items-center gap-2 rounded-full bg-[#D70F64] text-white px-4 py-2.5 text-xs font-bold shadow-lg hover:bg-[#B80B54] transition-colors"
+        >
+          <MessageCircle className="w-4 h-4 text-[#F9C823]" />
+          <span className="hidden sm:inline">
+            {lang === 'bn' ? 'হোয়াটসঅ্যাপ হেল্প' : 'WhatsApp Help'}
+          </span>
+        </a>
+      ) : null}
     </footer>
   );
 }

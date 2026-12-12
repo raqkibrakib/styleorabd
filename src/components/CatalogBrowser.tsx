@@ -6,7 +6,14 @@ import { SlidersHorizontal, X } from 'lucide-react';
 import type { Category, Product } from '@/types/fashion';
 import { ProductCard } from '@/components/ProductCard';
 import { useStore } from '@/components/StoreProvider';
-import { ADULT_SIZES, formatBdt, KIDS_SIZES, STANDARD_COLORS, toBengaliDigits } from '@/lib/bangladesh';
+import {
+  ADULT_SIZES,
+  COLLECTION_TRANSLATIONS,
+  formatBdt,
+  KIDS_SIZES,
+  STANDARD_COLORS,
+  toBengaliDigits,
+} from '@/lib/bangladesh';
 
 interface CatalogBrowserProps {
   title: string;
@@ -16,6 +23,8 @@ interface CatalogBrowserProps {
   initialSearch?: string;
   initialDiscountOnly?: boolean;
   lockedCollection?: string;
+  collectionKey?: string;
+  isSearchPage?: boolean;
 }
 
 export function CatalogBrowser({
@@ -26,8 +35,34 @@ export function CatalogBrowser({
   initialSearch = '',
   initialDiscountOnly = false,
   lockedCollection,
+  collectionKey,
+  isSearchPage = false,
 }: CatalogBrowserProps) {
   const { lang } = useStore();
+  const activeCollectionKey = (collectionKey || lockedCollection || '').toLowerCase();
+  const translatedMeta = activeCollectionKey ? COLLECTION_TRANSLATIONS[activeCollectionKey] : undefined;
+  const displayTitle = isSearchPage
+    ? initialSearch
+      ? lang === 'bn'
+        ? `অনুসন্ধান: “${initialSearch}”`
+        : `Search: “${initialSearch}”`
+      : lang === 'bn'
+      ? 'পোশাক খুঁজুন'
+      : 'Search Collection'
+    : translatedMeta
+    ? lang === 'bn'
+      ? translatedMeta.titleBn
+      : translatedMeta.titleEn
+    : title;
+  const displaySubtitle = isSearchPage
+    ? lang === 'bn'
+      ? 'সাইজ, কালার, ক্যাটাগরি বা বাজেট অনুযায়ী স্টাইলোরার পোশাক ফিল্টার করুন।'
+      : 'Filter by size, color, category, or price in BDT across STYLEORA apparel.'
+    : translatedMeta
+    ? lang === 'bn'
+      ? translatedMeta.subBn
+      : translatedMeta.subEn
+    : subtitle;
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [selectedSize, setSelectedSize] = useState<string>('all');
   const [selectedColor, setSelectedColor] = useState<string>('all');
@@ -126,10 +161,10 @@ export function CatalogBrowser({
             <Link href="/" className="hover:underline">
               {lang === 'bn' ? 'হোম' : 'Home'}
             </Link>{' '}
-            / {title}
+            / {displayTitle}
           </p>
-          <h1 className="font-editorial text-3xl sm:text-5xl text-[#111827]">{title}</h1>
-          <p className="text-sm text-[#475569] mt-2 max-w-xl">{subtitle}</p>
+          <h1 className="font-editorial text-3xl sm:text-5xl text-[#111827]">{displayTitle}</h1>
+          <p className="text-sm text-[#475569] mt-2 max-w-xl">{displaySubtitle}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">

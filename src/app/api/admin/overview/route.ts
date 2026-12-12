@@ -95,6 +95,7 @@ export async function GET(req: NextRequest) {
     deliveryStaff: db.deliveryStaff,
     returnRequests: db.returnRequests,
     newsletterSubscribers: db.newsletterSubscribers,
+    customerMessages: db.customerMessages,
     profiles: db.profiles,
     settings: db.settings,
     paymentGateways: getPaymentGatewayCapabilities(),

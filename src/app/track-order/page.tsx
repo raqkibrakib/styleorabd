@@ -6,6 +6,8 @@ import { useSearchParams } from 'next/navigation';
 import { Check, Phone, Printer, Radio, RefreshCw, Search, Truck } from 'lucide-react';
 import { formatBdt, ORDER_STATUS_META, ORDER_STATUS_SEQUENCE } from '@/lib/bangladesh';
 import { useStore } from '@/components/StoreProvider';
+import { QrCodeCard } from '@/components/QrCodeCard';
+import { FreeBangladeshMap } from '@/components/FreeBangladeshMap';
 import type { Order } from '@/types/fashion';
 
 function TrackOrderInner() {
@@ -19,6 +21,13 @@ function TrackOrderInner() {
   const [loading, setLoading] = useState(false);
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
+  const [originUrl, setOriginUrl] = useState('https://styleora.bd');
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      setOriginUrl(window.location.origin);
+    }
+  }, []);
 
   const lookupOrder = useCallback(
     async (ordNum: string, contactVal: string, tok: string) => {
@@ -385,6 +394,29 @@ function TrackOrderInner() {
                 <span>{lang === 'bn' ? 'সর্বমোট' : 'Total'}</span>
                 <span className="font-mono text-[#D70F64]">{formatBdt(order.totalBdt, lang)}</span>
               </div>
+            </div>
+          </div>
+
+          {/* Order Tracking QR Code & Free Interactive Delivery Map */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-2 border-t border-[#F1DCE6]">
+            <div className="lg:col-span-5">
+              <QrCodeCard
+                value={`${originUrl}/track-order?order=${encodeURIComponent(order.orderNumber)}&token=${encodeURIComponent(order.trackingToken)}`}
+                title={`Track Order #${order.orderNumber}`}
+                titleBn={`অর্ডার #${order.orderNumber} ট্র্যাকিং QR`}
+                subtitle="Scan anytime or print invoice to track courier progress live."
+                subtitleBn="কুরিয়ারের লাইভ আপডেট দেখতে বা ইনভয়েসে ব্যবহার করতে QR কোড স্ক্যান করুন।"
+                downloadFileName={`${order.orderNumber}-tracking-qr.png`}
+                compact
+              />
+            </div>
+            <div className="lg:col-span-7 no-print">
+              <FreeBangladeshMap
+                district={order.district}
+                area={order.area}
+                compact
+                showHubSelector={false}
+              />
             </div>
           </div>
         </div>

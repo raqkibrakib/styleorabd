@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useStore } from '@/components/StoreProvider';
+import { setAuthToken } from '@/lib/auth-client';
 
 export default function RegisterPage() {
   const router = useRouter();
@@ -34,6 +35,7 @@ export default function RegisterPage() {
         );
         return;
       }
+      setAuthToken(data.token);
       await refreshSession();
       showToast(
         lang === 'bn'

@@ -1,14 +1,29 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { MapPin, Minus, Plus, ShoppingBag, Tag, Trash2, Truck, X } from 'lucide-react';
+import {
+  Check,
+  Copy,
+  MapPin,
+  MessageCircle,
+  Minus,
+  Plus,
+  RotateCcw,
+  ShoppingBag,
+  Tag,
+  Trash2,
+  Truck,
+  X,
+} from 'lucide-react';
 import { useStore } from '@/components/StoreProvider';
-import { formatBdt } from '@/lib/bangladesh';
+import { buildWhatsAppCartMessage, formatBdt, toBengaliDigits } from '@/lib/bangladesh';
+import type { CartItem } from '@/types/fashion';
 
 export function CartDrawer() {
   const {
     lang,
+    settings,
     deliveryLocation,
     cart,
     cartCount,
@@ -17,6 +32,7 @@ export function CartDrawer() {
     setIsCartOpen,
     updateCartQty,
     removeFromCart,
+    addToCart,
     showToast,
   } = useStore();
 
@@ -24,12 +40,23 @@ export function CartDrawer() {
   const [appliedDiscount, setAppliedDiscount] = useState<{ code: string; discountBdt: number } | null>(
     null
   );
+  const [lastRemoved, setLastRemoved] = useState<CartItem | null>(null);
+  const [copiedSummary, setCopiedSummary] = useState(false);
+
+  useEffect(() => {
+    if (!isCartOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsCartOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isCartOpen, setIsCartOpen]);
 
   if (!isCartOpen) return null;
 
   const isInsideDhaka = deliveryLocation.district.toLowerCase() === 'dhaka';
   const freeThreshold = isInsideDhaka ? 3000 : 4500;
-  const baseShipping = cartSubtotal >= freeThreshold ? 0 : isInsideDhaka ? 70 : 130;
+  const baseShipping = cartSubtotal >= freeThreshold || cartSubtotal === 0 ? 0 : isInsideDhaka ? 70 : 130;
   const remainingForFree = Math.max(0, freeThreshold - cartSubtotal);
   const progressPct = Math.min(100, Math.round((cartSubtotal / freeThreshold) * 100));
 
@@ -53,15 +80,15 @@ export function CartDrawer() {
       });
       const data = await res.json();
       if (!res.ok) {
-        showToast(data.error || 'Voucher not applicable yet.');
+        showToast(data.error || (lang === 'bn' ? 'কুপন কোড প্রযোজ্য নয়।' : 'Voucher not applicable yet.'));
         setAppliedDiscount(null);
       } else {
         setPromoCode(data.code);
         setAppliedDiscount({ code: data.code, discountBdt: data.discountBdt || 0 });
-        showToast(`Voucher ${data.code} ready!`);
+        showToast(lang === 'bn' ? `${data.code} কুপন যুক্ত হয়েছে!` : `Voucher ${data.code} ready!`);
       }
     } catch {
-      showToast('Could not validate voucher.');
+      showToast(lang === 'bn' ? 'কুপন যাচাই করা যায়নি।' : 'Could not validate voucher.');
     }
   };
 
@@ -73,41 +100,150 @@ export function CartDrawer() {
     ? `/checkout?coupon=${encodeURIComponent(appliedDiscount.code)}`
     : '/checkout';
 
+  const whatsappText = buildWhatsAppCartMessage({
+    lang,
+    brandName: settings?.brandName || 'STYLEORA',
+    items: cart,
+    subtotal: cartSubtotal,
+    deliveryCharge: baseShipping,
+    area: deliveryLocation.area,
+    district: deliveryLocation.district,
+  });
+  const whatsappUrl = `https://wa.me/${(settings?.whatsappNumber || '8801700000000').replace(/[^\d]/g, '')}?text=${encodeURIComponent(whatsappText)}`;
+
+  const handleRemoveWithUndo = (item: CartItem) => {
+    setLastRemoved(item);
+    removeFromCart(item.variantId);
+  };
+
+  const handleUndoRemove = () => {
+    if (!lastRemoved) return;
+    const item = lastRemoved;
+    setLastRemoved(null);
+    addToCart(
+      {
+        id: item.productId,
+        sku: item.sku,
+        name: item.productName,
+        nameBn: item.productNameBn,
+        slug: item.productSlug,
+        shortDescription: '',
+        description: '',
+        mainImageUrl: item.imageUrl,
+        galleryImages: [],
+        categoryId: 1,
+        categoryName: '',
+        categorySlug: 'all',
+        subcategory: '',
+        audience: 'unisex',
+        gender: 'unisex',
+        originalPrice: item.originalPrice,
+        discountedPrice: item.unitPrice < item.originalPrice ? item.unitPrice : null,
+        discountPercentage: 0,
+        material: '',
+        brand: 'STYLEORA',
+        tags: [],
+        isFeatured: false,
+        isNewArrival: false,
+        isBestSeller: false,
+        isTrending: false,
+        isPublished: true,
+        seoTitle: '',
+        seoDescription: '',
+        ratingAvg: 5,
+        reviewCount: 0,
+        soldCount: 0,
+        variants: [],
+        createdAt: '',
+      },
+      {
+        id: item.variantId,
+        productId: item.productId,
+        sku: item.sku,
+        size: item.size,
+        color: item.color,
+        colorHex: item.colorHex,
+        priceAdjustment: 0,
+        stockQuantity: item.maxStock,
+        lowStockThreshold: 5,
+        isActive: true,
+      },
+      item.quantity
+    );
+  };
+
+  const handleCopySummary = async () => {
+    try {
+      await navigator.clipboard.writeText(whatsappText);
+      setCopiedSummary(true);
+      showToast(lang === 'bn' ? 'অর্ডার তালিকা কপি হয়েছে' : 'Bag summary copied');
+      window.setTimeout(() => setCopiedSummary(false), 1800);
+    } catch {
+      showToast(lang === 'bn' ? 'কপি করা যায়নি' : 'Copy unavailable');
+    }
+  };
+
   return (
     <div className="fixed inset-0 z-50 flex justify-end no-print">
-      <div className="flex-1 bg-black/35 backdrop-blur-[1px]" onClick={() => setIsCartOpen(false)} />
-      <aside className="w-full max-w-md bg-white h-full border-l border-[#F1DCE6] flex flex-col justify-between shadow-2xl">
-        <div className="p-5 border-b border-[#F1DCE6] bg-[#D70F64] text-white">
+      <div className="flex-1 bg-black/40 backdrop-blur-[1px]" onClick={() => setIsCartOpen(false)} />
+      <aside
+        role="dialog"
+        aria-modal="true"
+        aria-label={lang === 'bn' ? 'শপিং ব্যাগ' : 'Shopping bag'}
+        data-testid="cart-drawer"
+        className="w-full max-w-md bg-[#FAFAFC] h-full border-l border-[#F1DCE6] flex flex-col justify-between shadow-2xl"
+      >
+        {/* Pink Header Strip */}
+        <div className="p-5 bg-gradient-to-r from-[#E21B70] to-[#D70F64] text-white shrink-0">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <ShoppingBag className="w-4 h-4 text-[#F9C823]" />
-              <h2 className="text-sm uppercase tracking-[0.12em] font-bold">
-                {lang === 'bn' ? `আপনার ব্যাগ (${cartCount})` : `Your Bag (${cartCount})`}
-              </h2>
+            <div className="flex items-center gap-2.5">
+              <div className="w-8 h-8 rounded-full bg-white/15 flex items-center justify-center">
+                <ShoppingBag className="w-4 h-4 text-[#F9C823]" />
+              </div>
+              <div>
+                <h2 className="text-sm uppercase tracking-[0.1em] font-extrabold">
+                  {lang === 'bn'
+                    ? `আপনার শপিং ব্যাগ (${toBengaliDigits(cartCount)})`
+                    : `Your Bag (${cartCount})`}
+                </h2>
+                <p className="text-[11px] text-white/85">
+                  {isInsideDhaka
+                    ? lang === 'bn'
+                      ? 'ঢাকায় ২৪–৪৮ ঘণ্টায় এক্সপ্রেস ডেলিভারি'
+                      : 'Dhaka Express Dispatch · 24–48H'
+                    : lang === 'bn'
+                    ? 'সারাদেশে ২–৪ দিনে কুরিয়ার'
+                    : 'Nationwide Courier · 2–4 Days'}
+                </p>
+              </div>
             </div>
             <button
               type="button"
               onClick={() => setIsCartOpen(false)}
               aria-label="Close bag"
-              className="p-1.5 rounded-full text-white/90 hover:bg-white/15 cursor-pointer"
+              className="p-2 rounded-full text-white/90 hover:bg-white/15 cursor-pointer"
             >
               <X className="w-5 h-5" />
             </button>
           </div>
 
-          <div className="mt-2.5 flex items-center justify-between text-[11px] bg-white/15 rounded-xl px-3 py-1.5">
-            <span className="inline-flex items-center gap-1.5 font-semibold">
-              <MapPin className="w-3.5 h-3.5 text-[#F9C823]" />
+          <div className="mt-3 flex items-center justify-between text-[11px] bg-white/15 rounded-xl px-3 py-1.5">
+            <span className="inline-flex items-center gap-1.5 font-semibold truncate">
+              <MapPin className="w-3.5 h-3.5 text-[#F9C823] shrink-0" />
               {deliveryLocation.area}, {deliveryLocation.district}
             </span>
-            <span className="inline-flex items-center gap-1 font-bold text-[#F9C823]">
+            <span className="inline-flex items-center gap-1 font-bold text-[#F9C823] shrink-0">
               <Truck className="w-3.5 h-3.5" />
-              {isInsideDhaka ? (lang === 'bn' ? '২৪–৪৮ ঘণ্টা' : 'ETA 24–48H') : lang === 'bn' ? '২–৪ দিন' : '2–4 Days'}
+              {baseShipping === 0
+                ? lang === 'bn'
+                  ? 'ফ্রি ডেলিভারি'
+                  : 'FREE SHIPPING'
+                : formatBdt(baseShipping, lang)}
             </span>
           </div>
 
-          <div className="mt-3">
-            <p className="text-xs text-white/95 mb-1.5 font-medium">
+          <div className="mt-2.5">
+            <p className="text-[11px] text-white/95 mb-1.5 font-medium">
               {remainingForFree === 0
                 ? lang === 'bn'
                   ? `${deliveryLocation.district}-য় ফ্রি ডেলিভারি আনলক হয়েছে!`
@@ -125,10 +261,31 @@ export function CartDrawer() {
           </div>
         </div>
 
-        <div className="flex-1 overflow-y-auto p-5 divide-y divide-[#F1DCE6]">
+        {/* Scrollable Cart Cards List */}
+        <div className="flex-1 overflow-y-auto p-4 space-y-3">
+          {lastRemoved ? (
+            <div className="rounded-2xl border border-[#F9C823] bg-[#FFFBEB] px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs">
+              <span className="text-[#111827] font-medium truncate">
+                {lang === 'bn'
+                  ? `সরানো হয়েছে: ${lastRemoved.productNameBn || lastRemoved.productName}`
+                  : `Removed: ${lastRemoved.productName}`}
+              </span>
+              <button
+                type="button"
+                onClick={handleUndoRemove}
+                className="inline-flex items-center gap-1 font-bold text-[#D70F64] hover:underline shrink-0 cursor-pointer"
+              >
+                <RotateCcw className="w-3 h-3" />
+                {lang === 'bn' ? 'ফিরিয়ে আনুন' : 'Undo'}
+              </button>
+            </div>
+          ) : null}
+
           {cart.length === 0 ? (
-            <div className="py-20 text-center space-y-4">
-              <ShoppingBag className="w-10 h-10 mx-auto text-[#D70F64]" />
+            <div className="py-16 text-center space-y-4 rounded-3xl border border-[#F1DCE6] bg-white p-6">
+              <div className="w-14 h-14 rounded-full bg-[#FFF5F9] text-[#D70F64] mx-auto flex items-center justify-center">
+                <ShoppingBag className="w-7 h-7" />
+              </div>
               <p className="text-sm text-[#475569] font-medium">
                 {lang === 'bn' ? 'আপনার শপিং ব্যাগ এখন খালি।' : 'Your shopping bag is empty.'}
               </p>
@@ -141,80 +298,110 @@ export function CartDrawer() {
               </Link>
             </div>
           ) : (
-            cart.map((item) => (
-              <div key={item.id} className="py-4 flex gap-4">
-                <Link
-                  href={`/products/${item.productSlug}`}
-                  onClick={() => setIsCartOpen(false)}
-                  className="w-20 h-24 rounded-xl bg-[#FFF5F9] shrink-0 overflow-hidden border border-[#F1DCE6]"
+            cart.map((item) => {
+              const title = lang === 'bn' && item.productNameBn ? item.productNameBn : item.productName;
+              return (
+                <div
+                  key={item.id}
+                  data-testid="cart-item-card"
+                  className="rounded-2xl border border-[#F1DCE6] bg-white p-3.5 shadow-2xs hover:border-[#D70F64]/45 transition-all flex gap-3.5"
                 >
-                  <img
-                    src={item.imageUrl}
-                    alt={item.productName}
-                    className="w-full h-full object-cover"
-                  />
-                </Link>
-                <div className="flex-1 min-w-0 flex flex-col justify-between">
-                  <div>
-                    <div className="flex items-start justify-between gap-2">
-                      <Link
-                        href={`/products/${item.productSlug}`}
-                        onClick={() => setIsCartOpen(false)}
-                        className="text-sm font-bold text-[#111827] line-clamp-1 hover:text-[#D70F64]"
-                      >
-                        {lang === 'bn' && item.productNameBn ? item.productNameBn : item.productName}
-                      </Link>
-                      <button
-                        type="button"
-                        onClick={() => removeFromCart(item.variantId)}
-                        aria-label="Remove item"
-                        className="text-[#475569] hover:text-[#D70F64] cursor-pointer"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                    <p className="text-xs text-[#475569] mt-0.5">
-                      {item.color} · {lang === 'bn' ? 'সাইজ' : 'Size'} {item.size}
-                    </p>
-                    <p className="text-[11px] font-mono text-[#64748B] mt-0.5">SKU: {item.sku}</p>
-                  </div>
+                  <Link
+                    href={`/products/${item.productSlug}`}
+                    onClick={() => setIsCartOpen(false)}
+                    className="w-20 h-24 rounded-xl bg-[#FFF5F9] shrink-0 overflow-hidden border border-[#F1DCE6]"
+                  >
+                    <img
+                      src={item.imageUrl}
+                      alt={title}
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover object-top"
+                    />
+                  </Link>
 
-                  <div className="flex items-center justify-between pt-2">
-                    <div className="inline-flex items-center rounded-full border border-[#F1DCE6] overflow-hidden">
-                      <button
-                        type="button"
-                        onClick={() => updateCartQty(item.variantId, item.quantity - 1)}
-                        className="px-2.5 py-1 hover:bg-[#FFF5F9] cursor-pointer"
-                        aria-label="Decrease quantity"
-                      >
-                        <Minus className="w-3 h-3" />
-                      </button>
-                      <span className="px-3 text-xs font-mono font-bold tabular-nums">
-                        {item.quantity}
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => updateCartQty(item.variantId, item.quantity + 1)}
-                        className="px-2.5 py-1 hover:bg-[#FFF5F9] cursor-pointer"
-                        aria-label="Increase quantity"
-                      >
-                        <Plus className="w-3 h-3" />
-                      </button>
+                  <div className="flex-1 min-w-0 flex flex-col justify-between">
+                    <div className="space-y-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <Link
+                          href={`/products/${item.productSlug}`}
+                          onClick={() => setIsCartOpen(false)}
+                          className="text-[13px] font-bold text-[#111827] line-clamp-1 hover:text-[#D70F64]"
+                        >
+                          {title}
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveWithUndo(item)}
+                          aria-label={lang === 'bn' ? `সরান: ${title}` : `Remove ${title}`}
+                          className="p-1 rounded-lg text-[#64748B] hover:text-[#D70F64] hover:bg-[#FFF5F9] transition-colors cursor-pointer shrink-0"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2 text-[11px] text-[#475569]">
+                        <span className="inline-flex items-center gap-1">
+                          <span
+                            className="w-2.5 h-2.5 rounded-full border border-[#CBD5E1]"
+                            style={{ backgroundColor: item.colorHex }}
+                          />
+                          {item.color}
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span className="font-mono font-semibold text-[#111827]">
+                          {lang === 'bn' ? 'সাইজ' : 'Size'} {item.size}
+                        </span>
+                        <span aria-hidden="true">·</span>
+                        <span className="font-mono text-[#64748B]">
+                          {formatBdt(item.unitPrice, lang)}
+                        </span>
+                      </div>
                     </div>
 
-                    <span className="text-sm font-mono font-bold tabular-nums text-[#111827]">
-                      {formatBdt(item.unitPrice * item.quantity, lang)}
-                    </span>
+                    <div className="flex items-center justify-between pt-2.5">
+                      <div className="inline-flex items-center rounded-xl border border-[#F1DCE6] bg-[#FFF5F9] overflow-hidden">
+                        <button
+                          type="button"
+                          onClick={() => updateCartQty(item.variantId, item.quantity - 1)}
+                          className="w-8 h-8 flex items-center justify-center hover:bg-[#FFE4EF] text-[#111827] cursor-pointer"
+                          aria-label="Decrease quantity"
+                        >
+                          <Minus className="w-3 h-3" />
+                        </button>
+                        <span className="w-8 text-center text-xs font-mono font-bold tabular-nums text-[#111827]">
+                          {lang === 'bn' ? toBengaliDigits(item.quantity) : item.quantity}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => updateCartQty(item.variantId, item.quantity + 1)}
+                          className="w-8 h-8 flex items-center justify-center hover:bg-[#FFE4EF] text-[#111827] cursor-pointer"
+                          aria-label="Increase quantity"
+                        >
+                          <Plus className="w-3 h-3" />
+                        </button>
+                      </div>
+
+                      <div className="text-right font-mono tabular-nums">
+                        <span className="text-sm font-extrabold text-[#D70F64]">
+                          {formatBdt(item.unitPrice * item.quantity, lang)}
+                        </span>
+                        {item.originalPrice > item.unitPrice ? (
+                          <p className="text-[10px] text-[#64748B] line-through">
+                            {formatBdt(item.originalPrice * item.quantity, lang)}
+                          </p>
+                        ) : null}
+                      </div>
+                    </div>
                   </div>
                 </div>
-              </div>
-            ))
+              );
+            })
           )}
         </div>
 
+        {/* Bottom Summary & Modern Actions */}
         {cart.length > 0 ? (
-          <div className="p-5 border-t border-[#F1DCE6] bg-[#FFF5F9] space-y-3">
-            {/* Foodora-style Quick Voucher Row */}
+          <div className="p-4 border-t border-[#F1DCE6] bg-white space-y-3 shrink-0 shadow-[0_-6px_20px_rgba(17,24,39,0.05)]">
             <div className="space-y-2">
               <div className="flex items-center gap-2">
                 <Tag className="w-3.5 h-3.5 text-[#D70F64] shrink-0" />
@@ -223,7 +410,7 @@ export function CartDrawer() {
                   value={promoCode}
                   onChange={(e) => setPromoCode(e.target.value)}
                   placeholder={lang === 'bn' ? 'কুপন কোড (STYLE15)' : 'Voucher code (STYLE15)'}
-                  className="flex-1 rounded-full border border-[#F1DCE6] bg-white px-3 py-1.5 text-xs font-mono uppercase outline-none focus:border-[#D70F64]"
+                  className="flex-1 rounded-full border border-[#F1DCE6] bg-[#FFF5F9] px-3 py-1.5 text-xs font-mono uppercase outline-none focus:border-[#D70F64]"
                 />
                 <button
                   type="button"
@@ -233,64 +420,98 @@ export function CartDrawer() {
                   {lang === 'bn' ? 'ব্যবহার' : 'Apply'}
                 </button>
               </div>
-              <div className="flex items-center gap-1.5 text-[10px]">
-                <span className="text-[#475569] font-semibold">
-                  {lang === 'bn' ? 'চেষ্টা করুন:' : 'Try:'}
-                </span>
-                {['STYLE15', 'DHAKAFREE'].map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    onClick={() => void applyDrawerPromo(c)}
-                    className="px-2 py-0.5 rounded-full bg-white border border-[#F1DCE6] font-mono font-bold text-[#D70F64] hover:border-[#D70F64] cursor-pointer"
-                  >
-                    {c}
-                  </button>
-                ))}
+              <div className="flex items-center justify-between gap-2 text-[10px]">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[#475569] font-semibold">
+                    {lang === 'bn' ? 'প্রোমো:' : 'Codes:'}
+                  </span>
+                  {['STYLE15', 'DHAKAFREE'].map((c) => (
+                    <button
+                      key={c}
+                      type="button"
+                      onClick={() => void applyDrawerPromo(c)}
+                      className="px-2 py-0.5 rounded-full bg-[#FFF5F9] border border-[#F1DCE6] font-mono font-bold text-[#D70F64] hover:border-[#D70F64] cursor-pointer"
+                    >
+                      {c}
+                    </button>
+                  ))}
+                </div>
+                <button
+                  type="button"
+                  onClick={handleCopySummary}
+                  className="inline-flex items-center gap-1 text-[#475569] hover:text-[#D70F64] font-semibold cursor-pointer"
+                >
+                  {copiedSummary ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
+                  {lang === 'bn' ? 'তালিকা কপি' : 'Copy Bag'}
+                </button>
               </div>
             </div>
 
-            <div className="space-y-1 text-xs pt-1 border-t border-[#F1DCE6]">
+            <div className="space-y-1 text-xs pt-2 border-t border-[#F1DCE6]">
               <div className="flex items-center justify-between text-[#475569]">
                 <span>{lang === 'bn' ? 'সাবটোটাল' : 'Subtotal'}</span>
-                <span className="font-mono font-semibold text-[#111827]">
+                <span className="font-mono font-semibold text-[#111827] tabular-nums">
                   {formatBdt(cartSubtotal, lang)}
                 </span>
               </div>
               <div className="flex items-center justify-between text-[#475569]">
                 <span>
-                  {lang === 'bn' ? `ডেলিভারি (${deliveryLocation.district})` : `Delivery (${deliveryLocation.district})`}
+                  {lang === 'bn'
+                    ? `ডেলিভারি (${deliveryLocation.district})`
+                    : `Delivery (${deliveryLocation.district})`}
                 </span>
-                <span className="font-mono font-semibold text-[#111827]">
-                  {baseShipping === 0 ? (lang === 'bn' ? 'ফ্রি' : 'FREE') : formatBdt(baseShipping, lang)}
+                <span className="font-mono font-semibold text-[#111827] tabular-nums">
+                  {baseShipping === 0
+                    ? lang === 'bn'
+                      ? 'ফ্রি'
+                      : 'FREE'
+                    : formatBdt(baseShipping, lang)}
                 </span>
               </div>
               {appliedDiscount && appliedDiscount.discountBdt > 0 ? (
                 <div className="flex items-center justify-between text-[#D70F64] font-semibold">
-                  <span>{lang === 'bn' ? `ছাড় (${appliedDiscount.code})` : `Voucher (${appliedDiscount.code})`}</span>
-                  <span className="font-mono">-{formatBdt(appliedDiscount.discountBdt, lang)}</span>
+                  <span>
+                    {lang === 'bn'
+                      ? `ছাড় (${appliedDiscount.code})`
+                      : `Voucher (${appliedDiscount.code})`}
+                  </span>
+                  <span className="font-mono tabular-nums">
+                    -{formatBdt(appliedDiscount.discountBdt, lang)}
+                  </span>
                 </div>
               ) : null}
               <div className="flex items-center justify-between text-sm font-bold pt-1 text-[#111827]">
                 <span>{lang === 'bn' ? 'সর্বমোট' : 'Estimated Total'}</span>
-                <span className="font-mono text-base">{formatBdt(estimatedTotal, lang)}</span>
+                <span className="font-mono text-base text-[#D70F64] tabular-nums">
+                  {formatBdt(estimatedTotal, lang)}
+                </span>
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 pt-1">
+            <div className="grid grid-cols-12 gap-2 pt-1">
+              <a
+                href={whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="col-span-2 flex items-center justify-center rounded-full border border-emerald-600 text-emerald-700 hover:bg-emerald-50 py-3 transition-colors"
+                title={lang === 'bn' ? 'হোয়াটসঅ্যাপে অর্ডার' : 'Quick Order via WhatsApp'}
+                aria-label="Order via WhatsApp"
+              >
+                <MessageCircle className="w-4 h-4" />
+              </a>
               <Link
                 href="/cart"
                 onClick={() => setIsCartOpen(false)}
-                className="text-center py-3 rounded-full border border-[#D70F64] text-[#D70F64] text-xs uppercase tracking-wider font-bold hover:bg-white transition-colors"
+                className="col-span-4 text-center py-3 rounded-full border border-[#D70F64] text-[#D70F64] text-xs uppercase tracking-wider font-bold hover:bg-[#FFF5F9] transition-colors"
               >
-                {lang === 'bn' ? 'ব্যাগ দেখুন' : 'View Bag'}
+                {lang === 'bn' ? 'ব্যাগ দেখুন' : 'Full Bag'}
               </Link>
               <Link
                 href={checkoutHref}
                 onClick={() => setIsCartOpen(false)}
-                className="text-center py-3 rounded-full bg-[#D70F64] hover:bg-[#B80B54] text-white text-xs uppercase tracking-wider font-bold transition-colors"
+                className="col-span-6 text-center py-3 rounded-full bg-[#D70F64] hover:bg-[#B80B54] text-white text-xs uppercase tracking-wider font-bold transition-colors shadow-xs"
               >
-                {lang === 'bn' ? 'অর্ডার করুন' : 'Review Order'}
+                {lang === 'bn' ? 'অর্ডার করুন' : 'Checkout'}
               </Link>
             </div>
           </div>

@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { AlertCircle, CheckCircle2, Lock, MapPin, ShieldCheck, Smartphone, Truck } from 'lucide-react';
 import { useStore } from '@/components/StoreProvider';
+import { FreeBangladeshMap } from '@/components/FreeBangladeshMap';
+import { authFetch } from '@/lib/auth-client';
 import {
   BANGLADESH_DISTRICTS,
   DHAKA_AREAS,
@@ -58,7 +60,7 @@ function CheckoutInner() {
       setCustomerName((prev) => prev || user.fullName);
       setCustomerPhone((prev) => prev || user.phone);
       setCustomerEmail((prev) => prev || user.email);
-      fetch('/api/account')
+      authFetch('/api/account')
         .then((r) => (r.ok ? r.json() : null))
         .then((data) => {
           if (data?.addresses?.length) {
@@ -146,7 +148,7 @@ function CheckoutInner() {
 
     setSubmitting(true);
     try {
-      const res = await fetch('/api/checkout', {
+      const res = await authFetch('/api/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -400,6 +402,13 @@ function CheckoutInner() {
                 className="w-full rounded-xl border border-[#F1DCE6] px-3.5 py-2.5 text-sm outline-none focus:border-[#D70F64]"
               />
             </div>
+
+            <FreeBangladeshMap
+              district={district}
+              area={area}
+              compact
+              showHubSelector={false}
+            />
           </section>
 
           <section className="space-y-4">

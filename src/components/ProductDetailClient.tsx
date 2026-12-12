@@ -9,6 +9,7 @@ import {
   Heart,
   Minus,
   Plus,
+  QrCode,
   RotateCcw,
   Ruler,
   ShieldCheck,
@@ -19,8 +20,10 @@ import {
 } from 'lucide-react';
 import type { Product, ProductReview } from '@/types/fashion';
 import { useStore } from '@/components/StoreProvider';
+import { authFetch } from '@/lib/auth-client';
 import { ProductCard } from '@/components/ProductCard';
-import { formatBdt, SIZE_GUIDE_ADULT, SIZE_GUIDE_KIDS } from '@/lib/bangladesh';
+import { QrCodeCard } from '@/components/QrCodeCard';
+import { formatBdt, getCategoryLabel, SIZE_GUIDE_ADULT, SIZE_GUIDE_KIDS } from '@/lib/bangladesh';
 
 interface ProductDetailClientProps {
   product: Product;
@@ -85,6 +88,8 @@ export function ProductDetailClient({
 
   const [quantity, setQuantity] = useState(1);
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
+  const [qrOpen, setQrOpen] = useState(false);
+  const [shareUrl, setShareUrl] = useState(`https://styleora.bd/products/${product.slug}`);
   const [reviews, setReviews] = useState<ProductReview[]>(initialReviews);
   const [lightboxPhoto, setLightboxPhoto] = useState<string | null>(null);
 
@@ -98,7 +103,22 @@ export function ProductDetailClient({
 
   useEffect(() => {
     markProductViewed(product.id);
-  }, [product.id, markProductViewed]);
+    if (typeof window !== 'undefined') {
+      setShareUrl(`${window.location.origin}/products/${product.slug}`);
+    }
+  }, [product.id, product.slug, markProductViewed]);
+
+  useEffect(() => {
+    if (!sizeGuideOpen && !lightboxPhoto) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setSizeGuideOpen(false);
+        setLightboxPhoto(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [sizeGuideOpen, lightboxPhoto]);
 
   const isWishlisted = wishlistIds.includes(product.id);
   const isKidsProduct = ['kids', 'boys', 'girls'].includes(product.audience);
@@ -160,7 +180,7 @@ export function ProductDetailClient({
         const fd = new FormData();
         fd.append('file', file);
         fd.append('bucket', 'review-photos');
-        const res = await fetch('/api/admin/upload', { method: 'POST', body: fd });
+        const res = await authFetch('/api/admin/upload', { method: 'POST', body: fd });
         const json = await res.json();
         if (res.ok && json.url) {
           urls.push(json.url);
@@ -186,7 +206,7 @@ export function ProductDetailClient({
     }
     setRevSubmitting(true);
     try {
-      const res = await fetch(`/api/products/${product.slug}/reviews`, {
+      const res = await authFetch(`/api/products/${product.slug}/reviews`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -222,7 +242,7 @@ export function ProductDetailClient({
         </Link>
         <span>/</span>
         <Link href={`/collections/${product.categorySlug}`} className="hover:text-[#D70F64]">
-          {product.categoryName}
+          {getCategoryLabel(product.categorySlug, lang, product.categoryName)}
         </Link>
         <span>/</span>
         <span className="text-[#111827]">
@@ -287,7 +307,7 @@ export function ProductDetailClient({
         <div className="lg:col-span-5 space-y-6">
           <div className="border-b border-[#F1DCE6] pb-5 space-y-2">
             <div className="flex items-center justify-between text-xs uppercase tracking-[0.14em] text-[#D70F64] font-bold">
-              <span>{product.brand} · {product.categoryName}</span>
+              <span>{product.brand} · {getCategoryLabel(product.categorySlug, lang, product.categoryName)}</span>
               <span className="font-mono text-[#475569]">{selectedVariant?.sku || product.sku}</span>
             </div>
 
@@ -462,7 +482,34 @@ export function ProductDetailClient({
               >
                 <Heart className={`w-4 h-4 ${isWishlisted ? 'fill-[#D70F64] text-[#D70F64]' : ''}`} />
               </button>
+
+              <button
+                type="button"
+                data-testid="product-qr-toggle"
+                onClick={() => setQrOpen((v) => !v)}
+                aria-label={lang === 'bn' ? 'পণ্য শেয়ার QR কোড' : 'Product QR Code'}
+                className={`h-12 w-12 rounded-full border flex items-center justify-center cursor-pointer transition-colors ${
+                  qrOpen
+                    ? 'border-[#D70F64] bg-[#D70F64] text-white'
+                    : 'border-[#F1DCE6] text-[#111827] hover:border-[#D70F64] hover:text-[#D70F64]'
+                }`}
+                title={lang === 'bn' ? 'QR কোড শেয়ার করুন' : 'Scan or Share QR'}
+              >
+                <QrCode className="w-4 h-4" />
+              </button>
             </div>
+
+            {qrOpen ? (
+              <QrCodeCard
+                value={shareUrl}
+                title={product.name}
+                titleBn={product.nameBn || product.name}
+                subtitle="Scan QR to view sizes, price & instant checkout on mobile."
+                subtitleBn="মোবাইলে দ্রুত সাইজ দেখতে বা বন্ধুকে শেয়ার করতে QR স্ক্যান করুন।"
+                downloadFileName={`${product.slug}-qr.png`}
+                compact
+              />
+            ) : null}
 
             <button
               type="button"
@@ -701,7 +748,15 @@ export function ProductDetailClient({
 
       {/* Size Guide Modal */}
       {sizeGuideOpen ? (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={isKidsProduct ? 'Kids Size Guide' : 'Adult Tailoring Size Guide'}
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setSizeGuideOpen(false);
+          }}
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4"
+        >
           <div className="bg-white rounded-3xl border border-[#E2E8F0] max-w-lg w-full p-6 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3">
               <h3 className="font-editorial text-2xl">
@@ -710,6 +765,7 @@ export function ProductDetailClient({
               <button
                 type="button"
                 onClick={() => setSizeGuideOpen(false)}
+                aria-label={lang === 'bn' ? 'সাইজ গাইড বন্ধ করুন' : 'Close size guide'}
                 className="p-1.5 rounded-full hover:bg-[#F4F7FA] cursor-pointer"
               >
                 <X className="w-5 h-5" />
@@ -769,13 +825,20 @@ export function ProductDetailClient({
       {/* Review Photo Lightbox */}
       {lightboxPhoto ? (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={lang === 'bn' ? 'ছবি প্রিভিউ' : 'Customer photo preview'}
           className="fixed inset-0 z-50 bg-black/75 flex items-center justify-center p-4"
           onClick={() => setLightboxPhoto(null)}
         >
-          <div className="relative max-w-xl w-full bg-white rounded-3xl p-3 shadow-2xl">
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative max-w-xl w-full bg-white rounded-3xl p-3 shadow-2xl"
+          >
             <button
               type="button"
               onClick={() => setLightboxPhoto(null)}
+              aria-label={lang === 'bn' ? 'ছবি প্রিভিউ বন্ধ করুন' : 'Close photo preview'}
               className="absolute top-5 right-5 w-8 h-8 rounded-full bg-white text-[#111827] flex items-center justify-center shadow-md cursor-pointer"
             >
               <X className="w-4 h-4" />

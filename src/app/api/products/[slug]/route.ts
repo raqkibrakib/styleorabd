@@ -72,6 +72,14 @@ export async function PATCH(
     product.mainImageUrl = body.mainImageUrl.trim();
     if (product.galleryImages[0]) {
       product.galleryImages[0].imageUrl = product.mainImageUrl;
+    } else {
+      product.galleryImages.push({
+        id: ++db.seq.image,
+        productId: product.id,
+        imageUrl: product.mainImageUrl,
+        altText: product.name,
+        sortOrder: 0,
+      });
     }
   }
   if (typeof body.originalPrice === 'number' && body.originalPrice > 0) {

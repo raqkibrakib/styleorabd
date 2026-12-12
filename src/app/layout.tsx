@@ -6,10 +6,13 @@ import {
   Plus_Jakarta_Sans,
 } from 'next/font/google';
 import './globals.css';
+import React, { Suspense } from 'react';
+import Script from 'next/script';
 import { StoreProvider } from '@/components/StoreProvider';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { CartDrawer } from '@/components/CartDrawer';
+import { RouteProgress } from '@/components/RouteProgress';
 
 const kaushan = Kaushan_Script({
   subsets: ['latin'],
@@ -54,11 +57,22 @@ export default function RootLayout({
 }>) {
   return (
     <html
-      lang="en"
+      lang="bn"
+      data-scroll-behavior="smooth"
+      suppressHydrationWarning
       className={`${kaushan.variable} ${jakarta.variable} ${hind.variable} ${mono.variable}`}
     >
-      <body className="min-h-screen flex flex-col bg-white text-[#111827] overflow-x-hidden">
+      <body
+        suppressHydrationWarning
+        className="min-h-screen flex flex-col bg-white text-[#111827] overflow-x-hidden"
+      >
+        <Script id="styleora-early-lang" strategy="beforeInteractive">
+          {`(function(){try{document.addEventListener('click',function(e){var t=e.target&&e.target.closest?e.target.closest('[data-testid="lang-btn-en"],[data-testid="lang-btn-bn"],[data-testid="drawer-lang-en"],[data-testid="drawer-lang-bn"]'):null;if(!t)return;var id=t.getAttribute('data-testid')||'';var next=id.indexOf('en')!==-1?'en':'bn';window.__styleoraPendingLang=next;document.documentElement.lang=next;try{localStorage.setItem('styleora_lang_v1',next);}catch(_){}try{sessionStorage.setItem('styleora_lang_v1',next);}catch(_){}},true);}catch(_){}})();`}
+        </Script>
         <StoreProvider>
+          <Suspense fallback={null}>
+            <RouteProgress />
+          </Suspense>
           <Header />
           <CartDrawer />
           <main className="flex-1">{children}</main>
