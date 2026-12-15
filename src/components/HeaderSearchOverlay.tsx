@@ -164,7 +164,7 @@ export function HeaderSearchOverlay({
         saveRecentSearch(query.trim());
       }
       onClose();
-      router.push(`/product/${product.slug}`);
+      router.push(`/products/${product.slug}`);
     },
     [query, saveRecentSearch, onClose, router]
   );
