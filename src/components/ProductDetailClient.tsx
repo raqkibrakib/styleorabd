@@ -16,13 +16,14 @@ import {
   Star,
   Truck,
   X,
-  ZoomIn,
 } from 'lucide-react';
 import type { Product, ProductReview } from '@/types/fashion';
 import { useStore } from '@/components/StoreProvider';
 import { authFetch } from '@/lib/auth-client';
 import { ProductCard } from '@/components/ProductCard';
+import { ProductImageGallery } from '@/components/ProductImageGallery';
 import { QrCodeCard } from '@/components/QrCodeCard';
+import { dedupeGalleryImages } from '@/lib/gallery-zoom';
 import { formatBdt, getCategoryLabel, SIZE_GUIDE_ADULT, SIZE_GUIDE_KIDS } from '@/lib/bangladesh';
 
 interface ProductDetailClientProps {
@@ -50,10 +51,6 @@ export function ProductDetailClient({
     markProductViewed,
     showToast,
   } = useStore();
-
-  const [activeImageIdx, setActiveImageIdx] = useState(0);
-  const [zoomActive, setZoomActive] = useState(false);
-  const [zoomOrigin, setZoomOrigin] = useState({ x: 50, y: 50 });
 
   const availableColors = useMemo(
     () => Array.from(new Map(product.variants.map((v) => [v.color, v.colorHex])).entries()),
@@ -122,11 +119,11 @@ export function ProductDetailClient({
 
   const isWishlisted = wishlistIds.includes(product.id);
   const isKidsProduct = ['kids', 'boys', 'girls'].includes(product.audience);
-  const images = product.galleryImages.length
-    ? product.galleryImages
-    : [{ id: 1, productId: product.id, imageUrl: product.mainImageUrl, altText: product.name, sortOrder: 0 }];
-
-  const activeImage = images[activeImageIdx] || images[0];
+  const displayName = lang === 'bn' && product.nameBn ? product.nameBn : product.name;
+  const images = useMemo(
+    () => dedupeGalleryImages(product.mainImageUrl, displayName, product.galleryImages),
+    [product.mainImageUrl, displayName, product.galleryImages]
+  );
   const unitPrice = Math.round(
     (product.discountedPrice ?? product.originalPrice) + (selectedVariant?.priceAdjustment || 0)
   );
@@ -252,55 +249,15 @@ export function ProductDetailClient({
 
       {/* Main Split */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14">
-        {/* Left: Multi-Image Gallery with Zoom */}
-        <div className="lg:col-span-7 flex flex-col-reverse sm:flex-row gap-4">
-          {images.length > 1 ? (
-            <div className="flex sm:flex-col gap-3 overflow-x-auto sm:w-20 shrink-0">
-              {images.map((img, idx) => (
-                <button
-                  key={img.id}
-                  type="button"
-                  onClick={() => setActiveImageIdx(idx)}
-                  className={`aspect-[3/4] w-16 sm:w-full rounded-xl overflow-hidden border-2 cursor-pointer ${
-                    activeImageIdx === idx ? 'border-[#D70F64]' : 'border-[#F1DCE6] opacity-75'
-                  }`}
-                >
-                  <img src={img.imageUrl} alt={img.altText} className="w-full h-full object-cover" />
-                </button>
-              ))}
-            </div>
-          ) : null}
-
-          <div
-            className="relative flex-1 aspect-[3/4] rounded-3xl bg-[#FFF5F9] border border-[#F1DCE6] overflow-hidden cursor-zoom-in"
-            onMouseEnter={() => setZoomActive(true)}
-            onMouseLeave={() => setZoomActive(false)}
-            onMouseMove={(e) => {
-              const rect = e.currentTarget.getBoundingClientRect();
-              const x = ((e.clientX - rect.left) / rect.width) * 100;
-              const y = ((e.clientY - rect.top) / rect.height) * 100;
-              setZoomOrigin({ x, y });
-            }}
-          >
-            <img
-              src={activeImage.imageUrl}
-              alt={product.name}
-              className="w-full h-full object-cover transition-transform duration-200"
-              style={{
-                transform: zoomActive ? 'scale(1.6)' : 'scale(1)',
-                transformOrigin: `${zoomOrigin.x}% ${zoomOrigin.y}%`,
-              }}
-            />
-            {product.discountPercentage > 0 ? (
-              <span className="absolute top-4 left-4 bg-[#D70F64] text-white px-3 py-1 rounded-full text-xs font-mono font-bold uppercase shadow-sm">
-                -{product.discountPercentage}% {lang === 'bn' ? 'ছাড়' : 'Off'}
-              </span>
-            ) : null}
-            <span className="absolute bottom-4 right-4 bg-white/90 rounded-full px-3 py-1.5 text-[11px] font-semibold flex items-center gap-1.5 text-[#111827] shadow-xs">
-              <ZoomIn className="w-3.5 h-3.5 text-[#D70F64]" />{' '}
-              {lang === 'bn' ? 'জুম করতে হোভার করুন' : 'Hover to zoom'}
-            </span>
-          </div>
+        {/* Left: Multi-Image Gallery with Hover Thumbnail Switching & High-Res Zoom */}
+        <div className="lg:col-span-7">
+          <ProductImageGallery
+            images={images}
+            productName={displayName}
+            lang={lang}
+            variant="pdp"
+            discountPercentage={product.discountPercentage}
+          />
         </div>
 
         {/* Right: Variant Configurator & Per-Size/Color Inventory Control */}
@@ -724,7 +681,7 @@ export function ProductDetailClient({
           <h2 className="font-editorial text-2xl sm:text-3xl text-[#111827] mb-5">
             {lang === 'bn' ? 'আপনার পছন্দ হতে পারে' : 'You May Also Like'}
           </h2>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
             {relatedProducts.map((p) => (
               <ProductCard key={p.id} product={p} />
             ))}
@@ -738,7 +695,7 @@ export function ProductDetailClient({
           <h2 className="font-editorial text-2xl sm:text-3xl text-[#111827] mb-5">
             {lang === 'bn' ? 'সম্প্রতি দেখা হয়েছে' : 'Recently Viewed'}
           </h2>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
             {recentlyViewedProducts.map((p) => (
               <ProductCard key={p.id} product={p} />
             ))}

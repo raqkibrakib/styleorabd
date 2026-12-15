@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { Check, Eye, Heart, ShoppingBag, Star, X } from 'lucide-react';
 import type { Product } from '@/types/fashion';
 import { useStore } from '@/components/StoreProvider';
+import { ProductImageGallery } from '@/components/ProductImageGallery';
+import { dedupeGalleryImages } from '@/lib/gallery-zoom';
 import {
   formatBdt,
   getCardBorderTheme,
@@ -19,7 +21,6 @@ export function ProductCard({ product }: { product: Product }) {
   const [selectedColor, setSelectedColor] = useState<string | null>(null);
   const [justAdded, setJustAdded] = useState(false);
   const [quickViewOpen, setQuickViewOpen] = useState(false);
-  const [activePhotoIdx, setActivePhotoIdx] = useState(0);
 
   useEffect(() => {
     if (!quickViewOpen) return;
@@ -38,7 +39,6 @@ export function ProductCard({ product }: { product: Product }) {
     () => product.variants.filter((v) => v.isActive && v.stockQuantity > 0),
     [product.variants]
   );
-  const totalStock = activeVariants.reduce((sum, v) => sum + v.stockQuantity, 0);
   const uniqueColors = Array.from(
     new Map(product.variants.map((v) => [v.color, v.colorHex])).entries()
   );
@@ -56,15 +56,14 @@ export function ProductCard({ product }: { product: Product }) {
     activeVariants.find((v) => v.size === currentSize) ||
     activeVariants[0];
 
+  const totalStock = activeVariants.reduce((sum, v) => sum + v.stockQuantity, 0);
   const effectivePrice = product.discountedPrice ?? product.originalPrice;
   const title = lang === 'bn' && product.nameBn ? product.nameBn : product.name;
   const theme = getCardBorderTheme(product.id);
-  const galleryUrls = Array.from(
-    new Set([
-      product.mainImageUrl,
-      ...(product.galleryImages?.map((g) => g.imageUrl) || []),
-    ])
-  ).filter(Boolean);
+  const galleryItems = useMemo(
+    () => dedupeGalleryImages(product.mainImageUrl, title, product.galleryImages),
+    [product.mainImageUrl, title, product.galleryImages]
+  );
 
   const handleAddToCart = () => {
     if (!chosenVariant) return;
@@ -81,6 +80,7 @@ export function ProductCard({ product }: { product: Product }) {
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
       >
+        {/* Colorful border strictly around the product image only */}
         <div
           className={`rounded-2xl p-[3px] ${theme.frameGradient} shadow-xs group-hover:shadow-md transition-shadow duration-200`}
         >
@@ -90,16 +90,16 @@ export function ProductCard({ product }: { product: Product }) {
                 src={displayImage}
                 alt={title}
                 referrerPolicy="no-referrer"
-                className="w-full h-full object-cover object-top transition-transform duration-500 group-hover:scale-[1.04]"
+                className="w-full h-full object-cover object-top transition-transform duration-300 group-hover:scale-105"
               />
             </Link>
 
             {product.discountPercentage > 0 ? (
-              <span className="absolute top-2 left-2 bg-[#D70F64] text-white px-2 h-6 rounded-full text-[10px] font-mono font-bold flex items-center justify-center shadow-sm">
+              <span className="absolute top-2 left-2 bg-[#D70F64] text-white px-2 h-6 inline-flex items-center rounded-full text-[10px] font-mono font-bold shadow-xs">
                 -{lang === 'bn' ? toBengaliDigits(product.discountPercentage) : product.discountPercentage}%
               </span>
             ) : product.isNewArrival ? (
-              <span className="absolute top-2 left-2 bg-[#111827] text-[#F9C823] px-2 h-6 rounded-full text-[9px] font-bold uppercase tracking-wide flex items-center justify-center shadow-sm">
+              <span className="absolute top-2 left-2 bg-[#111827] text-[#F9C823] px-2 h-6 inline-flex items-center rounded-full text-[9px] font-bold uppercase tracking-wide shadow-xs">
                 {lang === 'bn' ? 'নতুন' : 'NEW'}
               </span>
             ) : null}
@@ -109,7 +109,7 @@ export function ProductCard({ product }: { product: Product }) {
                 type="button"
                 onClick={() => void toggleWishlist(product.id)}
                 aria-label={lang === 'bn' ? 'উইশলিস্টে রাখুন' : 'Save to wishlist'}
-                className="p-1.5 rounded-full bg-white/95 hover:bg-[#FFF5F9] text-[#111827] shadow-sm transition-colors cursor-pointer"
+                className="p-1.5 rounded-full bg-white/95 hover:bg-[#FFF5F9] text-[#111827] shadow-sm cursor-pointer transition-colors"
               >
                 <Heart
                   className={`w-3.5 h-3.5 ${isWishlisted ? 'fill-[#D70F64] text-[#D70F64]' : ''}`}
@@ -119,11 +119,10 @@ export function ProductCard({ product }: { product: Product }) {
                 type="button"
                 data-testid="quick-view-btn"
                 onClick={() => {
-                  setActivePhotoIdx(0);
                   setQuickViewOpen(true);
                 }}
                 aria-label={lang === 'bn' ? `দ্রুত দেখুন: ${title}` : `Quick view ${product.name}`}
-                className="p-1.5 rounded-full bg-white/95 hover:bg-[#FFF5F9] text-[#111827] shadow-sm transition-colors cursor-pointer"
+                className="p-1.5 rounded-full bg-white/95 hover:bg-[#FFF5F9] text-[#111827] shadow-sm cursor-pointer transition-colors"
                 title={lang === 'bn' ? 'দ্রুত প্রিভিউ' : 'Quick View'}
               >
                 <Eye className="w-3.5 h-3.5" />
@@ -131,136 +130,133 @@ export function ProductCard({ product }: { product: Product }) {
             </div>
 
             {activeVariants.length === 0 ? (
-              <div className="absolute inset-x-0 bottom-0 bg-white/92 py-1 text-center text-[10px] font-bold uppercase tracking-wider text-[#475569]">
+              <div className="absolute inset-x-0 bottom-0 bg-[#111827]/85 py-1 text-center text-[10px] font-bold uppercase tracking-wider text-white">
                 {lang === 'bn' ? 'স্টক শেষ' : 'Sold Out'}
               </div>
             ) : null}
           </div>
         </div>
 
+        {/* Clean borderless details below image */}
         <div className="px-0.5 pt-2.5 pb-1 space-y-2 flex-1 flex flex-col justify-between">
-            <div>
-              <div className="flex items-center justify-between text-[10px] text-[#475569]">
-                <span className="font-bold text-[#D70F64] truncate">
-                  {getCategoryLabel(product.categorySlug, lang, product.categoryName)}
-                </span>
-                <span className="inline-flex items-center gap-0.5 font-mono font-semibold text-[#111827] shrink-0 tabular-nums">
-                  <Star className="w-2.5 h-2.5 fill-[#F9C823] text-[#F9C823]" />
-                  {lang === 'bn'
-                    ? toBengaliDigits(product.ratingAvg.toFixed(1))
-                    : product.ratingAvg.toFixed(1)}
-                </span>
-              </div>
-
-              <Link
-                href={`/products/${product.slug}`}
-                className="block text-[13px] font-bold text-[#111827] hover:text-[#D70F64] transition-colors line-clamp-1 mt-0.5"
-              >
-                {title}
-              </Link>
-
-              <div className="flex items-center justify-between gap-2 mt-1.5">
-                <div className="flex items-baseline gap-1.5 font-mono tabular-nums">
-                  <span className="text-[13px] font-extrabold text-[#111827]">
-                    {formatBdt(effectivePrice, lang)}
-                  </span>
-                  {product.discountedPrice && product.discountedPrice < product.originalPrice ? (
-                    <span className="text-[10px] text-[#64748B] line-through">
-                      {formatBdt(product.originalPrice, lang)}
-                    </span>
-                  ) : null}
-                </div>
-                <div className="flex items-center gap-1">
-                  {uniqueColors.slice(0, 3).map(([name, hex]) => (
-                    <button
-                      key={name}
-                      type="button"
-                      onClick={() => setSelectedColor(name)}
-                      aria-label={`${name} color`}
-                      title={name}
-                      className={`w-3 h-3 rounded-full border cursor-pointer transition-transform ${
-                        currentColor === name
-                          ? 'border-[#111827] scale-110 ring-1 ring-[#D70F64]'
-                          : 'border-[#CBD5E1]'
-                      }`}
-                      style={{ backgroundColor: hex }}
-                    />
-                  ))}
-                </div>
-              </div>
+          <div>
+            <div className="flex items-center justify-between gap-1 text-[10px]">
+              <span className="font-bold text-[#D70F64] truncate">
+                {getCategoryLabel(product.categorySlug, lang, product.categoryName)}
+              </span>
+              <span className="inline-flex items-center gap-0.5 font-mono text-[#475569] shrink-0 tabular-nums">
+                <Star className="w-2.5 h-2.5 fill-[#F9C823] text-[#F9C823]" />
+                {lang === 'bn'
+                  ? toBengaliDigits(product.ratingAvg.toFixed(1))
+                  : product.ratingAvg.toFixed(1)}
+              </span>
             </div>
 
-            {/* Interactive Size Selector + Unmistakable Add to Cart CTA */}
-            <div className="space-y-1.5 pt-1">
-              {availableSizes.length > 0 ? (
-                <div className="flex items-center justify-between gap-1">
-                  <div className="flex items-center gap-1 overflow-x-auto">
-                    {availableSizes.slice(0, 4).map((sz) => {
-                      const active = currentSize === sz;
-                      return (
-                        <button
-                          key={sz}
-                          type="button"
-                          onClick={() => setSelectedSize(sz)}
-                          className={`px-1.5 py-0.5 rounded-md text-[10px] font-mono font-bold border transition-colors cursor-pointer ${
-                            active
-                              ? 'bg-[#111827] text-white border-[#111827]'
-                              : 'bg-[#FFF5F9] text-[#475569] border-[#F1DCE6] hover:border-[#D70F64]'
-                          }`}
-                        >
-                          {sz}
-                        </button>
-                      );
-                    })}
-                  </div>
-                  <span className="text-[9px] text-[#64748B] font-mono shrink-0">
-                    {totalStock > 0
-                      ? lang === 'bn'
-                        ? `${toBengaliDigits(totalStock)}টি`
-                        : `${totalStock}`
-                      : ''}
-                  </span>
-                </div>
-              ) : null}
+            <Link
+              href={`/products/${product.slug}`}
+              className="block text-[13px] font-bold text-[#111827] hover:text-[#D70F64] line-clamp-1 mt-0.5 leading-snug"
+            >
+              {title}
+            </Link>
 
-              <button
-                type="button"
-                data-testid="add-to-cart-btn"
-                disabled={!chosenVariant}
-                onClick={handleAddToCart}
-                aria-label={
-                  lang === 'bn'
-                    ? `কার্টে যোগ করুন: ${title}`
-                    : `Add to Cart: ${product.name}`
-                }
-                className={`w-full rounded-xl py-2 px-2.5 text-[11px] font-extrabold tracking-wide inline-flex items-center justify-center gap-1.5 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
-                  justAdded
-                    ? 'bg-emerald-600 text-white'
-                    : 'bg-[#D70F64] hover:bg-[#B80B54] text-white shadow-2xs'
-                }`}
-              >
-                {justAdded ? (
-                  <>
-                    <Check className="w-3.5 h-3.5 shrink-0" />
-                    <span>{lang === 'bn' ? 'কার্টে যুক্ত ✓' : 'Added ✓'}</span>
-                  </>
-                ) : (
-                  <>
-                    <ShoppingBag className="w-3.5 h-3.5 shrink-0" />
-                    <span className="truncate">
-                      {chosenVariant
-                        ? lang === 'bn'
-                          ? 'কার্টে যোগ করুন'
-                          : 'Add to Cart'
-                        : lang === 'bn'
-                        ? 'স্টক শেষ'
-                        : 'Out of Stock'}
-                    </span>
-                  </>
-                )}
-              </button>
+            <div className="flex items-center justify-between gap-1 mt-1">
+              <div className="flex items-baseline gap-1 font-mono tabular-nums">
+                <span className="text-[13px] font-extrabold text-[#111827]">
+                  {formatBdt(effectivePrice, lang)}
+                </span>
+                {product.discountedPrice && product.discountedPrice < product.originalPrice ? (
+                  <span className="text-[10px] text-[#64748B] line-through">
+                    {formatBdt(product.originalPrice, lang)}
+                  </span>
+                ) : null}
+              </div>
+
+              <div className="flex items-center gap-1 shrink-0">
+                {uniqueColors.slice(0, 3).map(([name, hex]) => (
+                  <button
+                    key={name}
+                    type="button"
+                    onClick={() => setSelectedColor(name)}
+                    aria-label={`${name} color`}
+                    title={name}
+                    className={`w-2.5 h-2.5 rounded-full border cursor-pointer ${
+                      currentColor === name
+                        ? 'border-[#111827] scale-125'
+                        : 'border-[#CBD5E1]'
+                    }`}
+                    style={{ backgroundColor: hex }}
+                  />
+                ))}
+              </div>
             </div>
           </div>
+
+          <div className="space-y-1.5 pt-0.5">
+            {availableSizes.length > 0 ? (
+              <div className="flex items-center justify-between gap-1">
+                <div className="flex items-center gap-1 flex-wrap">
+                  {availableSizes.slice(0, 4).map((sz) => {
+                    const active = currentSize === sz;
+                    return (
+                      <button
+                        key={sz}
+                        type="button"
+                        onClick={() => setSelectedSize(sz)}
+                        className={`px-1.5 py-0.5 rounded-md text-[10px] font-mono font-bold border transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-[#111827] text-white border-[#111827]'
+                            : 'bg-white text-[#475569] border-[#E2D8DD] hover:border-[#D70F64]'
+                        }`}
+                      >
+                        {sz}
+                      </button>
+                    );
+                  })}
+                </div>
+                <span className="text-[10px] font-mono text-[#64748B] shrink-0 tabular-nums">
+                  {lang === 'bn' ? `${toBengaliDigits(totalStock)}টি` : `${totalStock}`}
+                </span>
+              </div>
+            ) : null}
+
+            <button
+              type="button"
+              data-testid="add-to-cart-btn"
+              disabled={!chosenVariant}
+              onClick={handleAddToCart}
+              aria-label={
+                lang === 'bn'
+                  ? `কার্টে যোগ করুন: ${title}`
+                  : `Add to Cart: ${product.name}`
+              }
+              className={`w-full rounded-xl py-2 px-2.5 text-[11px] font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+                justAdded
+                  ? 'bg-emerald-600 text-white'
+                  : 'bg-[#D70F64] hover:bg-[#B80B54] text-white shadow-2xs'
+              }`}
+            >
+              {justAdded ? (
+                <>
+                  <Check className="w-3.5 h-3.5 shrink-0" />
+                  <span>{lang === 'bn' ? 'কার্টে যুক্ত ✓' : 'Added ✓'}</span>
+                </>
+              ) : (
+                <>
+                  <ShoppingBag className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate">
+                    {chosenVariant
+                      ? lang === 'bn'
+                        ? 'কার্টে যোগ করুন'
+                        : 'Add to Cart'
+                      : lang === 'bn'
+                      ? 'স্টক শেষ'
+                      : 'Out of Stock'}
+                  </span>
+                </>
+              )}
+            </button>
+          </div>
+        </div>
       </article>
 
       {/* Modern Quick View Modal */}
@@ -285,36 +281,14 @@ export function ProductCard({ product }: { product: Product }) {
                 <X className="w-4 h-4" />
               </button>
 
-              <div className="sm:col-span-6 space-y-2.5">
-                <div className="aspect-[4/4.5] rounded-2xl overflow-hidden bg-[#FFF5F9] border border-[#F1DCE6]">
-                  <img
-                    src={galleryUrls[activePhotoIdx] || product.mainImageUrl}
-                    alt={title}
-                    referrerPolicy="no-referrer"
-                    className="w-full h-full object-cover object-top"
-                  />
-                </div>
-                {galleryUrls.length > 1 ? (
-                  <div className="flex gap-2 overflow-x-auto">
-                    {galleryUrls.map((url, idx) => (
-                      <button
-                        key={url + idx}
-                        type="button"
-                        onClick={() => setActivePhotoIdx(idx)}
-                        className={`w-12 h-14 rounded-xl overflow-hidden border-2 shrink-0 cursor-pointer ${
-                          activePhotoIdx === idx ? 'border-[#D70F64]' : 'border-[#F1DCE6]'
-                        }`}
-                      >
-                        <img
-                          src={url}
-                          alt={`${title} ${idx + 1}`}
-                          referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover object-top"
-                        />
-                      </button>
-                    ))}
-                  </div>
-                ) : null}
+              <div className="sm:col-span-6">
+                <ProductImageGallery
+                  key={`qv-${product.id}-${quickViewOpen}`}
+                  images={galleryItems}
+                  productName={title}
+                  lang={lang}
+                  variant="compact"
+                />
               </div>
 
               <div className="sm:col-span-6 flex flex-col justify-between space-y-4">

@@ -38,6 +38,10 @@ body {
   font-family: var(--font-script), cursive, sans-serif;
 }
 
+.font-brand {
+  font-family: var(--font-brand), Georgia, serif;
+}
+
 .font-editorial {
   font-family: var(--font-jakarta), var(--font-hind), system-ui, sans-serif;
   font-weight: 800;
@@ -46,6 +50,30 @@ body {
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@keyframes styleora-slide-in-right {
+  from {
+    transform: translateX(100%);
+    opacity: 0.75;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+.animate-slide-in-right {
+  animation: styleora-slide-in-right 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 @media print {
@@ -57,3 +85,4 @@ body {
     color: #000000 !important;
   }
 }
+

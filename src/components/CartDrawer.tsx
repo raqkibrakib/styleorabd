@@ -17,6 +17,7 @@ import {
   X,
 } from 'lucide-react';
 import { useStore } from '@/components/StoreProvider';
+import { CartUpsellSlider } from '@/components/CartUpsellSlider';
 import { buildWhatsAppCartMessage, formatBdt, toBengaliDigits } from '@/lib/bangladesh';
 import type { CartItem } from '@/types/fashion';
 
@@ -52,7 +53,25 @@ export function CartDrawer() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [isCartOpen, setIsCartOpen]);
 
-  if (!isCartOpen) return null;
+  if (!isCartOpen) {
+    return (
+      <button
+        type="button"
+        data-testid="cart-side-tab"
+        onClick={() => setIsCartOpen(true)}
+        aria-label={lang === 'bn' ? 'সাইড কার্ট খুলুন' : 'Open side cart'}
+        className="fixed right-0 top-[64%] -translate-y-1/2 z-30 hidden md:flex flex-col items-center gap-1 rounded-l-2xl bg-[#111827] hover:bg-[#D70F64] text-white px-2.5 py-3 shadow-xl border border-r-0 border-white/15 transition-colors cursor-pointer no-print"
+      >
+        <ShoppingBag className="w-4 h-4 text-[#F9C823]" />
+        <span className="font-mono text-[11px] font-extrabold tabular-nums">
+          {lang === 'bn' ? toBengaliDigits(cartCount) : cartCount}
+        </span>
+        <span className="text-[9px] font-bold uppercase tracking-wider text-white/85">
+          {lang === 'bn' ? 'কার্ট' : 'Bag'}
+        </span>
+      </button>
+    );
+  }
 
   const isInsideDhaka = deliveryLocation.district.toLowerCase() === 'dhaka';
   const freeThreshold = isInsideDhaka ? 3000 : 4500;
@@ -191,7 +210,7 @@ export function CartDrawer() {
         aria-modal="true"
         aria-label={lang === 'bn' ? 'শপিং ব্যাগ' : 'Shopping bag'}
         data-testid="cart-drawer"
-        className="w-full max-w-md bg-[#FAFAFC] h-full border-l border-[#F1DCE6] flex flex-col justify-between shadow-2xl"
+        className="w-full max-w-md bg-[#FAFAFC] h-full border-l border-[#F1DCE6] flex flex-col justify-between shadow-2xl animate-slide-in-right"
       >
         {/* Pink Header Strip */}
         <div className="p-5 bg-gradient-to-r from-[#E21B70] to-[#D70F64] text-white shrink-0">
@@ -397,6 +416,8 @@ export function CartDrawer() {
               );
             })
           )}
+
+          <CartUpsellSlider compact onNavigate={() => setIsCartOpen(false)} />
         </div>
 
         {/* Bottom Summary & Modern Actions */}

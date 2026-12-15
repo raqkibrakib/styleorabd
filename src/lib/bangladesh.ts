@@ -313,22 +313,261 @@ const DISTRICT_COORDS: Record<string, { lat: number; lng: number }> = {
   gazipur: { lat: 24.0023, lng: 90.4264 },
   narayanganj: { lat: 23.6238, lng: 90.5 },
   cumilla: { lat: 23.4607, lng: 91.1809 },
+  bogura: { lat: 24.8465, lng: 89.3773 },
+  "cox's bazar": { lat: 21.4272, lng: 92.0058 },
+  'cox’s bazar': { lat: 21.4272, lng: 92.0058 },
+  jashore: { lat: 23.1634, lng: 89.2182 },
+  narsingdi: { lat: 23.9322, lng: 90.7154 },
+  tangail: { lat: 24.2513, lng: 89.9167 },
+  feni: { lat: 23.0159, lng: 91.3976 },
+  noakhali: { lat: 22.8696, lng: 91.0994 },
+  dinajpur: { lat: 25.6217, lng: 88.6355 },
+  kushtia: { lat: 23.9013, lng: 89.1205 },
+  pabna: { lat: 24.0064, lng: 89.2372 },
+  faridpur: { lat: 23.6071, lng: 89.8429 },
   savar: { lat: 23.8583, lng: 90.2667 },
 };
+
+export const DHAKA_AREA_COORDS: Record<string, { lat: number; lng: number }> = {
+  banani: { lat: 23.7937, lng: 90.4066 },
+  'gulshan 1': { lat: 23.7806, lng: 90.4167 },
+  'gulshan 2': { lat: 23.7925, lng: 90.4175 },
+  dhanmondi: { lat: 23.7461, lng: 90.3742 },
+  uttara: { lat: 23.8759, lng: 90.3795 },
+  'mirpur 10': { lat: 23.8042, lng: 90.3667 },
+  'mirpur dohs': { lat: 23.8371, lng: 90.3694 },
+  'bashundhara r/a': { lat: 23.8191, lng: 90.4526 },
+  mohammadpur: { lat: 23.7662, lng: 90.3589 },
+  badda: { lat: 23.7805, lng: 90.4267 },
+  baridhara: { lat: 23.8035, lng: 90.4235 },
+  mohakhali: { lat: 23.7778, lng: 90.4057 },
+  motijheel: { lat: 23.733, lng: 90.4172 },
+  wari: { lat: 23.7191, lng: 90.4192 },
+  khilgaon: { lat: 23.7519, lng: 90.4262 },
+  rampura: { lat: 23.7614, lng: 90.4209 },
+  banasree: { lat: 23.7619, lng: 90.4337 },
+  lalmatia: { lat: 23.7568, lng: 90.3696 },
+  shyamoli: { lat: 23.7745, lng: 90.3652 },
+  farmgate: { lat: 23.7561, lng: 90.3872 },
+};
+
+const DISTRICT_ALIASES: Record<string, string> = {
+  dhaka: 'Dhaka',
+  chittagong: 'Chattogram',
+  chattogram: 'Chattogram',
+  sylhet: 'Sylhet',
+  rajshahi: 'Rajshahi',
+  khulna: 'Khulna',
+  barisal: 'Barishal',
+  barishal: 'Barishal',
+  rangpur: 'Rangpur',
+  mymensingh: 'Mymensingh',
+  gazipur: 'Gazipur',
+  narayanganj: 'Narayanganj',
+  comilla: 'Cumilla',
+  cumilla: 'Cumilla',
+  bogra: 'Bogura',
+  bogura: 'Bogura',
+  "cox's bazar": 'Cox’s Bazar',
+  'cox’s bazar': 'Cox’s Bazar',
+  coxsbazar: 'Cox’s Bazar',
+  jessore: 'Jashore',
+  jashore: 'Jashore',
+  narsingdi: 'Narsingdi',
+  tangail: 'Tangail',
+  feni: 'Feni',
+  noakhali: 'Noakhali',
+  dinajpur: 'Dinajpur',
+  kushtia: 'Kushtia',
+  pabna: 'Pabna',
+  faridpur: 'Faridpur',
+  savar: 'Savar',
+};
+
+export function normalizeBangladeshDistrict(input?: string): string | undefined {
+  if (!input) return undefined;
+  const cleaned = input
+    .toLowerCase()
+    .replace(/\b(district|division|city|metropolitan|zila|zilla)\b/g, ' ')
+    .replace(/’/g, "'")
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (!cleaned) return undefined;
+  if (DISTRICT_ALIASES[cleaned]) return DISTRICT_ALIASES[cleaned];
+  for (const [alias, canonical] of Object.entries(DISTRICT_ALIASES)) {
+    if (cleaned.includes(alias)) return canonical;
+  }
+  return undefined;
+}
+
+export function isBangladeshCoordinate(lat: number, lng: number): boolean {
+  return lat >= 20.3 && lat <= 26.8 && lng >= 88.0 && lng <= 92.8;
+}
 
 export function resolveBangladeshCoordinates(
   district: string,
   area?: string
 ): { lat: number; lng: number } {
   const areaClean = (area || '').trim().toLowerCase();
+  if (areaClean && DHAKA_AREA_COORDS[areaClean]) {
+    return DHAKA_AREA_COORDS[areaClean];
+  }
   const hubMatch = BANGLADESH_DELIVERY_HUBS.find(
     (h) =>
       areaClean &&
-      (h.area.toLowerCase() === areaClean || h.area.toLowerCase().includes(areaClean))
+      (h.area.toLowerCase() === areaClean ||
+        h.area.toLowerCase().includes(areaClean) ||
+        areaClean.includes(h.area.toLowerCase()))
   );
   if (hubMatch) return { lat: hubMatch.lat, lng: hubMatch.lng };
-  const distClean = (district || 'Dhaka').trim().toLowerCase();
-  return DISTRICT_COORDS[distClean] || { lat: 23.7937, lng: 90.4066 };
+  if (areaClean) {
+    for (const [key, coords] of Object.entries(DHAKA_AREA_COORDS)) {
+      if (areaClean.includes(key) || key.includes(areaClean)) {
+        return coords;
+      }
+    }
+  }
+  const canonical = normalizeBangladeshDistrict(district);
+  if (canonical) {
+    const key = canonical.toLowerCase().replace(/’/g, "'");
+    if (DISTRICT_COORDS[key]) return DISTRICT_COORDS[key];
+  }
+  const distClean = (district || 'Dhaka').trim().toLowerCase().replace(/’/g, "'");
+  return (
+    DISTRICT_COORDS[distClean] ||
+    DISTRICT_COORDS[(district || 'Dhaka').trim().toLowerCase()] || { lat: 23.7937, lng: 90.4066 }
+  );
+}
+
+export function haversineDistanceKm(
+  lat1: number,
+  lng1: number,
+  lat2: number,
+  lng2: number
+): number {
+  const toRad = (deg: number) => (deg * Math.PI) / 180;
+  const R = 6371;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) *
+      Math.cos(toRad(lat2)) *
+      Math.sin(dLng / 2) *
+      Math.sin(dLng / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return Math.round(R * c * 10) / 10;
+}
+
+export interface DetectedBangladeshLocation {
+  lat: number;
+  lng: number;
+  district: string;
+  area: string;
+  formattedAddress: string;
+  nearestHub: DeliveryHubPoint;
+  distanceToHubKm: number;
+  deliveryFeeBdt: number;
+  etaEn: string;
+  etaBn: string;
+  insideBangladesh: boolean;
+}
+
+export function findNearestBangladeshLocation(
+  lat: number,
+  lng: number,
+  reverseGeo?: {
+    district?: string;
+    area?: string;
+    formattedAddress?: string;
+  }
+): DetectedBangladeshLocation {
+  let nearestHub = BANGLADESH_DELIVERY_HUBS[0];
+  let minHubDist = Number.POSITIVE_INFINITY;
+  for (const hub of BANGLADESH_DELIVERY_HUBS) {
+    const dist = haversineDistanceKm(lat, lng, hub.lat, hub.lng);
+    if (dist < minHubDist) {
+      minHubDist = dist;
+      nearestHub = hub;
+    }
+  }
+
+  const insideBangladesh = isBangladeshCoordinate(lat, lng);
+
+  if (!insideBangladesh) {
+    const fallbackHub = BANGLADESH_DELIVERY_HUBS[0];
+    const cleanArea = (reverseGeo?.area || '').trim();
+    const cleanDistrict = (reverseGeo?.district || '').trim();
+    const formatted =
+      reverseGeo?.formattedAddress?.trim() ||
+      [cleanArea, cleanDistrict].filter(Boolean).join(', ') ||
+      `${lat.toFixed(4)}, ${lng.toFixed(4)}`;
+
+    return {
+      lat,
+      lng,
+      district: fallbackHub.district,
+      area: fallbackHub.area,
+      formattedAddress: formatted,
+      nearestHub: fallbackHub,
+      distanceToHubKm: minHubDist,
+      deliveryFeeBdt: 70,
+      etaEn: '24–48H Express Home Delivery',
+      etaBn: '২৪–৪৮ ঘণ্টায় এক্সপ্রেস ডেলিভারি',
+      insideBangladesh: false,
+    };
+  }
+
+  let nearestDistrictKey = 'dhaka';
+  let minDistrictDist = Number.POSITIVE_INFINITY;
+  for (const [key, coords] of Object.entries(DISTRICT_COORDS)) {
+    const dist = haversineDistanceKm(lat, lng, coords.lat, coords.lng);
+    if (dist < minDistrictDist) {
+      minDistrictDist = dist;
+      nearestDistrictKey = key;
+    }
+  }
+
+  const matchedCanonicalDistrict =
+    normalizeBangladeshDistrict(reverseGeo?.district) ||
+    BANGLADESH_DISTRICTS.find((d) => d.toLowerCase().replace(/’/g, "'") === nearestDistrictKey) ||
+    nearestHub.district;
+
+  const isInsideDhaka =
+    matchedCanonicalDistrict.toLowerCase() === 'dhaka' ||
+    (minHubDist <= 18 && nearestHub.district === 'Dhaka');
+
+  const resolvedDistrict = isInsideDhaka ? 'Dhaka' : matchedCanonicalDistrict;
+  const cleanedArea = (reverseGeo?.area || '').trim();
+  const resolvedArea =
+    cleanedArea && cleanedArea.toLowerCase() !== resolvedDistrict.toLowerCase()
+      ? cleanedArea
+      : minHubDist <= 12
+      ? nearestHub.area
+      : resolvedDistrict === 'Dhaka'
+      ? nearestHub.area
+      : 'Sadar';
+
+  const deliveryFeeBdt = resolvedDistrict === 'Dhaka' ? 70 : 130;
+  const etaEn =
+    resolvedDistrict === 'Dhaka' ? '24–48H Express Home Delivery' : '2–4 Days Nationwide Courier';
+  const etaBn =
+    resolvedDistrict === 'Dhaka' ? '২৪–৪৮ ঘণ্টায় এক্সপ্রেস ডেলিভারি' : '২–৪ দিনে সারাদেশে কুরিয়ার';
+
+  return {
+    lat,
+    lng,
+    district: resolvedDistrict,
+    area: resolvedArea,
+    formattedAddress:
+      reverseGeo?.formattedAddress?.trim() || `${resolvedArea}, ${resolvedDistrict}, Bangladesh`,
+    nearestHub,
+    distanceToHubKm: minHubDist,
+    deliveryFeeBdt,
+    etaEn,
+    etaBn,
+    insideBangladesh: true,
+  };
 }
 
 export const COLLECTION_TRANSLATIONS: Record<

@@ -1,9 +1,13 @@
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
 import type {
   Address,
+  ApiKeyRecord,
   Banner,
   Category,
   Coupon,
+  CourierIntegrationConfig,
   CustomerMessage,
   DeliveryAssignment,
   DeliveryStaff,
@@ -21,8 +25,11 @@ import type {
   ShippingZone,
   StoreSettings,
   UserRole,
+  WebhookDeliveryLog,
+  WebhookEndpoint,
 } from '@/types/fashion';
 import { createAdminSupabaseClient, isSupabaseAdminConfigured } from '@/lib/supabase/admin';
+import { searchAndRankProducts } from '@/lib/product-search';
 
 export interface LocalAuthRecord {
   userId: string;
@@ -55,6 +62,10 @@ export interface StoreDatabase {
   localCredentials: Map<string, LocalAuthRecord>;
   adminClaimed: boolean;
   adminPinHash: string | null;
+  apiKeys: ApiKeyRecord[];
+  webhooks: WebhookEndpoint[];
+  webhookLogs: WebhookDeliveryLog[];
+  courierIntegrations: CourierIntegrationConfig[];
   seq: {
     category: number;
     product: number;
@@ -75,6 +86,9 @@ export interface StoreDatabase {
     returnReq: number;
     subscriber: number;
     customerMessage: number;
+    apiKey: number;
+    webhook: number;
+    webhookLog: number;
   };
 }
 
@@ -1536,6 +1550,38 @@ function buildInitialSeed(): StoreDatabase {
     localCredentials: new Map(),
     adminClaimed: false,
     adminPinHash: null,
+    apiKeys: [],
+    webhooks: [],
+    webhookLogs: [],
+    courierIntegrations: [
+      {
+        provider: 'steadfast',
+        displayName: 'Steadfast Courier BD',
+        enabled: true,
+        sandbox: true,
+        merchantCode: 'STY-STEADFAST-DHAKA',
+        pickupHub: 'Banani Online Dispatch Hub',
+        autoSyncOnShip: true,
+      },
+      {
+        provider: 'pathao',
+        displayName: 'Pathao Courier API',
+        enabled: false,
+        sandbox: true,
+        merchantCode: 'STY-PATHAO-01',
+        pickupHub: 'Gulshan 2 Hub',
+        autoSyncOnShip: false,
+      },
+      {
+        provider: 'redx',
+        displayName: 'RedX Logistics API',
+        enabled: false,
+        sandbox: true,
+        merchantCode: 'STY-REDX-01',
+        pickupHub: 'Dhanmondi 27 Hub',
+        autoSyncOnShip: false,
+      },
+    ],
     seq: {
       category: 10,
       product: 24,
@@ -1556,13 +1602,134 @@ function buildInitialSeed(): StoreDatabase {
       returnReq: 0,
       subscriber: 1,
       customerMessage: 0,
+      apiKey: 0,
+      webhook: 0,
+      webhookLog: 0,
     },
   };
 }
 
+const DATA_DIR = path.join(process.cwd(), '.data');
+const DATA_FILE = path.join(DATA_DIR, 'styleora-store.json');
+
+interface SerializedStoreDatabase extends Omit<StoreDatabase, 'wishlists' | 'carts' | 'localCredentials'> {
+  wishlists: Array<[string, number[]]>;
+  carts: Array<[string, Array<{ productId: number; variantId: number; quantity: number }>]>;
+  localCredentials: Array<[string, LocalAuthRecord]>;
+}
+
+function hydrateFromDisk(): StoreDatabase | null {
+  try {
+    if (!fs.existsSync(DATA_FILE)) return null;
+    const raw = fs.readFileSync(DATA_FILE, 'utf8');
+    if (!raw.trim()) return null;
+    const parsed = JSON.parse(raw) as Partial<SerializedStoreDatabase>;
+    const seed = buildInitialSeed();
+    return {
+      ...seed,
+      ...parsed,
+      settings: { ...seed.settings, ...(parsed.settings || {}) },
+      wishlists: new Map(Array.isArray(parsed.wishlists) ? parsed.wishlists : []),
+      carts: new Map(Array.isArray(parsed.carts) ? parsed.carts : []),
+      localCredentials: new Map(
+        Array.isArray(parsed.localCredentials) ? parsed.localCredentials : []
+      ),
+      apiKeys: Array.isArray(parsed.apiKeys) ? parsed.apiKeys : seed.apiKeys,
+      webhooks: Array.isArray(parsed.webhooks) ? parsed.webhooks : seed.webhooks,
+      webhookLogs: Array.isArray(parsed.webhookLogs) ? parsed.webhookLogs : seed.webhookLogs,
+      courierIntegrations: Array.isArray(parsed.courierIntegrations)
+        ? parsed.courierIntegrations
+        : seed.courierIntegrations,
+      seq: { ...seed.seq, ...(parsed.seq || {}) },
+    };
+  } catch (err) {
+    console.warn('Could not load persisted store file, using seed:', err);
+    return null;
+  }
+}
+
+export function persistStoreDb(): void {
+  try {
+    const db = globalThis.__styleoraStoreDb;
+    if (!db) return;
+    if (!fs.existsSync(DATA_DIR)) {
+      fs.mkdirSync(DATA_DIR, { recursive: true });
+    }
+    const serialized: SerializedStoreDatabase = {
+      ...db,
+      wishlists: Array.from(db.wishlists.entries()),
+      carts: Array.from(db.carts.entries()),
+      localCredentials: Array.from(db.localCredentials.entries()),
+    };
+    const tmpFile = `${DATA_FILE}.tmp`;
+    fs.writeFileSync(tmpFile, JSON.stringify(serialized), 'utf8');
+    fs.renameSync(tmpFile, DATA_FILE);
+  } catch (err) {
+    console.warn('Disk persistence skipped:', err instanceof Error ? err.message : err);
+  }
+}
+
+export function getStoreStorageStats(): {
+  driver: 'disk-json';
+  filePath: string;
+  exists: boolean;
+  sizeBytes: number;
+  updatedAt: string | null;
+  counts: {
+    products: number;
+    orders: number;
+    customers: number;
+    apiKeys: number;
+    webhooks: number;
+  };
+} {
+  const db = globalThis.__styleoraStoreDb;
+  const counts = {
+    products: db?.products?.length ?? 0,
+    orders: db?.orders?.length ?? 0,
+    customers: db?.profiles?.filter((p) => p.role === 'customer').length ?? 0,
+    apiKeys: db?.apiKeys?.filter((k) => k.isActive).length ?? 0,
+    webhooks: db?.webhooks?.filter((w) => w.isActive).length ?? 0,
+  };
+  try {
+    if (!fs.existsSync(DATA_FILE)) {
+      return {
+        driver: 'disk-json',
+        filePath: '.data/styleora-store.json',
+        exists: false,
+        sizeBytes: 0,
+        updatedAt: null,
+        counts,
+      };
+    }
+    const stat = fs.statSync(DATA_FILE);
+    return {
+      driver: 'disk-json',
+      filePath: '.data/styleora-store.json',
+      exists: true,
+      sizeBytes: stat.size,
+      updatedAt: stat.mtime.toISOString(),
+      counts,
+    };
+  } catch {
+    return {
+      driver: 'disk-json',
+      filePath: '.data/styleora-store.json',
+      exists: false,
+      sizeBytes: 0,
+      updatedAt: null,
+      counts,
+    };
+  }
+}
+
 export function getStoreDb(): StoreDatabase {
   if (!globalThis.__styleoraStoreDb) {
-    globalThis.__styleoraStoreDb = buildInitialSeed();
+    const loaded = hydrateFromDisk();
+    globalThis.__styleoraStoreDb = loaded || buildInitialSeed();
+    if (!loaded) {
+      persistStoreDb();
+    }
   }
   return globalThis.__styleoraStoreDb;
 }
@@ -1637,21 +1804,16 @@ export function filterProducts(
     list = list.filter((p) => (p.discountedPrice ?? p.originalPrice) <= opts.maxPrice!);
   }
 
-  if (opts.q && opts.q.trim()) {
-    const q = opts.q.trim().toLowerCase();
-    list = list.filter(
-      (p) =>
-        p.name.toLowerCase().includes(q) ||
-        p.nameBn.toLowerCase().includes(q) ||
-        p.categoryName.toLowerCase().includes(q) ||
-        p.subcategory.toLowerCase().includes(q) ||
-        p.sku.toLowerCase().includes(q) ||
-        p.tags.some((t) => t.toLowerCase().includes(q)) ||
-        p.description.toLowerCase().includes(q)
-    );
+  const hasQuery = Boolean(opts.q && opts.q.trim());
+  if (hasQuery && opts.q) {
+    list = searchAndRankProducts(list, opts.q);
   }
 
-  switch (opts.sort) {
+  const effectiveSort = opts.sort || (hasQuery ? 'relevance' : 'bestseller');
+
+  switch (effectiveSort) {
+    case 'relevance':
+      break;
     case 'price_asc':
       list.sort((a, b) => (a.discountedPrice ?? a.originalPrice) - (b.discountedPrice ?? b.originalPrice));
       break;

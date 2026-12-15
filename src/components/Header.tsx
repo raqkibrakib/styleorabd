@@ -2,10 +2,11 @@
 
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import {
   Check,
+  Crosshair,
   Heart,
+  Loader2,
   MapPin,
   Menu,
   Search,
@@ -16,15 +17,23 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { useStore } from '@/components/StoreProvider';
-import { BANGLADESH_DISTRICTS, DHAKA_AREAS, UI_COPY } from '@/lib/bangladesh';
+import { BrandLogo } from '@/components/BrandLogo';
+import { HeaderSearchOverlay } from '@/components/HeaderSearchOverlay';
+import {
+  BANGLADESH_DISTRICTS,
+  DHAKA_AREAS,
+  resolveBangladeshCoordinates,
+  UI_COPY,
+} from '@/lib/bangladesh';
 
 export function Header() {
-  const router = useRouter();
   const {
     lang,
     setLang,
     deliveryLocation,
     setDeliveryLocation,
+    detectingLocation,
+    detectMyLocation,
     user,
     settings,
     cartCount,
@@ -34,19 +43,28 @@ export function Header() {
   } = useStore();
 
   const [searchOpen, setSearchOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [locationModalOpen, setLocationModalOpen] = useState(false);
   const [draftDistrict, setDraftDistrict] = useState(deliveryLocation.district);
   const [draftArea, setDraftArea] = useState(deliveryLocation.area);
 
   useEffect(() => {
-    if (!locationModalOpen && !mobileMenuOpen && !searchOpen) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && (locationModalOpen || mobileMenuOpen || searchOpen)) {
         setLocationModalOpen(false);
         setMobileMenuOpen(false);
         setSearchOpen(false);
+        return;
+      }
+
+      if (e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        const target = e.target as HTMLElement | null;
+        const tag = target?.tagName?.toLowerCase();
+        if (tag === 'input' || tag === 'textarea' || tag === 'select' || target?.isContentEditable) {
+          return;
+        }
+        e.preventDefault();
+        setSearchOpen(true);
       }
     };
     window.addEventListener('keydown', onKeyDown);
@@ -56,25 +74,26 @@ export function Header() {
   const t = UI_COPY[lang];
   const brandName = settings?.brandName || 'STYLEORA';
 
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    const trimmed = searchQuery.trim();
-    if (!trimmed) return;
-    setSearchOpen(false);
-    router.push(`/search?q=${encodeURIComponent(trimmed)}`);
-  };
+  useEffect(() => {
+    setDraftDistrict(deliveryLocation.district);
+    setDraftArea(deliveryLocation.area);
+  }, [deliveryLocation.district, deliveryLocation.area]);
 
   const handleSaveLocation = (e: React.FormEvent) => {
     e.preventDefault();
+    const cleanArea = draftArea.trim() || 'Sadar';
+    const resolved = resolveBangladeshCoordinates(draftDistrict, cleanArea);
     setDeliveryLocation({
       district: draftDistrict,
-      area: draftArea.trim() || 'Sadar',
+      area: cleanArea,
+      lat: resolved.lat,
+      lng: resolved.lng,
     });
     setLocationModalOpen(false);
     showToast(
       lang === 'bn'
-        ? `ডেলিভারি এলাকা সেট হয়েছে: ${draftArea || 'সদর'}, ${draftDistrict}`
-        : `Delivery set to ${draftArea || 'Sadar'}, ${draftDistrict}`
+        ? `ডেলিভারি এলাকা সেট হয়েছে: ${cleanArea}, ${draftDistrict}`
+        : `Delivery set to ${cleanArea}, ${draftDistrict}`
     );
   };
 
@@ -87,16 +106,19 @@ export function Header() {
         'Complimentary Express Delivery inside Dhaka on orders over ৳3,000 · Use code STYLE15 for 15% off';
 
   return (
-    <header className="sticky top-0 z-40 w-full bg-[#D70F64] text-white no-print shadow-xs">
-      {showAnnouncement ? (
-        <div className="bg-[#111827] text-white text-[11px] font-semibold py-1.5 px-4 text-center tracking-wide border-b border-white/10">
-          <span className="text-[#F9C823] mr-1.5 font-extrabold">★</span>
-          <span>{announcementMsg}</span>
-        </div>
-      ) : null}
-      <div className="mx-auto max-w-[1440px] px-3 sm:px-8 h-16 flex items-center justify-between gap-2 sm:gap-3">
+    <header
+      className={`sticky top-0 ${searchOpen ? 'z-50' : 'z-40'} w-full bg-[#D70F64] text-white no-print shadow-xs`}
+    >
+      <div className="relative z-40 bg-[#D70F64]">
+        {showAnnouncement ? (
+          <div className="bg-[#111827] text-white text-[11px] font-semibold py-1.5 px-4 text-center tracking-wide border-b border-white/10">
+            <span className="text-[#F9C823] mr-1.5 font-extrabold">★</span>
+            <span>{announcementMsg}</span>
+          </div>
+        ) : null}
+        <div className="mx-auto max-w-[1440px] px-2.5 sm:px-8 h-16 flex items-center justify-between gap-1.5 sm:gap-3">
         {/* Left: Hamburger Icon + Brand Wordmark + Foodora-style Delivery Area Trigger */}
-        <div className="flex items-center gap-1.5 sm:gap-3.5 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-3.5 shrink-0">
           <button
             type="button"
             onClick={() => setMobileMenuOpen(true)}
@@ -107,9 +129,10 @@ export function Header() {
           </button>
           <Link
             href="/"
-            className="font-editorial text-base sm:text-2xl tracking-[0.08em] sm:tracking-[0.14em] font-extrabold text-white uppercase whitespace-nowrap"
+            aria-label={brandName}
+            className="group inline-flex items-center shrink-0"
           >
-            {brandName}
+            <BrandLogo brandName={brandName} variant="header" size="md" />
           </Link>
 
           <button
@@ -167,7 +190,7 @@ export function Header() {
         </nav>
 
         {/* Right: Utility Icons */}
-        <div className="flex items-center gap-1 sm:gap-2.5 shrink-0">
+        <div className="flex items-center gap-0.5 sm:gap-2.5 shrink-0">
           <div
             role="group"
             aria-label="Language switch"
@@ -203,8 +226,11 @@ export function Header() {
 
           <button
             type="button"
+            data-testid="header-search-trigger"
             onClick={() => setSearchOpen((v) => !v)}
             aria-label="Search products"
+            aria-expanded={searchOpen}
+            title={lang === 'bn' ? 'পোশাক খুঁজুন (/)' : 'Search products (/)'}
             className="p-1 sm:p-1.5 rounded-full text-white hover:bg-white/15 transition-colors cursor-pointer"
           >
             <Search className="w-[18px] h-[18px] sm:w-[19px] sm:h-[19px]" />
@@ -278,36 +304,14 @@ export function Header() {
           </button>
         </div>
       </div>
+      </div>
 
-      {/* Expandable Search Bar */}
-      {searchOpen ? (
-        <div className="bg-white border-b border-[#F1DCE6] px-4 sm:px-8 py-3 text-[#111827] shadow-sm">
-          <form onSubmit={handleSearchSubmit} className="mx-auto max-w-3xl flex items-center gap-3">
-            <Search className="w-4 h-4 text-[#475569] shrink-0" />
-            <input
-              type="text"
-              autoFocus
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder={t.searchPlaceholder}
-              className="flex-1 bg-transparent text-sm outline-none text-[#111827] placeholder:text-[#64748B]"
-            />
-            <button
-              type="submit"
-              className="bg-[#D70F64] hover:bg-[#B80B54] text-white px-5 py-2 rounded-full text-xs uppercase tracking-wider font-bold transition-colors cursor-pointer"
-            >
-              {lang === 'bn' ? 'খুঁজুন' : 'Search'}
-            </button>
-            <button
-              type="button"
-              onClick={() => setSearchOpen(false)}
-              className="p-1.5 text-[#475569] hover:text-[#111827] cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </form>
-        </div>
-      ) : null}
+      <HeaderSearchOverlay
+        isOpen={searchOpen}
+        onClose={() => setSearchOpen(false)}
+        lang={lang}
+        placeholder={t.searchPlaceholder}
+      />
 
       {/* Foodora-Style Delivery Area Picker Modal */}
       {locationModalOpen ? (
@@ -343,10 +347,40 @@ export function Header() {
                 <p className="text-xs text-[#475569]">
                   {lang === 'bn'
                     ? 'দ্রুত ডেলিভারি ও অটো-ফিল চেকআউটের জন্য এলাকা সেট করুন'
-                    : 'Fast Foodora-style dispatch & auto-filled checkout'}
+                    : 'Fast dispatch & auto-filled checkout across 64 districts'}
                 </p>
               </div>
             </div>
+
+            <button
+              type="button"
+              data-testid="header-auto-detect-btn"
+              disabled={detectingLocation}
+              onClick={async () => {
+                const detected = await detectMyLocation(false);
+                if (detected) {
+                  setDraftDistrict(detected.district);
+                  setDraftArea(detected.area);
+                  setLocationModalOpen(false);
+                }
+              }}
+              className="w-full rounded-full bg-[#111827] hover:bg-[#D70F64] disabled:opacity-70 text-white py-2.5 px-4 text-xs font-extrabold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+            >
+              {detectingLocation ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-[#F9C823]" />
+              ) : (
+                <Crosshair className="w-3.5 h-3.5 text-[#F9C823]" />
+              )}
+              <span>
+                {detectingLocation
+                  ? lang === 'bn'
+                    ? 'আপনার লোকেশন খুঁজছে...'
+                    : 'Detecting your GPS location...'
+                  : lang === 'bn'
+                  ? 'জিপিএস দিয়ে আমার লোকেশন অটো-ডিটেক্ট করুন'
+                  : 'Auto-Detect My Current Location (GPS)'}
+              </span>
+            </button>
 
             <div className="space-y-3 pt-1">
               <div>
@@ -380,6 +414,9 @@ export function Header() {
                     onChange={(e) => setDraftArea(e.target.value)}
                     className="w-full rounded-xl border border-[#F1DCE6] bg-white px-3.5 py-2.5 text-sm outline-none focus:border-[#D70F64]"
                   >
+                    {draftArea && !DHAKA_AREAS.includes(draftArea as (typeof DHAKA_AREAS)[number]) ? (
+                      <option value={draftArea}>{draftArea}</option>
+                    ) : null}
                     {DHAKA_AREAS.map((ar) => (
                       <option key={ar} value={ar}>
                         {ar}
@@ -438,9 +475,7 @@ export function Header() {
           <div className="w-80 max-w-[85vw] bg-white text-[#111827] h-full border-r border-[#F1DCE6] p-6 overflow-y-auto flex flex-col justify-between shadow-2xl">
             <div>
               <div className="flex items-center justify-between pb-5 border-b border-[#F1DCE6]">
-                <span className="font-editorial text-xl tracking-[0.16em] uppercase text-[#D70F64] font-extrabold">
-                  {brandName}
-                </span>
+                <BrandLogo brandName={brandName} variant="light" size="sm" />
                 <button
                   type="button"
                   onClick={() => setMobileMenuOpen(false)}

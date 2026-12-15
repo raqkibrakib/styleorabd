@@ -15,6 +15,7 @@ import {
   Truck,
 } from 'lucide-react';
 import { useStore } from '@/components/StoreProvider';
+import { CartUpsellSlider } from '@/components/CartUpsellSlider';
 import {
   buildWhatsAppCartMessage,
   formatBdt,
@@ -123,29 +124,33 @@ export default function CartPage() {
         </Link>
       </div>
 
-      {cart.length === 0 ? (
-        <div className="rounded-3xl border border-[#F1DCE6] bg-[#FFF5F9] py-20 text-center space-y-4 px-4">
-          <div className="w-16 h-16 rounded-full bg-[#FFE4EF] text-[#D70F64] mx-auto flex items-center justify-center">
-            <ShoppingBag className="w-8 h-8" />
-          </div>
-          <h2 className="font-editorial text-2xl font-bold text-[#111827]">
-            {lang === 'bn' ? 'আপনার ব্যাগটি বর্তমানে খালি' : 'Your bag is currently empty'}
-          </h2>
-          <p className="text-sm text-[#6B7280]">
-            {lang === 'bn'
-              ? 'শার্ট, পাঞ্জাবি, লিনেন ড্রেস ও বাচ্চাদের পোশাক ঘুরে দেখুন।'
-              : 'Discover tailored shirts, linen dresses, Panjabis, and kids wear.'}
-          </p>
-          <Link
-            href="/shop"
-            className="inline-block rounded-full bg-[#D70F64] hover:bg-[#B80B54] text-white px-7 py-3 text-xs uppercase tracking-wider font-bold transition-colors"
-          >
-            {lang === 'bn' ? 'সব পোশাক দেখুন' : 'Browse All Products'}
-          </Link>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-          <div className="lg:col-span-8 space-y-4">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        <div className="lg:col-span-8 space-y-4">
+          {cart.length === 0 ? (
+            <div className="space-y-6">
+              <div className="rounded-3xl border border-[#F1DCE6] bg-[#FFF5F9] py-16 text-center space-y-4 px-4">
+                <div className="w-16 h-16 rounded-full bg-[#FFE4EF] text-[#D70F64] mx-auto flex items-center justify-center">
+                  <ShoppingBag className="w-8 h-8" />
+                </div>
+                <h2 className="font-editorial text-2xl font-bold text-[#111827]">
+                  {lang === 'bn' ? 'আপনার ব্যাগটি বর্তমানে খালি' : 'Your bag is currently empty'}
+                </h2>
+                <p className="text-sm text-[#6B7280]">
+                  {lang === 'bn'
+                    ? 'নিচের স্লাইডার থেকে ১-ক্লিকে পোশাক যোগ করুন অথবা সব কালেকশন দেখুন।'
+                    : 'Add styles in one click from the slider below or browse all products.'}
+                </p>
+                <Link
+                  href="/shop"
+                  className="inline-block rounded-full bg-[#D70F64] hover:bg-[#B80B54] text-white px-7 py-3 text-xs uppercase tracking-wider font-bold transition-colors"
+                >
+                  {lang === 'bn' ? 'সব পোশাক দেখুন' : 'Browse All Products'}
+                </Link>
+              </div>
+              <CartUpsellSlider />
+            </div>
+          ) : (
+            <>
             {/* Free Shipping Progress Card */}
             <div className="rounded-2xl border border-[#F1DCE6] bg-[#FFF5F9] p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 text-xs">
@@ -276,7 +281,11 @@ export default function CartPage() {
                 );
               })}
             </div>
-          </div>
+
+            <CartUpsellSlider />
+            </>
+          )}
+        </div>
 
           <aside className="lg:col-span-4 rounded-3xl border border-[#F1DCE6] bg-[#FFF5F9] p-6 space-y-5 h-fit sticky top-24">
             <h2 className="text-xs uppercase tracking-[0.14em] font-extrabold text-[#D70F64] border-b border-[#F1DCE6] pb-3">
@@ -352,13 +361,25 @@ export default function CartPage() {
             </div>
 
             <div className="space-y-2.5">
-              <Link
-                href={appliedCoupon ? `/checkout?coupon=${encodeURIComponent(appliedCoupon)}` : '/checkout'}
-                className="w-full rounded-full inline-flex items-center justify-center gap-2 bg-[#D70F64] text-white py-3.5 text-xs uppercase tracking-[0.14em] font-bold hover:bg-[#B80B54] transition-colors shadow-sm"
-              >
-                <span>{lang === 'bn' ? 'চেকআউট করুন' : 'Proceed to Checkout'}</span>
-                <ArrowRight className="w-4 h-4" />
-              </Link>
+              {cart.length > 0 ? (
+                <Link
+                  href={
+                    appliedCoupon ? `/checkout?coupon=${encodeURIComponent(appliedCoupon)}` : '/checkout'
+                  }
+                  className="w-full rounded-full inline-flex items-center justify-center gap-2 bg-[#D70F64] text-white py-3.5 text-xs uppercase tracking-[0.14em] font-bold hover:bg-[#B80B54] transition-colors shadow-sm"
+                >
+                  <span>{lang === 'bn' ? 'চেকআউট করুন' : 'Proceed to Checkout'}</span>
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+              ) : (
+                <Link
+                  href="/shop"
+                  className="w-full rounded-full inline-flex items-center justify-center gap-2 bg-[#111827] text-white py-3.5 text-xs uppercase tracking-[0.14em] font-bold hover:bg-[#D70F64] transition-colors shadow-sm"
+                >
+                  <span>{lang === 'bn' ? 'পোশাক বাছাই করুন' : 'Shop Products'}</span>
+                  <ArrowRight className="w-4 h-4" />
+                </Link>
+              )}
 
               <div className="grid grid-cols-2 gap-2">
                 <a
@@ -391,7 +412,6 @@ export default function CartPage() {
             </div>
           </aside>
         </div>
-      )}
     </div>
   );
 }

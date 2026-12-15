@@ -3,6 +3,7 @@ import {
   Hind_Siliguri,
   JetBrains_Mono,
   Kaushan_Script,
+  Playfair_Display,
   Plus_Jakarta_Sans,
 } from 'next/font/google';
 import './globals.css';
@@ -13,11 +14,18 @@ import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { CartDrawer } from '@/components/CartDrawer';
 import { RouteProgress } from '@/components/RouteProgress';
+import { AiStylistWidget } from '@/components/AiStylistWidget';
 
 const kaushan = Kaushan_Script({
   subsets: ['latin'],
   weight: ['400'],
   variable: '--font-script',
+});
+
+const playfair = Playfair_Display({
+  subsets: ['latin'],
+  weight: ['600', '700'],
+  variable: '--font-brand',
 });
 
 const jakarta = Plus_Jakarta_Sans({
@@ -60,7 +68,7 @@ export default function RootLayout({
       lang="bn"
       data-scroll-behavior="smooth"
       suppressHydrationWarning
-      className={`${kaushan.variable} ${jakarta.variable} ${hind.variable} ${mono.variable}`}
+      className={`${kaushan.variable} ${playfair.variable} ${jakarta.variable} ${hind.variable} ${mono.variable}`}
     >
       <body
         suppressHydrationWarning
@@ -77,6 +85,7 @@ export default function RootLayout({
           <CartDrawer />
           <main className="flex-1">{children}</main>
           <Footer />
+          <AiStylistWidget />
         </StoreProvider>
       </body>
     </html>

@@ -5,10 +5,12 @@ import {
   autoAssignDeliveryStaffForOrder,
   generateOrderNumber,
   getStoreDb,
+  persistStoreDb,
   resolveShippingZoneForDistrict,
   syncOrderToSupabaseIfConfigured,
   validateAndComputeCoupon,
 } from '@/lib/server/store';
+import { dispatchWebhookEvent } from '@/lib/server/integrations';
 import { getAuthenticatedUser } from '@/lib/server/auth';
 import { initiateGatewayPayment } from '@/lib/server/payments';
 import { validateBangladeshPhone } from '@/lib/bangladesh';
@@ -294,6 +296,26 @@ export async function POST(req: NextRequest) {
   });
 
   await syncOrderToSupabaseIfConfigured(order);
+  persistStoreDb();
+  void dispatchWebhookEvent('order.created', {
+    orderId: order.id,
+    orderNumber: order.orderNumber,
+    customerName: order.customerName,
+    district: order.district,
+    area: order.area,
+    totalBdt: order.totalBdt,
+    paymentMethod: order.paymentMethod,
+  });
+
+  for (const r of resolvedRows) {
+    if (r.variant.stockQuantity <= r.variant.lowStockThreshold) {
+      void dispatchWebhookEvent('product.low_stock', {
+        productId: r.product.id,
+        sku: r.variant.sku,
+        stockQuantity: r.variant.stockQuantity,
+      });
+    }
+  }
 
   return NextResponse.json(
     {

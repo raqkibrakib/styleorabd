@@ -3,8 +3,10 @@ import {
   assignDeliveryStaffToOrder,
   autoAssignDeliveryStaffForOrder,
   getStoreDb,
+  persistStoreDb,
   updateOrderStatusInternal,
 } from '@/lib/server/store';
+import { dispatchWebhookEvent } from '@/lib/server/integrations';
 import { getAuthenticatedUser, hasRole } from '@/lib/server/auth';
 import type { OrderStatus, PaymentStatus } from '@/types/fashion';
 
@@ -65,6 +67,15 @@ export async function PATCH(req: NextRequest) {
       paymentStatus:
         typeof body.paymentStatus === 'string' ? (body.paymentStatus as PaymentStatus) : undefined,
     });
+    persistStoreDb();
+    if (updated) {
+      void dispatchWebhookEvent('order.status_changed', {
+        orderId: updated.id,
+        orderNumber: updated.orderNumber,
+        status: updated.status,
+        paymentStatus: updated.paymentStatus,
+      });
+    }
     return NextResponse.json({ order: updated });
   }
 
@@ -74,6 +85,7 @@ export async function PATCH(req: NextRequest) {
       if (!assignment) {
         return NextResponse.json({ error: 'No available active delivery staff found.' }, { status: 409 });
       }
+      persistStoreDb();
       return NextResponse.json({ order });
     }
     const staffId = Number(body.staffId);
@@ -81,6 +93,7 @@ export async function PATCH(req: NextRequest) {
     if (!assignment) {
       return NextResponse.json({ error: 'Delivery staff member not found.' }, { status: 404 });
     }
+    persistStoreDb();
     return NextResponse.json({ order });
   }
 
@@ -104,6 +117,7 @@ export async function PATCH(req: NextRequest) {
         actorId: user!.id,
       });
     }
+    persistStoreDb();
     return NextResponse.json({ returnRequest: ret, order });
   }
 

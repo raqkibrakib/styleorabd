@@ -20,6 +20,20 @@ import { authFetch, clearAuthToken } from '@/lib/auth-client';
 export interface SelectedDeliveryLocation {
   district: string;
   area: string;
+  lat?: number;
+  lng?: number;
+  accuracyMeters?: number;
+  detectedAddress?: string;
+  nearestHub?: string;
+  distanceKm?: number;
+  autoDetected?: boolean;
+  source?: 'gps' | 'ip' | 'map-pin' | 'search' | 'manual';
+  insideBangladesh?: boolean;
+}
+
+export interface GpsStatusInfo {
+  state: 'idle' | 'detecting' | 'active' | 'denied' | 'unavailable';
+  message?: string;
 }
 
 interface StoreContextValue {
@@ -27,6 +41,14 @@ interface StoreContextValue {
   setLang: (l: Lang) => void;
   deliveryLocation: SelectedDeliveryLocation;
   setDeliveryLocation: (loc: SelectedDeliveryLocation) => void;
+  detectingLocation: boolean;
+  gpsStatus: GpsStatusInfo;
+  detectMyLocation: (silent?: boolean) => Promise<SelectedDeliveryLocation | null>;
+  pinMapLocation: (lat: number, lng: number) => Promise<SelectedDeliveryLocation | null>;
+  searchDeliveryLocation: (
+    query: string,
+    districtHint?: string
+  ) => Promise<SelectedDeliveryLocation | null>;
   user: ProfileUser | null;
   setUser: (u: ProfileUser | null) => void;
   setAuthSession: (u: ProfileUser, token?: string | null) => void;
@@ -120,6 +142,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     district: 'Dhaka',
     area: 'Banani',
   });
+  const [detectingLocation, setDetectingLocation] = useState(false);
+  const [gpsStatus, setGpsStatus] = useState<GpsStatusInfo>({ state: 'idle' });
   const [user, setUser] = useState<ProfileUser | null>(null);
   const [settings, setSettings] = useState<StoreSettings | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -177,6 +201,323 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       // ignore
     }
   }, []);
+
+  const getBrowserCoords = useCallback(
+    (highAccuracy: boolean, timeoutMs: number, maxAgeMs: number) =>
+      new Promise<GeolocationPosition>((resolve, reject) => {
+        navigator.geolocation.getCurrentPosition(resolve, reject, {
+          enableHighAccuracy: highAccuracy,
+          timeout: timeoutMs,
+          maximumAge: maxAgeMs,
+        });
+      }),
+    []
+  );
+
+  const pinMapLocation = useCallback(
+    async (lat: number, lng: number): Promise<SelectedDeliveryLocation | null> => {
+      setDetectingLocation(true);
+      try {
+        const res = await fetch('/api/location/detect', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ lat, lng }),
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data?.location) {
+          throw new Error(data?.error || 'Map pin lookup failed');
+        }
+        const loc: SelectedDeliveryLocation = {
+          district: data.location.district || 'Dhaka',
+          area: data.location.area || 'Banani',
+          lat: typeof data.location.lat === 'number' ? data.location.lat : lat,
+          lng: typeof data.location.lng === 'number' ? data.location.lng : lng,
+          detectedAddress: data.location.formattedAddress || `${lat.toFixed(4)}, ${lng.toFixed(4)}`,
+          nearestHub: data.location.nearestHub?.area || undefined,
+          distanceKm:
+            typeof data.location.distanceToHubKm === 'number'
+              ? data.location.distanceToHubKm
+              : undefined,
+          autoDetected: false,
+          source: 'map-pin',
+          insideBangladesh: data.location.insideBangladesh !== false,
+        };
+        setDeliveryLocation(loc);
+        setGpsStatus({ state: 'active' });
+        showToast(
+          lang === 'bn'
+            ? `ম্যাপে পিন সেট হয়েছে: ${loc.detectedAddress || `${loc.area}, ${loc.district}`}`
+            : `Pinned on map: ${loc.detectedAddress || `${loc.area}, ${loc.district}`}`
+        );
+        return loc;
+      } catch {
+        showToast(
+          lang === 'bn'
+            ? 'ম্যাপের পিন ঠিকানা পাওয়া যায়নি, আবার চেষ্টা করুন'
+            : 'Could not resolve pinned map location'
+        );
+        return null;
+      } finally {
+        setDetectingLocation(false);
+      }
+    },
+    [lang, setDeliveryLocation, showToast]
+  );
+
+  const detectMyLocation = useCallback(
+    async (silent = false): Promise<SelectedDeliveryLocation | null> => {
+      setDetectingLocation(true);
+      setGpsStatus({ state: 'detecting' });
+      try {
+        let lat: number | null = null;
+        let lng: number | null = null;
+        let accuracyMeters: number | undefined;
+        let source: 'gps' | 'ip' = 'gps';
+        let blockedOrDenied = false;
+
+        if (typeof window !== 'undefined' && 'geolocation' in navigator) {
+          try {
+            const pos = await getBrowserCoords(true, 6000, 15000);
+            lat = pos.coords.latitude;
+            lng = pos.coords.longitude;
+            accuracyMeters = Number.isFinite(pos.coords.accuracy)
+              ? Math.round(pos.coords.accuracy)
+              : undefined;
+          } catch (geoErr) {
+            const code = (geoErr as { code?: number } | null)?.code;
+            if (code === 1) {
+              blockedOrDenied = true;
+            } else {
+              // Retry with coarse/Wi-Fi accuracy when high-accuracy GPS times out indoors or on desktop
+              try {
+                const coarse = await getBrowserCoords(false, 5000, 60000);
+                lat = coarse.coords.latitude;
+                lng = coarse.coords.longitude;
+                accuracyMeters = Number.isFinite(coarse.coords.accuracy)
+                  ? Math.round(coarse.coords.accuracy)
+                  : undefined;
+              } catch (coarseErr) {
+                const coarseCode = (coarseErr as { code?: number } | null)?.code;
+                if (coarseCode === 1) blockedOrDenied = true;
+              }
+            }
+          }
+        }
+
+        // Fallback to client IP geolocation (only auto-applied when IP is in Bangladesh)
+        if (lat === null || lng === null) {
+          source = 'ip';
+          try {
+            const ipRes = await fetch('https://ipwho.is/', {
+              signal: AbortSignal.timeout(3500),
+            });
+            if (ipRes.ok) {
+              const ipData = (await ipRes.json()) as {
+                success?: boolean;
+                country_code?: string;
+                latitude?: number;
+                longitude?: number;
+              };
+              if (
+                ipData.success &&
+                ipData.country_code === 'BD' &&
+                typeof ipData.latitude === 'number' &&
+                typeof ipData.longitude === 'number'
+              ) {
+                lat = ipData.latitude;
+                lng = ipData.longitude;
+              }
+            }
+          } catch {
+            // ignore and try secondary lookup below
+          }
+        }
+
+        if (lat === null || lng === null) {
+          try {
+            const serverIpRes = await fetch('/api/location/detect', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ mode: 'ip-fallback' }),
+            });
+            const serverIpData = await serverIpRes.json().catch(() => null);
+            if (serverIpData?.ok && serverIpData?.location) {
+              const d = serverIpData.location;
+              const loc: SelectedDeliveryLocation = {
+                district: d.district || 'Dhaka',
+                area: d.area || 'Banani',
+                lat: d.lat,
+                lng: d.lng,
+                detectedAddress: d.formattedAddress || undefined,
+                nearestHub: d.nearestHub?.area || undefined,
+                distanceKm:
+                  typeof d.distanceToHubKm === 'number' ? d.distanceToHubKm : undefined,
+                autoDetected: true,
+                source: 'ip',
+                insideBangladesh: d.insideBangladesh !== false,
+              };
+              setDeliveryLocation(loc);
+              setGpsStatus({ state: 'active' });
+              if (!silent) {
+                showToast(
+                  lang === 'bn'
+                    ? `আনুমানিক লোকেশন পাওয়া গেছে: ${loc.area}, ${loc.district}`
+                    : `Approximate location detected: ${loc.area}, ${loc.district}`
+                );
+              }
+              return loc;
+            }
+          } catch {
+            // ignore server IP fallback error
+          }
+        }
+
+        if (lat === null || lng === null) {
+          const msg = blockedOrDenied
+            ? lang === 'bn'
+              ? 'ব্রাউজারে GPS পারমিশন ব্লক আছে — ম্যাপে পিন করুন বা এলাকার নাম লিখুন'
+              : 'GPS permission is blocked in this browser — search your area or click the map to pin'
+            : lang === 'bn'
+            ? 'লাইভ GPS পাওয়া যায়নি — ম্যাপে ক্লিক করে পিন করুন বা এলাকার নাম সার্চ করুন'
+            : 'GPS unavailable — search your area or drop a pin on the map';
+          setGpsStatus({
+            state: blockedOrDenied ? 'denied' : 'unavailable',
+            message: msg,
+          });
+          if (!silent) {
+            showToast(msg);
+          }
+          return null;
+        }
+
+        const res = await fetch('/api/location/detect', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ lat, lng }),
+        });
+
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data?.location) {
+          throw new Error(data?.error || 'Location lookup failed');
+        }
+
+        const insideBD = data.location.insideBangladesh !== false;
+        const loc: SelectedDeliveryLocation = {
+          district: data.location.district || 'Dhaka',
+          area: data.location.area || 'Banani',
+          lat: typeof data.location.lat === 'number' ? data.location.lat : lat,
+          lng: typeof data.location.lng === 'number' ? data.location.lng : lng,
+          accuracyMeters,
+          detectedAddress: data.location.formattedAddress || undefined,
+          nearestHub: data.location.nearestHub?.area || data.location.nearestHubArea || undefined,
+          distanceKm:
+            typeof data.location.distanceToHubKm === 'number'
+              ? data.location.distanceToHubKm
+              : typeof data.location.distanceKm === 'number'
+              ? data.location.distanceKm
+              : undefined,
+          autoDetected: true,
+          source,
+          insideBangladesh: insideBD,
+        };
+
+        setDeliveryLocation(loc);
+        setGpsStatus({
+          state: 'active',
+          message: !insideBD
+            ? lang === 'bn'
+              ? 'GPS বাংলাদেশের বাইরে পাওয়া গেছে — পিন ম্যাপে দেখানো হচ্ছে; ডেলিভারির জন্য বাংলাদেশের এলাকা বেছে নিন'
+              : 'GPS is outside Bangladesh — pin plotted; choose a Bangladesh delivery area for shipping'
+            : undefined,
+        });
+
+        if (!silent) {
+          if (!insideBD) {
+            showToast(
+              lang === 'bn'
+                ? `GPS পাওয়া গেছে (${loc.detectedAddress}) · ডেলিভারি হাব: ${loc.area}, ${loc.district}`
+                : `GPS found (${loc.detectedAddress}) · Delivery area set to ${loc.area}, ${loc.district}`
+            );
+          } else {
+            showToast(
+              lang === 'bn'
+                ? `আপনার লোকেশন পাওয়া গেছে: ${loc.area}, ${loc.district}`
+                : `Location detected: ${loc.area}, ${loc.district}`
+            );
+          }
+        }
+        return loc;
+      } catch {
+        const msg =
+          lang === 'bn'
+            ? 'বর্তমান লোকেশন শনাক্ত করা যায়নি, আবার চেষ্টা করুন'
+            : 'Could not detect location right now';
+        setGpsStatus({ state: 'unavailable', message: msg });
+        if (!silent) {
+          showToast(msg);
+        }
+        return null;
+      } finally {
+        setDetectingLocation(false);
+      }
+    },
+    [getBrowserCoords, lang, setDeliveryLocation, showToast]
+  );
+
+  const searchDeliveryLocation = useCallback(
+    async (query: string, districtHint?: string): Promise<SelectedDeliveryLocation | null> => {
+      const cleaned = query.trim();
+      if (cleaned.length < 2) return null;
+      setDetectingLocation(true);
+      try {
+        const res = await fetch('/api/location/detect', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            searchQuery: cleaned,
+            district: districtHint || undefined,
+          }),
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data?.location) {
+          throw new Error(data?.error || 'Search failed');
+        }
+        const loc: SelectedDeliveryLocation = {
+          district: districtHint || data.location.district || 'Dhaka',
+          area: cleaned.length <= 40 ? cleaned : data.location.area || cleaned,
+          lat: typeof data.location.lat === 'number' ? data.location.lat : undefined,
+          lng: typeof data.location.lng === 'number' ? data.location.lng : undefined,
+          detectedAddress: data.location.formattedAddress || cleaned,
+          nearestHub: data.location.nearestHub?.area || undefined,
+          distanceKm:
+            typeof data.location.distanceToHubKm === 'number'
+              ? data.location.distanceToHubKm
+              : undefined,
+          autoDetected: false,
+          source: 'search',
+          insideBangladesh: data.location.insideBangladesh !== false,
+        };
+        setDeliveryLocation(loc);
+        setGpsStatus({ state: 'active' });
+        showToast(
+          lang === 'bn'
+            ? `ম্যাপ ও ডেলিভারি এলাকা সেট হয়েছে: ${loc.area}, ${loc.district}`
+            : `Map & delivery location set to ${loc.area}, ${loc.district}`
+        );
+        return loc;
+      } catch {
+        showToast(
+          lang === 'bn'
+            ? 'এলাকা খুঁজে পাওয়া যায়নি, আবার চেষ্টা করুন'
+            : 'Could not find that location'
+        );
+        return null;
+      } finally {
+        setDetectingLocation(false);
+      }
+    },
+    [lang, setDeliveryLocation, showToast]
+  );
 
   const refreshStoreConfig = useCallback(async () => {
     const controller = typeof AbortController !== 'undefined' ? new AbortController() : null;
@@ -237,6 +578,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  const detectMyLocationRef = React.useRef(detectMyLocation);
+  detectMyLocationRef.current = detectMyLocation;
+
   useEffect(() => {
     const pendingLang =
       typeof window !== 'undefined'
@@ -248,12 +592,41 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       setLangState(savedLang);
     }
     try {
+      let hasSavedLoc = false;
       const savedLoc = localStorage.getItem(LOCATION_STORAGE_KEY);
       if (savedLoc) {
         const parsedLoc = JSON.parse(savedLoc);
         if (parsedLoc?.district && parsedLoc?.area) {
-          setDeliveryLocationState({ district: parsedLoc.district, area: parsedLoc.area });
+          hasSavedLoc = true;
+          setDeliveryLocationState({
+            district: parsedLoc.district,
+            area: parsedLoc.area,
+            lat: typeof parsedLoc.lat === 'number' ? parsedLoc.lat : undefined,
+            lng: typeof parsedLoc.lng === 'number' ? parsedLoc.lng : undefined,
+            detectedAddress: parsedLoc.detectedAddress,
+            nearestHub: parsedLoc.nearestHub,
+            distanceKm:
+              typeof parsedLoc.distanceKm === 'number' ? parsedLoc.distanceKm : undefined,
+            autoDetected: Boolean(parsedLoc.autoDetected),
+            source: parsedLoc.source,
+            accuracyMeters:
+              typeof parsedLoc.accuracyMeters === 'number' ? parsedLoc.accuracyMeters : undefined,
+            insideBangladesh:
+              typeof parsedLoc.insideBangladesh === 'boolean'
+                ? parsedLoc.insideBangladesh
+                : undefined,
+          });
         }
+      }
+      if (!hasSavedLoc && typeof navigator !== 'undefined' && navigator.permissions?.query) {
+        navigator.permissions
+          .query({ name: 'geolocation' as PermissionName })
+          .then((status) => {
+            if (status.state === 'granted') {
+              void detectMyLocationRef.current(true);
+            }
+          })
+          .catch(() => {});
       }
       const savedCart = localStorage.getItem(CART_STORAGE_KEY);
       if (savedCart) {
@@ -469,6 +842,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         setLang,
         deliveryLocation,
         setDeliveryLocation,
+        detectingLocation,
+        gpsStatus,
+        detectMyLocation,
+        pinMapLocation,
+        searchDeliveryLocation,
         user,
         setUser,
         setAuthSession,

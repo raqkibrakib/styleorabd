@@ -1,6 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { filterProducts, getStoreDb, slugify, syncProductToSupabaseIfConfigured } from '@/lib/server/store';
+import {
+  filterProducts,
+  getStoreDb,
+  persistStoreDb,
+  slugify,
+  syncProductToSupabaseIfConfigured,
+} from '@/lib/server/store';
 import { getAuthenticatedUser, hasRole } from '@/lib/server/auth';
 import { STANDARD_COLORS } from '@/lib/bangladesh';
 import type { AudienceType, Product, ProductVariant } from '@/types/fashion';
@@ -31,7 +37,7 @@ export async function GET(req: NextRequest) {
     minPrice,
     maxPrice,
     onlyDiscounted: sp.get('discounted') === 'true',
-    sort: sp.get('sort') || 'bestseller',
+    sort: sp.get('sort') || (sp.get('q') ? 'relevance' : 'bestseller'),
     includeUnpublished: allowUnpublished,
   });
 
@@ -184,5 +190,6 @@ export async function POST(req: NextRequest) {
 
   db.products.unshift(product);
   await syncProductToSupabaseIfConfigured(product);
+  persistStoreDb();
   return NextResponse.json({ product }, { status: 201 });
 }

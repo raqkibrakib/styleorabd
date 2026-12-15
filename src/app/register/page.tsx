@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useStore } from '@/components/StoreProvider';
+import { BrandLogo } from '@/components/BrandLogo';
 import { setAuthToken } from '@/lib/auth-client';
 
 export default function RegisterPage() {
@@ -55,7 +56,8 @@ export default function RegisterPage() {
   return (
     <div className="mx-auto max-w-md px-4 py-12 sm:py-16">
       <div className="rounded-3xl border border-[#F1DCE6] bg-white p-7 sm:p-9 shadow-sm space-y-6">
-        <div className="text-center space-y-1.5">
+        <div className="text-center space-y-2 flex flex-col items-center">
+          <BrandLogo variant="light" size="lg" showWordmark={false} />
           <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#D70F64]">
             {lang === 'bn' ? 'স্টাইলোরায় যোগ দিন' : 'Join STYLEORA'}
           </p>

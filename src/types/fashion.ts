@@ -387,3 +387,58 @@ export interface CustomerMessage {
   status: 'unread' | 'replied';
   createdAt: string;
 }
+
+export type WebhookEventType =
+  | 'order.created'
+  | 'order.status_changed'
+  | 'customer.message'
+  | 'product.low_stock'
+  | 'test.ping';
+
+export interface ApiKeyRecord {
+  id: number;
+  name: string;
+  prefix: string;
+  keyHash: string;
+  scopes: Array<'read:catalog' | 'read:orders' | 'write:orders' | 'write:webhooks'>;
+  isActive: boolean;
+  requestCount: number;
+  lastUsedAt: string | null;
+  createdAt: string;
+}
+
+export interface WebhookEndpoint {
+  id: number;
+  name: string;
+  url: string;
+  secret: string;
+  events: WebhookEventType[];
+  isActive: boolean;
+  lastStatus: number | null;
+  lastTriggeredAt: string | null;
+  createdAt: string;
+}
+
+export interface WebhookDeliveryLog {
+  id: number;
+  webhookId: number;
+  webhookName: string;
+  event: WebhookEventType;
+  targetUrl: string;
+  success: boolean;
+  statusCode: number | null;
+  durationMs: number;
+  responseSnippet: string;
+  createdAt: string;
+}
+
+export interface CourierIntegrationConfig {
+  provider: 'steadfast' | 'pathao' | 'redx';
+  displayName: string;
+  enabled: boolean;
+  sandbox: boolean;
+  merchantCode: string;
+  pickupHub: string;
+  autoSyncOnShip: boolean;
+}
+

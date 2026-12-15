@@ -31,12 +31,14 @@ import {
   Search,
   ShieldCheck,
   Sliders,
+  Sparkles,
   Trash2,
   TrendingUp,
   Upload,
 } from 'lucide-react';
 import { useStore } from '@/components/StoreProvider';
 import { QrCodeCard } from '@/components/QrCodeCard';
+import { AdminIntegrationsPanel } from '@/components/AdminIntegrationsPanel';
 import { authFetch, setAuthToken } from '@/lib/auth-client';
 import {
   ADULT_SIZES,
@@ -141,7 +143,8 @@ type AdminTab =
   | 'fleet'
   | 'marketing'
   | 'community'
-  | 'settings';
+  | 'settings'
+  | 'integrations';
 
 export function AdminDashboardClient({
   initialAdminBootstrap = false,
@@ -205,6 +208,7 @@ export function AdminDashboardClient({
   const [pColors, setPColors] = useState<string[]>(['Black', 'White']);
   const [pDefaultStock, setPDefaultStock] = useState(15);
   const [uploadingImg, setUploadingImg] = useState(false);
+  const [aiAssisting, setAiAssisting] = useState(false);
   const [healthInfo, setHealthInfo] = useState<{
     framework: string;
     vercelReady: boolean;
@@ -342,9 +346,16 @@ export function AdminDashboardClient({
       typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('tab') : null;
     if (
       requestedTab &&
-      ['overview', 'products', 'orders', 'fleet', 'marketing', 'community', 'settings'].includes(
-        requestedTab
-      )
+      [
+        'overview',
+        'products',
+        'orders',
+        'fleet',
+        'marketing',
+        'community',
+        'settings',
+        'integrations',
+      ].includes(requestedTab)
     ) {
       setTab(requestedTab as AdminTab);
     }
@@ -1300,6 +1311,7 @@ export function AdminDashboardClient({
                 ['marketing', 'হোমপেজ ব্যানার, ক্যাটাগরি ও কুপন'],
                 ['community', 'রিভিউ ও ইউজার'],
                 ['settings', 'সাইট সেটিংস, পেমেন্ট ও SEO'],
+                ['integrations', 'API, ওয়েববুক ও AI'],
               ] as Array<[AdminTab, string]>)
             : ([
                 ['overview', 'Overview & Analytics'],
@@ -1309,6 +1321,7 @@ export function AdminDashboardClient({
                 ['marketing', 'Banners, Categories & Coupons'],
                 ['community', 'Reviews, Subscribers & Users'],
                 ['settings', 'Store, Payments & SEO'],
+                ['integrations', 'Backend, API & AI'],
               ] as Array<[AdminTab, string]>)
         ).map(([id, label]) => (
           <button
@@ -1583,9 +1596,67 @@ export function AdminDashboardClient({
 
           {showAddProduct ? (
             <form onSubmit={handleCreateProduct} className="rounded-3xl border border-[#D70F64]/30 bg-[#FFF5F9] p-6 space-y-5">
-              <h3 className="font-editorial text-2xl text-[#111827]">
-                {lang === 'bn' ? 'নতুন পোশাক প্রকাশ করুন' : 'Publish New Product'}
-              </h3>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h3 className="font-editorial text-2xl text-[#111827]">
+                  {lang === 'bn' ? 'নতুন পোশাক প্রকাশ করুন' : 'Publish New Product'}
+                </h3>
+                <button
+                  type="button"
+                  data-testid="ai-write-copy-btn"
+                  disabled={aiAssisting}
+                  onClick={async () => {
+                    if (pName.trim().length < 2) {
+                      showToast(
+                        lang === 'bn'
+                          ? 'প্রথমে পণ্যের ইংরেজি নাম লিখুন'
+                          : 'Enter a product title first'
+                      );
+                      return;
+                    }
+                    setAiAssisting(true);
+                    try {
+                      const selectedCat = data.categories.find((c) => c.id === pCategoryId);
+                      const res = await authFetch('/api/ai/admin-assist', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                          productName: pName.trim(),
+                          category: selectedCat?.name || pAudience,
+                          material: pMaterial || '100% Cotton',
+                          priceBdt: Number(pDiscPrice || pOrigPrice || 1890),
+                        }),
+                      });
+                      const aiJson = await res.json().catch(() => ({}));
+                      if (!res.ok) {
+                        showToast(aiJson.error || 'AI copywriting unavailable');
+                        return;
+                      }
+                      if (aiJson.nameBn) setPNameBn(aiJson.nameBn);
+                      if (aiJson.shortDescription) setPShort(aiJson.shortDescription);
+                      if (aiJson.description) setPDesc(aiJson.description);
+                      showToast(
+                        lang === 'bn'
+                          ? 'AI দিয়ে বাংলা নাম ও বিবরণ তৈরি হয়েছে!'
+                          : 'Generated Bangla title & merchandising copy with AI!'
+                      );
+                    } finally {
+                      setAiAssisting(false);
+                    }
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#111827] hover:bg-[#D70F64] disabled:opacity-60 text-white px-4 py-2 text-xs font-bold cursor-pointer transition-colors"
+                >
+                  <Sparkles className="w-3.5 h-3.5 text-[#F9C823]" />
+                  <span>
+                    {aiAssisting
+                      ? lang === 'bn'
+                        ? 'AI লিখছে...'
+                        : 'Writing...'
+                      : lang === 'bn'
+                      ? 'AI দিয়ে বাংলা নাম ও বিবরণ লিখুন'
+                      : 'AI Write Bangla & Copy'}
+                  </span>
+                </button>
+              </div>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
                   <label className="block text-xs text-[#475569] font-semibold mb-1">Product Name (EN) *</label>
@@ -3957,6 +4028,11 @@ export function AdminDashboardClient({
             </div>
           </div>
         </form>
+      ) : null}
+
+      {/* TAB 8: BACKEND, EXTERNAL REST APIs, WEBHOOKS, COURIERS & AI */}
+      {tab === 'integrations' ? (
+        <AdminIntegrationsPanel lang={lang} originUrl={originUrl} showToast={showToast} />
       ) : null}
     </div>
   );

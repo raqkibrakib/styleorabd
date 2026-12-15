@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
-import { getStoreDb, slugify } from '@/lib/server/store';
+import { getStoreDb, persistStoreDb, slugify } from '@/lib/server/store';
 import { getAuthenticatedUser, hasRole, hashPassword } from '@/lib/server/auth';
 import { validateBangladeshPhone } from '@/lib/bangladesh';
 import type { UserRole } from '@/types/fashion';
@@ -8,6 +8,14 @@ import type { UserRole } from '@/types/fashion';
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
+  const res = await handleManagePost(req);
+  if (res.ok) {
+    persistStoreDb();
+  }
+  return res;
+}
+
+async function handleManagePost(req: NextRequest) {
   const user = await getAuthenticatedUser(req);
   if (!hasRole(user, ['super_admin', 'admin'])) {
     return NextResponse.json({ error: 'Admin authorization required.' }, { status: 403 });

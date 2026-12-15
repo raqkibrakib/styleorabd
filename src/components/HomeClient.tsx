@@ -9,8 +9,10 @@ import {
   ChevronRight,
   Clock,
   Copy,
+  Crosshair,
   Headphones,
   Layers,
+  Loader2,
   MapPin,
   MessageCircle,
   Navigation,
@@ -32,7 +34,12 @@ import { useStore } from '@/components/StoreProvider';
 import { ProductCard } from '@/components/ProductCard';
 import { FreeBangladeshMap } from '@/components/FreeBangladeshMap';
 import { QrCodeCard } from '@/components/QrCodeCard';
-import { BANGLADESH_DISTRICTS, formatBdt, toBengaliDigits } from '@/lib/bangladesh';
+import {
+  BANGLADESH_DISTRICTS,
+  formatBdt,
+  resolveBangladeshCoordinates,
+  toBengaliDigits,
+} from '@/lib/bangladesh';
 
 interface HomeClientProps {
   initialProducts: Product[];
@@ -91,6 +98,8 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
     banners: storeBanners,
     deliveryLocation,
     setDeliveryLocation,
+    detectingLocation,
+    detectMyLocation,
     cartCount,
     cartSubtotal,
     setIsCartOpen,
@@ -103,6 +112,10 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
   const [activeTab, setActiveTab] = useState<
     'all' | 'new' | 'men' | 'women' | 'kids' | 'panjabi' | 'tees'
   >('all');
+  const [mobileCatalogMode, setMobileCatalogMode] = useState<'slider' | 'grid'>('slider');
+  const productSliderRef = React.useRef<HTMLDivElement | null>(null);
+  const justDroppedSliderRef = React.useRef<HTMLDivElement | null>(null);
+  const [showAllHomeCards, setShowAllHomeCards] = useState(false);
   const [storyOpen, setStoryOpen] = useState(false);
   const [articlesOpen, setArticlesOpen] = useState(false);
   const [storeQrOpen, setStoreQrOpen] = useState(false);
@@ -113,6 +126,11 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
   const [addrDistrict, setAddrDistrict] = useState(deliveryLocation.district || 'Dhaka');
   const [addrArea, setAddrArea] = useState(deliveryLocation.area || 'Banani');
   const [addrSavedNote, setAddrSavedNote] = useState(false);
+
+  useEffect(() => {
+    if (deliveryLocation.district) setAddrDistrict(deliveryLocation.district);
+    if (deliveryLocation.area) setAddrArea(deliveryLocation.area);
+  }, [deliveryLocation.district, deliveryLocation.area]);
 
   // Direct customer message form
   const [msgName, setMsgName] = useState('');
@@ -226,7 +244,13 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
     e.preventDefault();
     const cleanDistrict = addrDistrict.trim() || 'Dhaka';
     const cleanArea = addrArea.trim() || cleanDistrict;
-    setDeliveryLocation({ district: cleanDistrict, area: cleanArea });
+    const immediateCoords = resolveBangladeshCoordinates(cleanDistrict, cleanArea);
+    setDeliveryLocation({
+      district: cleanDistrict,
+      area: cleanArea,
+      lat: immediateCoords.lat,
+      lng: immediateCoords.lng,
+    });
     setAddrSavedNote(true);
     window.setTimeout(() => setAddrSavedNote(false), 3500);
     showToast(
@@ -234,6 +258,36 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
         ? `ডেলিভারি ঠিকানা সেভ হয়েছে: ${cleanArea}, ${cleanDistrict}`
         : `Delivery address saved: ${cleanArea}, ${cleanDistrict}`
     );
+
+    // Refine exact neighborhood coordinates in background using Nominatim
+    if (cleanArea.toLowerCase() !== 'sadar') {
+      void fetch('/api/location/detect', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ searchQuery: cleanArea, district: cleanDistrict }),
+      })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data) => {
+          if (
+            typeof data?.location?.lat === 'number' &&
+            typeof data?.location?.lng === 'number'
+          ) {
+            setDeliveryLocation({
+              district: cleanDistrict,
+              area: cleanArea,
+              lat: data.location.lat,
+              lng: data.location.lng,
+              detectedAddress: data.location.formattedAddress || `${cleanArea}, ${cleanDistrict}`,
+              nearestHub: data.location.nearestHub?.area,
+              distanceKm:
+                typeof data.location.distanceToHubKm === 'number'
+                  ? data.location.distanceToHubKm
+                  : undefined,
+            });
+          }
+        })
+        .catch(() => {});
+    }
   };
 
   const handleSendDirectMessage = async (e: React.FormEvent) => {
@@ -298,8 +352,8 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
   };
 
   const homeGridLimit = settings?.homeGridLimit || 24;
-  const filteredCatalog = products
-    .filter((p) => {
+  const tabFilteredProducts = React.useMemo(() => {
+    const base = products.filter((p) => {
       if (activeTab === 'new') return p.isNewArrival;
       if (activeTab === 'men') return p.audience === 'men';
       if (activeTab === 'women') return p.audience === 'women';
@@ -307,8 +361,34 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
       if (activeTab === 'panjabi') return p.categorySlug === 'panjabi';
       if (activeTab === 'tees') return ['t-shirts', 'shirts'].includes(p.categorySlug);
       return true;
-    })
-    .slice(0, homeGridLimit);
+    });
+    // Round-robin by mainImageUrl so adjacent product cards display varied photography
+    const buckets = new Map<string, Product[]>();
+    for (const item of base) {
+      const key = item.mainImageUrl || String(item.id);
+      const list = buckets.get(key);
+      if (list) list.push(item);
+      else buckets.set(key, [item]);
+    }
+    const queues = Array.from(buckets.values());
+    const diversified: Product[] = [];
+    let added = true;
+    while (added) {
+      added = false;
+      for (const q of queues) {
+        const next = q.shift();
+        if (next) {
+          diversified.push(next);
+          added = true;
+        }
+      }
+    }
+    return diversified;
+  }, [products, activeTab]);
+
+  const filteredCatalog = showAllHomeCards
+    ? tabFilteredProducts
+    : tabFilteredProducts.slice(0, homeGridLimit);
 
   const hasMeetYourPrefix = /^Meet Your\s+/i.test(heroBanner?.title || '');
   const heroLine1 =
@@ -562,7 +642,7 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
             </h2>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
             {(
               lang === 'bn'
                 ? ([
@@ -587,8 +667,11 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
               <button
                 key={key}
                 type="button"
-                onClick={() => setActiveTab(key)}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer ${
+                onClick={() => {
+                  setActiveTab(key);
+                  productSliderRef.current?.scrollTo({ left: 0, behavior: 'smooth' });
+                }}
+                className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer ${
                   activeTab === key
                     ? 'bg-[#D70F64] text-white shadow-xs'
                     : 'bg-[#FFF5F9] text-[#475569] hover:text-[#111827]'
@@ -600,14 +683,105 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
           </div>
         </div>
 
-        {/* Compact 6-col desktop / 4-col tablet / 2-col mobile grid */}
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3">
-          {filteredCatalog.map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
+        {/* Mobile & Tablet Slider Controls Bar */}
+        <div
+          data-testid="home-mobile-slider-bar"
+          className="flex lg:hidden items-center justify-between gap-2 mb-3 rounded-2xl bg-[#FFF5F9] border border-[#F1DCE6] px-3 py-2"
+        >
+          <div className="inline-flex items-center rounded-full bg-white border border-[#F1DCE6] p-0.5 text-[11px] font-bold">
+            <button
+              type="button"
+              data-testid="home-mode-slider"
+              onClick={() => setMobileCatalogMode('slider')}
+              className={`px-3 py-1 rounded-full transition-colors cursor-pointer ${
+                mobileCatalogMode === 'slider' ? 'bg-[#D70F64] text-white' : 'text-[#475569]'
+              }`}
+            >
+              {lang === 'bn' ? 'স্লাইডার' : 'Slider'}
+            </button>
+            <button
+              type="button"
+              data-testid="home-mode-grid"
+              onClick={() => setMobileCatalogMode('grid')}
+              className={`px-3 py-1 rounded-full transition-colors cursor-pointer ${
+                mobileCatalogMode === 'grid' ? 'bg-[#D70F64] text-white' : 'text-[#475569]'
+              }`}
+            >
+              {lang === 'bn' ? 'গ্রিড' : 'Grid'}
+            </button>
+          </div>
+
+          {mobileCatalogMode === 'slider' ? (
+            <div className="flex items-center gap-1.5">
+              <span className="hidden sm:inline text-[11px] font-semibold text-[#64748B] mr-1">
+                {lang === 'bn' ? 'ডানে-বামে স্লাইড করুন' : 'Slide to explore'}
+              </span>
+              <button
+                type="button"
+                data-testid="home-product-slider-prev"
+                aria-label={lang === 'bn' ? 'আগের পণ্য' : 'Previous products'}
+                onClick={() =>
+                  productSliderRef.current?.scrollBy({ left: -280, behavior: 'smooth' })
+                }
+                className="w-8 h-8 rounded-full bg-white border border-[#F1DCE6] hover:border-[#D70F64] hover:text-[#D70F64] flex items-center justify-center text-[#111827] cursor-pointer shadow-2xs"
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <button
+                type="button"
+                data-testid="home-product-slider-next"
+                aria-label={lang === 'bn' ? 'পরের পণ্য' : 'Next products'}
+                onClick={() =>
+                  productSliderRef.current?.scrollBy({ left: 280, behavior: 'smooth' })
+                }
+                className="w-8 h-8 rounded-full bg-white border border-[#F1DCE6] hover:border-[#D70F64] hover:text-[#D70F64] flex items-center justify-center text-[#111827] cursor-pointer shadow-2xs"
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
+            </div>
+          ) : null}
         </div>
 
-        <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
+        {/* 5-col desktop grid; interactive horizontal slider (or grid toggle) on mobile & tablet */}
+        <div
+          ref={productSliderRef}
+          data-testid="home-catalog-track"
+          className={
+            mobileCatalogMode === 'slider'
+              ? 'flex overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar gap-3.5 pb-2 lg:grid lg:grid-cols-5 lg:gap-4 lg:overflow-visible lg:pb-0'
+              : 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4'
+          }
+        >
+          {filteredCatalog.map((product) =>
+            mobileCatalogMode === 'slider' ? (
+              <div
+                key={product.id}
+                className="w-[66%] sm:w-[40%] md:w-[30%] shrink-0 snap-start lg:w-auto lg:shrink"
+              >
+                <ProductCard product={product} />
+              </div>
+            ) : (
+              <ProductCard key={product.id} product={product} />
+            )
+          )}
+        </div>
+
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+          {tabFilteredProducts.length > homeGridLimit ? (
+            <button
+              type="button"
+              onClick={() => setShowAllHomeCards((prev) => !prev)}
+              className="inline-flex items-center gap-2 border border-[#E2D8DD] bg-white hover:border-[#D70F64] hover:text-[#D70F64] text-[#111827] px-6 py-3 rounded-full text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer"
+            >
+              {showAllHomeCards
+                ? lang === 'bn'
+                  ? 'কম দেখুন'
+                  : 'Show Fewer'
+                : lang === 'bn'
+                ? `আরও ${toBengaliDigits(tabFilteredProducts.length - homeGridLimit)}টি পোশাক দেখুন`
+                : `Show ${tabFilteredProducts.length - homeGridLimit} More`}
+            </button>
+          ) : null}
           <Link
             href="/shop"
             className="inline-flex items-center gap-2 bg-[#111827] hover:bg-[#D70F64] text-white px-8 py-3 rounded-full text-xs font-extrabold uppercase tracking-wider transition-colors"
@@ -831,14 +1005,20 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
                     : settings?.storeHours || 'Online Orders 24/7 · Support 9 AM – 11 PM'}
                 </span>
               </div>
-              <div className="inline-flex items-center gap-2 bg-[#111827] text-white rounded-2xl px-3.5 py-2.5 font-bold">
+              <a
+                href="#delivery-map-section"
+                className="inline-flex items-center gap-2 bg-[#111827] hover:bg-[#D70F64] text-white rounded-2xl px-3.5 py-2.5 font-bold transition-colors"
+              >
                 <Truck className="w-4 h-4 text-[#F9C823]" />
                 <span>
                   {lang === 'bn'
                     ? `ডেলিভারি এলাকা: ${deliveryLocation.area}, ${deliveryLocation.district}`
                     : `Delivering to: ${deliveryLocation.area}, ${deliveryLocation.district}`}
                 </span>
-              </div>
+                <span className="text-[10px] font-extrabold text-[#F9C823] underline underline-offset-2">
+                  {lang === 'bn' ? 'ম্যাপে দেখুন' : 'View Map'}
+                </span>
+              </a>
             </div>
           </div>
 
@@ -868,12 +1048,44 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
                         : 'Save your district and area to calculate live shipping fee and delivery ETA across Bangladesh.'}
                     </p>
                   </div>
-                  {addrSavedNote ? (
-                    <span className="inline-flex items-center gap-1 text-xs font-bold text-[#15803D] bg-[#DCFCE7] px-3 py-1 rounded-full shrink-0">
-                      <Check className="w-3.5 h-3.5" />
-                      {lang === 'bn' ? 'সেভ হয়েছে' : 'Saved'}
-                    </span>
-                  ) : null}
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      data-testid="home-auto-detect-btn"
+                      disabled={detectingLocation}
+                      onClick={async () => {
+                        const loc = await detectMyLocation(false);
+                        if (loc) {
+                          setAddrDistrict(loc.district);
+                          setAddrArea(loc.detectedAddress || loc.area);
+                          setAddrSavedNote(true);
+                          window.setTimeout(() => setAddrSavedNote(false), 3500);
+                        }
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[#111827] hover:bg-[#D70F64] disabled:opacity-70 text-white px-3.5 py-1.5 text-[11px] font-bold transition-colors cursor-pointer"
+                    >
+                      {detectingLocation ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin text-[#F9C823]" />
+                      ) : (
+                        <Crosshair className="w-3.5 h-3.5 text-[#F9C823]" />
+                      )}
+                      <span>
+                        {detectingLocation
+                          ? lang === 'bn'
+                            ? 'খুঁজছে...'
+                            : 'Detecting...'
+                          : lang === 'bn'
+                          ? 'অটো-ডিটেক্ট'
+                          : 'Auto-Detect'}
+                      </span>
+                    </button>
+                    {addrSavedNote ? (
+                      <span className="inline-flex items-center gap-1 text-xs font-bold text-[#15803D] bg-[#DCFCE7] px-3 py-1 rounded-full shrink-0">
+                        <Check className="w-3.5 h-3.5" />
+                        {lang === 'bn' ? 'সেভ হয়েছে' : 'Saved'}
+                      </span>
+                    ) : null}
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
@@ -1251,22 +1463,49 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
           {/* Left Foodora Pink "Just Dropped" Container */}
           {settings?.showJustDropped !== false ? (
           <div className={`${settings?.showLimitedEdition === false ? 'lg:col-span-12' : 'lg:col-span-6'} rounded-3xl bg-[#D70F64] text-white p-5 sm:p-6 flex flex-col justify-between shadow-md`}>
-            <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center justify-between mb-4 gap-2">
               <div className="flex items-center gap-2">
                 <h2 className="font-script text-3xl sm:text-4xl text-white">
                   {lang === 'bn' ? 'সদ্য এসেছে' : 'Just Dropped'}
                 </h2>
                 <Sparkles className="w-5 h-5 text-[#F9C823]" />
               </div>
-              <Link
-                href="/new-arrivals"
-                className="text-xs font-extrabold uppercase tracking-wider border-b-2 border-white/80 pb-0.5 hover:text-[#F9C823] hover:border-[#F9C823] transition-colors"
-              >
-                {lang === 'bn' ? 'সব দেখুন' : 'VIEW ALL'}
-              </Link>
+              <div className="flex items-center gap-2">
+                <div className="flex md:hidden items-center gap-1">
+                  <button
+                    type="button"
+                    aria-label={lang === 'bn' ? 'আগের নতুন পণ্য' : 'Previous dropped item'}
+                    onClick={() =>
+                      justDroppedSliderRef.current?.scrollBy({ left: -200, behavior: 'smooth' })
+                    }
+                    className="w-7 h-7 rounded-full bg-white/20 hover:bg-white hover:text-[#D70F64] text-white flex items-center justify-center cursor-pointer"
+                  >
+                    <ChevronLeft className="w-4 h-4" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={lang === 'bn' ? 'পরের নতুন পণ্য' : 'Next dropped item'}
+                    onClick={() =>
+                      justDroppedSliderRef.current?.scrollBy({ left: 200, behavior: 'smooth' })
+                    }
+                    className="w-7 h-7 rounded-full bg-white/20 hover:bg-white hover:text-[#D70F64] text-white flex items-center justify-center cursor-pointer"
+                  >
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                </div>
+                <Link
+                  href="/new-arrivals"
+                  className="text-xs font-extrabold uppercase tracking-wider border-b-2 border-white/80 pb-0.5 hover:text-[#F9C823] hover:border-[#F9C823] transition-colors whitespace-nowrap"
+                >
+                  {lang === 'bn' ? 'সব দেখুন' : 'VIEW ALL'}
+                </Link>
+              </div>
             </div>
 
-            <div className="grid grid-cols-3 gap-2.5 sm:gap-3.5">
+            <div
+              ref={justDroppedSliderRef}
+              className="flex overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar gap-3 pb-1 md:grid md:grid-cols-3 md:gap-3.5 md:overflow-visible md:pb-0"
+            >
               {droppedList.map((item) => {
                 const price = item.discountedPrice ?? item.originalPrice;
                 const firstVariant = item.variants.find((v) => v.isActive && v.stockQuantity > 0);
@@ -1274,7 +1513,7 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
                 return (
                   <div
                     key={item.id}
-                    className="relative bg-white text-[#111827] rounded-2xl p-2 flex flex-col justify-between shadow-sm group"
+                    className="w-[58%] sm:w-[38%] md:w-auto shrink-0 snap-start relative bg-white text-[#111827] rounded-2xl p-2 flex flex-col justify-between shadow-sm group"
                   >
                     <span className="absolute top-3 left-3 z-10 px-1.5 h-6 rounded-full bg-[#111827] text-[#F9C823] text-[9px] font-extrabold uppercase flex items-center justify-center shadow-xs">
                       {lang === 'bn' ? 'নতুন' : 'NEW'}
@@ -1420,7 +1659,10 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
 
       {/* 8. FREE INTERACTIVE BANGLADESH DELIVERY HUBS & SHOWROOM MAP */}
       {settings?.showStoreMapSection !== false ? (
-        <section className="mx-auto max-w-[1440px] px-4 sm:px-8 pb-10">
+        <section
+          id="delivery-map-section"
+          className="mx-auto max-w-[1440px] px-4 sm:px-8 pb-10 scroll-mt-20"
+        >
           <FreeBangladeshMap />
         </section>
       ) : null}

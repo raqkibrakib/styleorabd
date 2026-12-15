@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getStoreDb } from '@/lib/server/store';
+import { getStoreDb, persistStoreDb } from '@/lib/server/store';
 import { getAuthenticatedUser, hasRole } from '@/lib/server/auth';
 
 export const dynamic = 'force-dynamic';
@@ -144,6 +144,7 @@ export async function PATCH(
     }
   }
 
+  persistStoreDb();
   return NextResponse.json({ product });
 }
 
@@ -164,5 +165,6 @@ export async function DELETE(
   }
 
   db.products.splice(idx, 1);
+  persistStoreDb();
   return NextResponse.json({ deleted: true });
 }

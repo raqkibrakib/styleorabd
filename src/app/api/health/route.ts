@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createAdminSupabaseClient, isSupabaseAdminConfigured } from '@/lib/supabase/admin';
 import { isSupabaseServerConfigured } from '@/lib/supabase/server';
+import { getStoreDb, getStoreStorageStats } from '@/lib/server/store';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,10 +29,19 @@ export async function GET() {
     }
   }
 
+  const db = getStoreDb();
+
   return NextResponse.json({
     ok: true,
     framework: 'nextjs-app-router',
     vercelReady: true,
+    persistence: getStoreStorageStats(),
+    aiConfigured: Boolean(process.env.GEMINI_API_KEY),
+    integrations: {
+      activeApiKeys: db.apiKeys.filter((k) => k.isActive).length,
+      activeWebhooks: db.webhooks.filter((w) => w.isActive).length,
+      activeCouriers: db.courierIntegrations.filter((c) => c.enabled).length,
+    },
     supabase: {
       clientConfigured,
       serverConfigured,

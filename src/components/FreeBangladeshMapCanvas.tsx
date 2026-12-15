@@ -16,8 +16,12 @@ interface FreeBangladeshMapCanvasProps {
   focusLat: number;
   focusLng: number;
   destinationLabel?: string;
+  userLat?: number;
+  userLng?: number;
+  userLabel?: string;
   selectedHubId?: string;
   onSelectHub?: (hub: DeliveryHubPoint) => void;
+  onPickCoordinates?: (lat: number, lng: number) => void;
   heightClassName?: string;
 }
 
@@ -52,13 +56,19 @@ export default function FreeBangladeshMapCanvas({
   focusLat,
   focusLng,
   destinationLabel,
+  userLat,
+  userLng,
+  userLabel,
   selectedHubId,
   onSelectHub,
+  onPickCoordinates,
   heightClassName = 'h-[320px] sm:h-[360px]',
 }: FreeBangladeshMapCanvasProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const layerGroupRef = useRef<L.LayerGroup | null>(null);
+  const onPickRef = useRef(onPickCoordinates);
+  onPickRef.current = onPickCoordinates;
 
   useEffect(() => {
     const el = containerRef.current;
@@ -69,6 +79,8 @@ export default function FreeBangladeshMapCanvas({
       zoom: 12,
       zoomControl: true,
       scrollWheelZoom: false,
+      zoomAnimation: false,
+      fadeAnimation: false,
     });
 
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -76,11 +88,21 @@ export default function FreeBangladeshMapCanvas({
       maxZoom: 19,
     }).addTo(map);
 
+    map.on('click', (evt: L.LeafletMouseEvent) => {
+      onPickRef.current?.(evt.latlng.lat, evt.latlng.lng);
+    });
+
     const group = L.layerGroup().addTo(map);
     mapRef.current = map;
     layerGroupRef.current = group;
 
+    const resizeTimer = window.setTimeout(() => {
+      map.invalidateSize({ animate: false });
+    }, 120);
+
     return () => {
+      window.clearTimeout(resizeTimer);
+      map.stop();
       map.remove();
       mapRef.current = null;
       layerGroupRef.current = null;
@@ -94,6 +116,7 @@ export default function FreeBangladeshMapCanvas({
     const group = layerGroupRef.current;
     if (!map || !group) return;
 
+    map.invalidateSize({ animate: false });
     group.clearLayers();
 
     // 1. Flagship Showroom marker
@@ -132,24 +155,66 @@ export default function FreeBangladeshMapCanvas({
       hubMarker.addTo(group);
     });
 
-    // 3. Optional customer destination pin if distinct from flagship
-    const sameAsFlagship =
-      Math.abs(focusLat - flagshipLat) < 0.002 && Math.abs(focusLng - flagshipLng) < 0.002;
-    if (destinationLabel && !sameAsFlagship) {
-      const destMarker = L.marker([focusLat, focusLng], {
-        icon: makePinIcon('#F59E0B', destinationLabel, true),
+    // 3. Auto-detected or pinned user location marker (draggable to adjust GPS pinpoint)
+    if (typeof userLat === 'number' && typeof userLng === 'number') {
+      const liveUserPin = L.marker([userLat, userLng], {
+        draggable: Boolean(onPickRef.current),
+        icon: makePinIcon(
+          '#0284C7',
+          userLabel || (lang === 'bn' ? 'আপনার অবস্থান' : 'Your Location'),
+          true
+        ),
       });
-      destMarker.bindPopup(
-        `<div style="font-family:sans-serif;">
-          <strong style="color:#111827;font-size:12px;">${destinationLabel}</strong>
+      liveUserPin.bindPopup(
+        `<div style="font-family:sans-serif;min-width:160px;">
+          <strong style="color:#0284C7;font-size:12px;">${
+            userLabel || (lang === 'bn' ? 'আপনার লাইভ অবস্থান' : 'Your Live Location')
+          }</strong>
+          <p style="margin:3px 0 0;font-size:10px;color:#475569;">${userLat.toFixed(4)}, ${userLng.toFixed(4)}</p>
         </div>`
       );
-      destMarker.addTo(group);
+      liveUserPin.on('dragend', () => {
+        const pos = liveUserPin.getLatLng();
+        onPickRef.current?.(pos.lat, pos.lng);
+      });
+      liveUserPin.addTo(group);
+
+      L.polyline(
+        [
+          [flagshipLat, flagshipLng],
+          [userLat, userLng],
+        ],
+        {
+          color: '#0284C7',
+          weight: 2.5,
+          dashArray: '6, 6',
+          opacity: 0.75,
+        }
+      ).addTo(group);
+    } else {
+      // 4. Optional customer destination pin if distinct from flagship
+      const sameAsFlagship =
+        Math.abs(focusLat - flagshipLat) < 0.002 && Math.abs(focusLng - flagshipLng) < 0.002;
+      if (destinationLabel && !sameAsFlagship) {
+        const destMarker = L.marker([focusLat, focusLng], {
+          icon: makePinIcon('#F59E0B', destinationLabel, true),
+        });
+        destMarker.bindPopup(
+          `<div style="font-family:sans-serif;">
+            <strong style="color:#111827;font-size:12px;">${destinationLabel}</strong>
+          </div>`
+        );
+        destMarker.addTo(group);
+      }
     }
 
-    map.setView([focusLat, focusLng], focusLat < 23 || focusLat > 24.4 ? 11 : 12, {
-      animate: true,
-    });
+    const targetLat = typeof userLat === 'number' ? userLat : focusLat;
+    const targetLng = typeof userLng === 'number' ? userLng : focusLng;
+    map.setView(
+      [targetLat, targetLng],
+      typeof userLat === 'number' ? 14 : targetLat < 23 || targetLat > 24.4 ? 11 : 12,
+      { animate: false }
+    );
   }, [
     destinationLabel,
     flagshipAddress,
@@ -162,13 +227,25 @@ export default function FreeBangladeshMapCanvas({
     lang,
     onSelectHub,
     selectedHubId,
+    userLabel,
+    userLat,
+    userLng,
   ]);
 
   return (
-    <div
-      ref={containerRef}
-      data-testid="free-bangladesh-map"
-      className={`relative isolate z-0 w-full ${heightClassName} rounded-2xl overflow-hidden`}
-    />
+    <div className="relative">
+      <div
+        ref={containerRef}
+        data-testid="free-bangladesh-map"
+        className={`relative isolate z-0 w-full ${heightClassName} rounded-2xl overflow-hidden cursor-crosshair`}
+      />
+      {onPickCoordinates ? (
+        <div className="pointer-events-none absolute top-2.5 right-2.5 z-[400] rounded-lg bg-[#111827]/85 text-white px-2.5 py-1 text-[10px] font-semibold shadow-sm">
+          {lang === 'bn'
+            ? 'ম্যাপে ক্লিক করে বা নীল পিন সরিয়ে লোকেশন ঠিক করুন'
+            : 'Click map or drag blue pin to pinpoint GPS'}
+        </div>
+      ) : null}
+    </div>
   );
 }

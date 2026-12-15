@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Check, Facebook, Heart, Instagram, Mail, MessageCircle } from 'lucide-react';
 import { useStore } from '@/components/StoreProvider';
+import { BrandLogo } from '@/components/BrandLogo';
 
 export function Footer() {
   const pathname = usePathname();
@@ -135,9 +136,9 @@ export function Footer() {
             >
               <MessageCircle className="w-4 h-4" />
             </a>
-            <span className="ml-2 text-xs font-extrabold tracking-[0.14em] uppercase text-[#D70F64]">
-              {brandName}
-            </span>
+            <Link href="/" aria-label={brandName} className="ml-1.5 group inline-flex items-center">
+              <BrandLogo brandName={brandName} variant="light" size="sm" />
+            </Link>
           </div>
 
           <nav className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs font-semibold text-[#475569]">
