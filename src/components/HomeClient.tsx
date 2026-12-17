@@ -10,6 +10,7 @@ import {
   Clock,
   Copy,
   Crosshair,
+  ExternalLink,
   Headphones,
   Layers,
   Loader2,
@@ -34,8 +35,11 @@ import { useStore } from '@/components/StoreProvider';
 import { ProductCard } from '@/components/ProductCard';
 import { FreeBangladeshMap } from '@/components/FreeBangladeshMap';
 import { QrCodeCard } from '@/components/QrCodeCard';
+import { RevealSection } from '@/components/RevealSection';
+import { InteractiveOutfitStudio } from '@/components/InteractiveOutfitStudio';
 import {
   BANGLADESH_DISTRICTS,
+  DHAKA_AREAS,
   formatBdt,
   resolveBangladeshCoordinates,
   toBengaliDigits,
@@ -99,13 +103,24 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
     deliveryLocation,
     setDeliveryLocation,
     detectingLocation,
+    gpsStatus,
+    wifiSyncWaiting,
+    startWifiSyncSession,
+    getWifiSyncUrl,
+    copyWifiSyncUrl,
     detectMyLocation,
+    openLocationPicker,
     cartCount,
     cartSubtotal,
     setIsCartOpen,
     addToCart,
     showToast,
   } = useStore();
+  const [inIframe, setInIframe] = useState(false);
+
+  useEffect(() => {
+    setInIframe(typeof window !== 'undefined' && window.self !== window.top);
+  }, []);
   const [products, setProducts] = useState<Product[]>(initialProducts);
   const [heroSlideIdx, setHeroSlideIdx] = useState(0);
   const [heroPaused, setHeroPaused] = useState(false);
@@ -126,11 +141,6 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
   const [addrDistrict, setAddrDistrict] = useState(deliveryLocation.district || 'Dhaka');
   const [addrArea, setAddrArea] = useState(deliveryLocation.area || 'Banani');
   const [addrSavedNote, setAddrSavedNote] = useState(false);
-
-  useEffect(() => {
-    if (deliveryLocation.district) setAddrDistrict(deliveryLocation.district);
-    if (deliveryLocation.area) setAddrArea(deliveryLocation.area);
-  }, [deliveryLocation.district, deliveryLocation.area]);
 
   // Direct customer message form
   const [msgName, setMsgName] = useState('');
@@ -172,7 +182,7 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
         ctaLabel: 'SHOP NEW IN',
         ctaLabelBn: 'নতুন কালেকশন দেখুন',
         ctaHref: '/new-arrivals',
-        imageUrl: '/images/fashion_women_atelier.jpg',
+        imageUrl: '/images/hero_cartoon_women.jpg',
         sortOrder: 1,
         isActive: true,
       },
@@ -418,7 +428,7 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
       ? heroBanner?.ctaLabelBn || 'নতুন কালেকশন'
       : heroBanner?.ctaLabel || 'SHOP NEW IN';
   const heroCtaHref = heroBanner?.ctaHref || '/new-arrivals';
-  const heroImage = heroBanner?.imageUrl || '/images/fashion_women_atelier.jpg';
+  const heroImage = heroBanner?.imageUrl || '/images/hero_cartoon_women.jpg';
 
   const promoHeadline =
     lang === 'bn' ? promoBanner?.titleBn || '৬০% পর্যন্ত ছাড়' : promoBanner?.title || 'UP TO 60% OFF';
@@ -461,15 +471,15 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
         <div className="hidden md:block absolute top-3 right-14 lg:right-24 bottom-0 w-[340px] lg:w-[410px] pointer-events-none z-10">
           <div className="relative w-full h-full flex items-end justify-center">
             <div
-              className="absolute bottom-6 inset-x-4 h-[88%] rounded-full bg-white/15 blur-2xl"
+              className="absolute bottom-6 inset-x-4 h-[88%] rounded-full bg-white/15 blur-2xl animate-float-slow"
               aria-hidden="true"
             />
             <img
-              key={heroImage}
+              key={`${heroSlideIdx}-${heroImage}`}
               src={heroImage}
               alt={heroLine2}
               referrerPolicy="no-referrer"
-              className="relative w-[300px] lg:w-[355px] h-[94%] object-cover object-top rounded-t-[170px] drop-shadow-[0_22px_32px_rgba(17,24,39,0.28)] transition-opacity duration-500"
+              className="relative w-[300px] lg:w-[355px] h-[94%] object-cover object-[50%_12%] rounded-t-[170px] drop-shadow-[0_22px_32px_rgba(17,24,39,0.28)] animate-hero-model"
               style={{
                 maskImage: 'linear-gradient(to bottom, black 82%, transparent 100%)',
                 WebkitMaskImage: 'linear-gradient(to bottom, black 82%, transparent 100%)',
@@ -512,7 +522,7 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
 
         {/* Hero Typography & Actions (Left) */}
         <div className="relative z-20 mx-auto w-full max-w-[1440px] px-4 sm:px-14 pt-7 pb-24 sm:pb-28">
-          <div className="max-w-2xl space-y-3.5">
+          <div key={heroSlideIdx} className="max-w-2xl space-y-3.5 animate-hero-enter">
             <div className="select-none">
               <p className="font-script text-4xl sm:text-5xl lg:text-[62px] text-white leading-[1.02] drop-shadow-sm">
                 {heroLine1}
@@ -523,7 +533,7 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
             </div>
 
             {/* Tilted Jagged Brushstroke Ribbon */}
-            <div className="pt-1 relative inline-block -rotate-2">
+            <div className="pt-1 relative inline-block -rotate-2 transition-transform duration-300 hover:rotate-0">
               <svg
                 viewBox="0 0 380 56"
                 className="w-72 sm:w-96 h-12 sm:h-14 text-[#111827] fill-current drop-shadow-md"
@@ -540,10 +550,10 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
             <div className="pt-2.5 flex flex-wrap items-center gap-4">
               <Link
                 href={heroCtaHref}
-                className="inline-flex items-center gap-2.5 bg-white text-[#111827] hover:bg-[#F9C823] px-7 py-3 rounded-full text-xs font-extrabold uppercase tracking-wider shadow-lg transition-colors"
+                className="group inline-flex items-center gap-2.5 bg-white text-[#111827] hover:bg-[#F9C823] px-7 py-3 rounded-full text-xs font-extrabold uppercase tracking-wider shadow-lg transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98]"
               >
                 <span>{heroCtaLabel}</span>
-                <ArrowRight className="w-4 h-4" />
+                <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
               </Link>
 
               <button
@@ -560,16 +570,24 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
               </button>
             </div>
 
-            {/* Subtle Foodora-style Fast Dispatch ETA + Hero Slider Dots */}
+            {/* Interactive Foodora-style Delivery Location & GPS Trigger */}
             <div className="pt-1 flex flex-wrap items-center justify-between gap-4">
-              <div className="flex items-center gap-2 text-xs font-semibold text-white/95">
+              <button
+                type="button"
+                data-testid="hero-location-trigger"
+                onClick={openLocationPicker}
+                className="inline-flex items-center gap-2 rounded-full bg-white/15 hover:bg-white/25 border border-white/30 px-3.5 py-1.5 text-xs font-semibold text-white transition-colors cursor-pointer backdrop-blur-xs"
+              >
                 <MapPin className="w-3.5 h-3.5 text-[#F9C823] shrink-0" />
                 <span>
                   {lang === 'bn'
-                    ? `${deliveryLocation.area}, ${deliveryLocation.district} — ২৪–৪৮ ঘণ্টায় এক্সপ্রেস ডেলিভারি · ক্যাশ অন ডেলিভারি ও বিকাশ`
-                    : `Express dispatch to ${deliveryLocation.area}, ${deliveryLocation.district} · COD & bKash ready`}
+                    ? `${deliveryLocation.area}, ${deliveryLocation.district} — ২৪–৪৮ ঘণ্টায় এক্সপ্রেস ডেলিভারি`
+                    : `Delivering to ${deliveryLocation.area}, ${deliveryLocation.district} · 24–48H Express`}
                 </span>
-              </div>
+                <span className="rounded-full bg-[#F9C823] text-[#111827] px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide shrink-0">
+                  {lang === 'bn' ? 'পরিবর্তন / GPS' : 'Change / GPS'}
+                </span>
+              </button>
             </div>
           </div>
         </div>
@@ -600,10 +618,18 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
                       ? `স্লাইড ${toBengaliDigits(idx + 1)}`
                       : `Go to slide ${idx + 1}`
                   }
-                  className={`h-2 rounded-full transition-all cursor-pointer ${
-                    active ? 'w-7 bg-[#F9C823]' : 'w-2 bg-white/60 hover:bg-white'
+                  className={`h-2 rounded-full overflow-hidden transition-all duration-300 cursor-pointer ${
+                    active ? 'w-9 bg-white/30' : 'w-2 bg-white/60 hover:bg-white'
                   }`}
-                />
+                >
+                  {active ? (
+                    <span
+                      key={`progress-${heroSlideIdx}`}
+                      className="block h-full w-full rounded-full bg-[#F9C823] animate-hero-progress"
+                      style={heroPaused ? { animationPlayState: 'paused' } : undefined}
+                    />
+                  ) : null}
+                </button>
               );
             })}
             <button
@@ -744,6 +770,7 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
 
         {/* 5-col desktop grid; interactive horizontal slider (or grid toggle) on mobile & tablet */}
         <div
+          key={`${activeTab}-${mobileCatalogMode}`}
           ref={productSliderRef}
           data-testid="home-catalog-track"
           className={
@@ -752,16 +779,23 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
               : 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4'
           }
         >
-          {filteredCatalog.map((product) =>
+          {filteredCatalog.map((product, idx) =>
             mobileCatalogMode === 'slider' ? (
               <div
                 key={product.id}
-                className="w-[66%] sm:w-[40%] md:w-[30%] shrink-0 snap-start lg:w-auto lg:shrink"
+                style={{ animationDelay: `${Math.min(idx * 35, 220)}ms` }}
+                className="w-[66%] sm:w-[40%] md:w-[30%] shrink-0 snap-start lg:w-auto lg:shrink animate-fade-up"
               >
                 <ProductCard product={product} />
               </div>
             ) : (
-              <ProductCard key={product.id} product={product} />
+              <div
+                key={product.id}
+                style={{ animationDelay: `${Math.min(idx * 35, 220)}ms` }}
+                className="animate-fade-up"
+              >
+                <ProductCard product={product} />
+              </div>
             )
           )}
         </div>
@@ -875,13 +909,13 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
           </div>
 
           {/* Right: Sleek Architectural Offer Card with 1-Click Promo Copy */}
-          <div className="lg:col-span-5 relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#D70F64] via-[#E21B70] to-[#B80B54] text-white p-5 sm:p-6 shadow-md flex flex-col justify-between gap-4">
+          <div className="lg:col-span-5 relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#D70F64] via-[#E21B70] to-[#B80B54] text-white p-5 sm:p-6 shadow-md flex flex-col justify-between gap-4 group">
             <div
-              className="pointer-events-none absolute -right-10 -top-10 w-40 h-40 rounded-full bg-[#F9C823]/20"
+              className="pointer-events-none absolute -right-10 -top-10 w-40 h-40 rounded-full bg-[#F9C823]/20 animate-float-slow"
               aria-hidden="true"
             />
             <div
-              className="pointer-events-none absolute -left-8 -bottom-10 w-28 h-28 rounded-full bg-white/10"
+              className="pointer-events-none absolute -left-8 -bottom-10 w-28 h-28 rounded-full bg-white/10 transition-transform duration-500 group-hover:scale-125"
               aria-hidden="true"
             />
 
@@ -1048,7 +1082,7 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
                         : 'Save your district and area to calculate live shipping fee and delivery ETA across Bangladesh.'}
                     </p>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
                     <button
                       type="button"
                       data-testid="home-auto-detect-btn"
@@ -1057,7 +1091,7 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
                         const loc = await detectMyLocation(false);
                         if (loc) {
                           setAddrDistrict(loc.district);
-                          setAddrArea(loc.detectedAddress || loc.area);
+                          setAddrArea(loc.area);
                           setAddrSavedNote(true);
                           window.setTimeout(() => setAddrSavedNote(false), 3500);
                         }
@@ -1073,20 +1107,73 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
                         {detectingLocation
                           ? lang === 'bn'
                             ? 'খুঁজছে...'
-                            : 'Detecting...'
+                            : 'Locating...'
                           : lang === 'bn'
-                          ? 'অটো-ডিটেক্ট'
-                          : 'Auto-Detect'}
+                          ? 'আমার লোকেশন (Locate Me)'
+                          : 'Locate Me'}
                       </span>
                     </button>
-                    {addrSavedNote ? (
-                      <span className="inline-flex items-center gap-1 text-xs font-bold text-[#15803D] bg-[#DCFCE7] px-3 py-1 rounded-full shrink-0">
-                        <Check className="w-3.5 h-3.5" />
-                        {lang === 'bn' ? 'সেভ হয়েছে' : 'Saved'}
-                      </span>
-                    ) : null}
+                    <button
+                      type="button"
+                      data-testid="home-open-picker-btn"
+                      onClick={openLocationPicker}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-[#F1DCE6] bg-[#FFF5F9] hover:border-[#D70F64] text-[#D70F64] px-3 py-1.5 text-[11px] font-bold transition-colors cursor-pointer"
+                    >
+                      <MapPin className="w-3.5 h-3.5" />
+                      <span>{lang === 'bn' ? 'ম্যাপ পিকার' : 'Map Picker'}</span>
+                    </button>
+                      {addrSavedNote ? (
+                        <span className="inline-flex items-center gap-1 text-xs font-bold text-[#15803D] bg-[#DCFCE7] px-3 py-1 rounded-full shrink-0">
+                          <Check className="w-3.5 h-3.5" />
+                          {lang === 'bn' ? 'সেভ হয়েছে' : 'Saved'}
+                        </span>
+                      ) : null}
+                    </div>
                   </div>
-                </div>
+
+                  {(gpsStatus.state === 'approximate' ||
+                    gpsStatus.state === 'denied' ||
+                    gpsStatus.state === 'unavailable') ? (
+                    <div
+                      data-testid="home-address-gps-guidance"
+                      className="rounded-xl bg-[#FFFBEB] border border-[#FDE68A] px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#78350F]"
+                    >
+                      <span className="flex-1 min-w-[200px] leading-snug">
+                        {gpsStatus.message ||
+                          (lang === 'bn'
+                            ? 'সঠিক বাসার জন্য নিচে আপনার এলাকার নাম লিখুন (যেমন: Sad Musa) অথবা ফোনে/ফুল ট্যাবে আসল GPS নিন।'
+                            : 'For exact home address, type your area below (e.g. Sad Musa) or use full-tab / phone GPS.')}
+                      </span>
+                      <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          onClick={() => void copyWifiSyncUrl()}
+                          className="rounded-lg border border-[#E2E8F0] bg-white hover:bg-[#FFF5F9] text-[#111827] px-2.5 py-1 font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                        >
+                          <Copy className="w-3 h-3 text-[#D70F64]" />
+                          <span>{lang === 'bn' ? 'ফোনের GPS লিংক' : 'Copy Phone Link'}</span>
+                        </button>
+                        {inIframe ? (
+                          <a
+                            href={getWifiSyncUrl()}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            onClick={() => startWifiSyncSession()}
+                            className="rounded-full bg-[#111827] hover:bg-[#D70F64] text-white px-2.5 py-1 font-bold inline-flex items-center gap-1 whitespace-nowrap"
+                          >
+                            {wifiSyncWaiting ? (
+                              <Loader2 className="w-3 h-3 animate-spin text-[#F9C823]" />
+                            ) : (
+                              <ExternalLink className="w-3 h-3 text-[#F9C823]" />
+                            )}
+                            <span>
+                              {lang === 'bn' ? 'ফুল ট্যাবে আসল GPS নিন' : 'Full-Tab GPS'}
+                            </span>
+                          </a>
+                        ) : null}
+                      </div>
+                    </div>
+                  ) : null}
 
                 <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
                   <div className="sm:col-span-4">
@@ -1099,6 +1186,12 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
                       data-testid="online-address-district"
                       className="w-full h-11 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 text-sm font-semibold text-[#111827] focus:border-[#D70F64] focus:bg-white focus:outline-none"
                     >
+                      {addrDistrict &&
+                      !BANGLADESH_DISTRICTS.includes(
+                        addrDistrict as (typeof BANGLADESH_DISTRICTS)[number]
+                      ) ? (
+                        <option value={addrDistrict}>{addrDistrict}</option>
+                      ) : null}
                       {BANGLADESH_DISTRICTS.map((dist) => (
                         <option key={dist} value={dist}>
                           {dist}
@@ -1112,12 +1205,18 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
                     </label>
                     <input
                       type="text"
+                      list="styleora-bd-areas"
                       value={addrArea}
                       onChange={(e) => setAddrArea(e.target.value)}
                       data-testid="online-address-area"
                       placeholder={lang === 'bn' ? 'যেমন: মিরপুর ১০, রোড ৪, বাসা ১২' : 'e.g. Banani, Road 11'}
                       className="w-full h-11 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 text-sm text-[#111827] focus:border-[#D70F64] focus:bg-white focus:outline-none"
                     />
+                    <datalist id="styleora-bd-areas">
+                      {DHAKA_AREAS.map((areaOpt) => (
+                        <option key={areaOpt} value={areaOpt} />
+                      ))}
+                    </datalist>
                   </div>
                   <div className="sm:col-span-3 flex items-end">
                     <button
@@ -1374,91 +1473,25 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
         </div>
       </section>
 
-      {/* 4. 2-COLUMN EDITORIAL SPLIT: "Outfit Inspiration" & "Fashion Articles" */}
+      {/* 4. INTERACTIVE OUTFIT MIX & MATCH STUDIO + 30S STYLE QUIZ */}
       {settings?.showOutfitInspiration !== false ? (
       <section
         id="outfit-inspiration"
-        className="mx-auto max-w-[1440px] px-4 sm:px-8 py-5"
+        className="mx-auto max-w-[1440px] px-4 sm:px-8 py-5 scroll-mt-20"
       >
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
-          {/* Left: Outfit Inspiration */}
-          <div className="rounded-3xl bg-[#FFF5F9] border border-[#F1DCE6] p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-5 overflow-hidden">
-            <div className="space-y-2.5 text-center sm:text-left">
-              <h2 className="font-script text-3xl sm:text-4xl text-[#D70F64] leading-tight">
-                {lang === 'bn' ? 'আউটফিট আইডিয়া' : 'Outfit Inspiration'}
-              </h2>
-              <p className="text-sm text-[#475569] max-w-xs font-medium">
-                {lang === 'bn'
-                  ? 'প্রতিদিনের অফিস, আড্ডা ও দাওয়াতের জন্য ম্যাচিং স্টাইল।'
-                  : 'Fresh looks to match your Dhaka day-to-evening mood.'}
-              </p>
-              <div className="pt-1.5">
-                <Link
-                  href="/shop"
-                  className="inline-flex items-center gap-2 bg-[#F9C823] hover:bg-[#e8b816] text-[#111827] px-6 py-2.5 rounded-full text-xs font-extrabold uppercase tracking-wider shadow-xs transition-colors"
-                >
-                  {lang === 'bn' ? 'স্টাইল দেখুন' : 'GET INSPIRED'} <ArrowRight className="w-3.5 h-3.5" />
-                </Link>
-              </div>
-            </div>
-
-            <div className="relative flex items-center gap-3 shrink-0">
-              <div className="w-24 h-32 sm:w-28 sm:h-36 rounded-2xl overflow-hidden shadow-md -rotate-6 border-2 border-white bg-white">
-                <img
-                  src="/images/fashion_men_tailored.jpg"
-                  alt="Outfit shirt pairing"
-                  className="w-full h-full object-cover"
-                />
-              </div>
-              <div className="w-24 h-32 sm:w-28 sm:h-36 rounded-2xl overflow-hidden shadow-md rotate-6 border-2 border-white bg-white mt-3">
-                <img
-                  src="/images/fashion_outerwear_denim.jpg"
-                  alt="Streetwear denim pairing"
-                  className="w-full h-full object-cover"
-                />
-              </div>
-            </div>
-          </div>
-
-          {/* Right: Fashion Articles */}
-          <div className="rounded-3xl bg-[#FFF5F9] border border-[#F1DCE6] p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-5 overflow-hidden">
-            <div className="space-y-2.5 text-center sm:text-left">
-              <h2 className="font-script text-3xl sm:text-4xl text-[#B80B54] leading-tight">
-                {lang === 'bn' ? 'ফ্যাশন গাইড' : 'Fashion Articles'}
-              </h2>
-              <p className="text-sm text-[#475569] max-w-xs font-medium">
-                {lang === 'bn'
-                  ? 'ফ্যাব্রিক চেনা, ট্রেন্ড ও সঠিক সাইজ বাছাইয়ের টিপস।'
-                  : 'Tips, trends & Bangladesh style guides.'}
-              </p>
-              <div className="pt-1.5">
-                <button
-                  type="button"
-                  onClick={() => setArticlesOpen(true)}
-                  className="inline-flex items-center gap-2 bg-[#D70F64] hover:bg-[#B80B54] text-white px-6 py-2.5 rounded-full text-xs font-extrabold uppercase tracking-wider shadow-xs transition-colors cursor-pointer"
-                >
-                  {lang === 'bn' ? 'এখনই পড়ুন' : 'EXPLORE NOW'} <ArrowRight className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </div>
-
-            <div className="relative shrink-0">
-              <div className="w-36 h-36 sm:w-40 sm:h-40 rounded-full bg-[#D70F64] p-2 shadow-md">
-                <img
-                  src="/images/fashion_women_atelier.jpg"
-                  alt="Fashion articles lookbook"
-                  className="w-full h-full rounded-full object-cover object-top border-2 border-white"
-                />
-              </div>
-            </div>
-          </div>
-        </div>
+        <RevealSection>
+          <InteractiveOutfitStudio
+            products={products}
+            onOpenArticles={() => setArticlesOpen(true)}
+          />
+        </RevealSection>
       </section>
       ) : null}
 
       {/* 5. 2-COLUMN VIBRANT ROW: "Just Dropped" & "Limited Edition" */}
       {settings?.showJustDropped !== false || settings?.showLimitedEdition !== false ? (
       <section className="mx-auto max-w-[1440px] px-4 sm:px-8 py-5">
+        <RevealSection delayMs={60}>
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           {/* Left Foodora Pink "Just Dropped" Container */}
           {settings?.showJustDropped !== false ? (
@@ -1468,7 +1501,7 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
                 <h2 className="font-script text-3xl sm:text-4xl text-white">
                   {lang === 'bn' ? 'সদ্য এসেছে' : 'Just Dropped'}
                 </h2>
-                <Sparkles className="w-5 h-5 text-[#F9C823]" />
+                <Sparkles className="w-5 h-5 text-[#F9C823] animate-float-slow" />
               </div>
               <div className="flex items-center gap-2">
                 <div className="flex md:hidden items-center gap-1">
@@ -1513,7 +1546,7 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
                 return (
                   <div
                     key={item.id}
-                    className="w-[58%] sm:w-[38%] md:w-auto shrink-0 snap-start relative bg-white text-[#111827] rounded-2xl p-2 flex flex-col justify-between shadow-sm group"
+                    className="w-[58%] sm:w-[38%] md:w-auto shrink-0 snap-start relative bg-white text-[#111827] rounded-2xl p-2 flex flex-col justify-between shadow-sm group transition-transform duration-200 hover:-translate-y-1"
                   >
                     <span className="absolute top-3 left-3 z-10 px-1.5 h-6 rounded-full bg-[#111827] text-[#F9C823] text-[9px] font-extrabold uppercase flex items-center justify-center shadow-xs">
                       {lang === 'bn' ? 'নতুন' : 'NEW'}
@@ -1543,7 +1576,7 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
                           <button
                             type="button"
                             onClick={() => addToCart(item, firstVariant, 1)}
-                            className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FFF5F9] text-[#D70F64] hover:bg-[#D70F64] hover:text-white transition-colors cursor-pointer"
+                            className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FFF5F9] text-[#D70F64] hover:bg-[#D70F64] hover:text-white transition-colors cursor-pointer active:scale-95"
                             title={lang === 'bn' ? 'ব্যাগে যোগ করুন' : 'Quick add to bag'}
                           >
                             {lang === 'bn' ? '+ ব্যাগ' : '+ Bag'}
@@ -1560,7 +1593,7 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
 
           {/* Right Sunny Yellow "Limited Edition" Container with 3D Pink Pedestal */}
           {settings?.showLimitedEdition !== false ? (
-          <div className={`${settings?.showJustDropped === false ? 'lg:col-span-12' : 'lg:col-span-6'} rounded-3xl bg-[#F9C823] text-[#111827] p-6 sm:p-7 grid grid-cols-1 sm:grid-cols-12 items-center gap-5 shadow-md overflow-hidden relative`}>
+          <div className={`${settings?.showJustDropped === false ? 'lg:col-span-12' : 'lg:col-span-6'} rounded-3xl bg-[#F9C823] text-[#111827] p-6 sm:p-7 grid grid-cols-1 sm:grid-cols-12 items-center gap-5 shadow-md overflow-hidden relative group`}>
             <div className="sm:col-span-6 space-y-2.5 z-10">
               <h2 className="font-script text-3xl sm:text-4xl text-[#111827] leading-tight">
                 {lang === 'bn' ? 'লিমিটেড এডিশন' : 'Limited Edition'}
@@ -1573,9 +1606,9 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
               <div className="pt-1.5">
                 <Link
                   href={limitedEditionItem ? `/products/${limitedEditionItem.slug}` : '/best-sellers'}
-                  className="inline-flex items-center gap-2 bg-white hover:bg-[#111827] hover:text-white text-[#111827] px-5 py-2.5 rounded-full text-xs font-extrabold uppercase tracking-wider shadow-sm transition-colors"
+                  className="inline-flex items-center gap-2 bg-white hover:bg-[#111827] hover:text-white text-[#111827] px-5 py-2.5 rounded-full text-xs font-extrabold uppercase tracking-wider shadow-sm transition-all duration-200 hover:-translate-y-0.5"
                 >
-                  {lang === 'bn' ? 'এখনই দেখুন' : 'DISCOVER NOW'} <ArrowRight className="w-3.5 h-3.5" />
+                  {lang === 'bn' ? 'এখনই দেখুন' : 'DISCOVER NOW'} <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-1" />
                 </Link>
               </div>
             </div>
@@ -1583,9 +1616,9 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
             <div className="sm:col-span-6 flex flex-col items-center justify-end relative">
               <Link
                 href={limitedEditionItem ? `/products/${limitedEditionItem.slug}` : '/panjabi'}
-                className="block w-full max-w-[200px] group relative z-10"
+                className="block w-full max-w-[200px] relative z-10"
               >
-                <div className="aspect-square rounded-2xl overflow-hidden border-2 border-white shadow-xl bg-white mx-auto w-[86%] relative z-10 -mb-3">
+                <div className="aspect-square rounded-2xl overflow-hidden border-2 border-white shadow-xl bg-white mx-auto w-[86%] relative z-10 -mb-3 transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-2">
                   <img
                     src={limitedEditionItem?.mainImageUrl || '/images/fashion_panjabi_festive.jpg'}
                     alt={
@@ -1597,7 +1630,7 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
                   />
                 </div>
                 {/* 3D Foodora Pink Display Pedestal matching Yellow Box Pedestal in Reference */}
-                <div className="pt-4 pb-2.5 px-3 bg-gradient-to-b from-[#E21B70] to-[#B80B54] rounded-xl text-center shadow-lg border-t-2 border-white/40">
+                <div className="pt-4 pb-2.5 px-3 bg-gradient-to-b from-[#E21B70] to-[#B80B54] rounded-xl text-center shadow-lg border-t-2 border-white/40 transition-shadow duration-300 group-hover:shadow-xl">
                   <span className="text-[11px] font-mono font-extrabold tracking-wider text-white">
                     {limitedEditionItem
                       ? formatBdt(
@@ -1612,13 +1645,14 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
           </div>
           ) : null}
         </div>
+        </RevealSection>
       </section>
       ) : null}
 
       {/* 6. 4-COLUMN TRUST STRIP (Directly matching Uploaded Design Order) */}
       {settings?.showTrustStrip !== false ? (
       <section className="border-t border-b border-[#F1DCE6] bg-white py-6 mt-2">
-        <div className="mx-auto max-w-[1440px] px-4 sm:px-8 grid grid-cols-2 lg:grid-cols-4 gap-5">
+        <RevealSection className="mx-auto max-w-[1440px] px-4 sm:px-8 grid grid-cols-2 lg:grid-cols-4 gap-5">
           {[
             {
               Icon: Truck,
@@ -1641,8 +1675,8 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
               desc: lang === 'bn' ? 'ঢাকা টিম সবসময় আপনার পাশে' : "We're here to help in Dhaka",
             },
           ].map(({ Icon, title, desc }) => (
-            <div key={title} className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-2xl bg-[#FFF5F9] border border-[#F1DCE6] flex items-center justify-center text-[#D70F64] shrink-0">
+            <div key={title} className="group flex items-center gap-3">
+              <div className="w-10 h-10 rounded-2xl bg-[#FFF5F9] border border-[#F1DCE6] flex items-center justify-center text-[#D70F64] shrink-0 transition-transform duration-200 group-hover:scale-110 group-hover:bg-[#D70F64] group-hover:text-white">
                 <Icon className="w-5 h-5" />
               </div>
               <div>
@@ -1653,7 +1687,7 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
               </div>
             </div>
           ))}
-        </div>
+        </RevealSection>
       </section>
       ) : null}
 
@@ -1725,17 +1759,17 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
             <div className="grid grid-cols-3 gap-3">
               {[
                 {
-                  img: '/images/fashion_women_atelier.jpg',
+                  img: '/images/hero_cartoon_women.jpg',
                   label: lang === 'bn' ? 'নারীদের কালেকশন' : 'Womenswear',
                   href: '/women',
                 },
                 {
-                  img: '/images/fashion_men_tailored.jpg',
+                  img: '/images/hero_cartoon_streetwear.jpg',
                   label: lang === 'bn' ? 'পুরুষদের কালেকশন' : 'Menswear',
                   href: '/men',
                 },
                 {
-                  img: '/images/fashion_panjabi_festive.jpg',
+                  img: '/images/hero_panjabi_editorial.jpg',
                   label: lang === 'bn' ? 'পাঞ্জাবি এডিট' : 'Panjabi Edit',
                   href: '/panjabi',
                 },

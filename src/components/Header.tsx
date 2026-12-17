@@ -3,10 +3,8 @@
 import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import {
-  Check,
-  Crosshair,
+  ChevronDown,
   Heart,
-  Loader2,
   MapPin,
   Menu,
   Search,
@@ -19,39 +17,27 @@ import {
 import { useStore } from '@/components/StoreProvider';
 import { BrandLogo } from '@/components/BrandLogo';
 import { HeaderSearchOverlay } from '@/components/HeaderSearchOverlay';
-import {
-  BANGLADESH_DISTRICTS,
-  DHAKA_AREAS,
-  resolveBangladeshCoordinates,
-  UI_COPY,
-} from '@/lib/bangladesh';
+import { UI_COPY } from '@/lib/bangladesh';
 
 export function Header() {
   const {
     lang,
     setLang,
     deliveryLocation,
-    setDeliveryLocation,
-    detectingLocation,
-    detectMyLocation,
+    openLocationPicker,
     user,
     settings,
     cartCount,
     setIsCartOpen,
     wishlistIds,
-    showToast,
   } = useStore();
 
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [locationModalOpen, setLocationModalOpen] = useState(false);
-  const [draftDistrict, setDraftDistrict] = useState(deliveryLocation.district);
-  const [draftArea, setDraftArea] = useState(deliveryLocation.area);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && (locationModalOpen || mobileMenuOpen || searchOpen)) {
-        setLocationModalOpen(false);
+      if (e.key === 'Escape' && (mobileMenuOpen || searchOpen)) {
         setMobileMenuOpen(false);
         setSearchOpen(false);
         return;
@@ -69,33 +55,10 @@ export function Header() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [locationModalOpen, mobileMenuOpen, searchOpen]);
+  }, [mobileMenuOpen, searchOpen]);
 
   const t = UI_COPY[lang];
   const brandName = settings?.brandName || 'STYLEORA';
-
-  useEffect(() => {
-    setDraftDistrict(deliveryLocation.district);
-    setDraftArea(deliveryLocation.area);
-  }, [deliveryLocation.district, deliveryLocation.area]);
-
-  const handleSaveLocation = (e: React.FormEvent) => {
-    e.preventDefault();
-    const cleanArea = draftArea.trim() || 'Sadar';
-    const resolved = resolveBangladeshCoordinates(draftDistrict, cleanArea);
-    setDeliveryLocation({
-      district: draftDistrict,
-      area: cleanArea,
-      lat: resolved.lat,
-      lng: resolved.lng,
-    });
-    setLocationModalOpen(false);
-    showToast(
-      lang === 'bn'
-        ? `ডেলিভারি এলাকা সেট হয়েছে: ${cleanArea}, ${draftDistrict}`
-        : `Delivery set to ${cleanArea}, ${draftDistrict}`
-    );
-  };
 
   const showAnnouncement = settings?.announcementEnabled !== false;
   const announcementMsg =
@@ -137,18 +100,16 @@ export function Header() {
 
           <button
             type="button"
-            onClick={() => {
-              setDraftDistrict(deliveryLocation.district);
-              setDraftArea(deliveryLocation.area);
-              setLocationModalOpen(true);
-            }}
-            className="hidden xl:inline-flex items-center gap-1.5 bg-white/15 hover:bg-white/25 text-white px-3 py-1 rounded-full text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer"
-            title={lang === 'bn' ? 'ডেলিভারি এলাকা পরিবর্তন করুন' : 'Choose Delivery Area (Bangladesh)'}
+            data-testid="header-location-trigger"
+            onClick={openLocationPicker}
+            className="hidden md:inline-flex items-center gap-1.5 bg-white/15 hover:bg-white/25 text-white px-3 py-1.5 rounded-full text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer border border-white/20"
+            title={lang === 'bn' ? 'GPS ও ম্যাপ দিয়ে ডেলিভারি এলাকা বাছাই করুন' : 'Pick Delivery Area & GPS'}
           >
             <MapPin className="w-3.5 h-3.5 text-[#F9C823] shrink-0" />
-            <span>
+            <span className="max-w-[160px] truncate">
               {deliveryLocation.area}, {deliveryLocation.district}
             </span>
+            <ChevronDown className="w-3 h-3 text-white/80 shrink-0" />
             <span className="hidden 2xl:inline text-[#F9C823] font-bold">
               · {deliveryLocation.district === 'Dhaka' ? (lang === 'bn' ? '২৪–৪৮ ঘণ্টা' : '24–48H') : lang === 'bn' ? '২–৪ দিন' : '2–4D'}
             </span>
@@ -304,6 +265,30 @@ export function Header() {
           </button>
         </div>
       </div>
+
+        {/* Mobile Quick Location & GPS Selector Strip */}
+        <div className="md:hidden border-t border-white/15 bg-[#C00C58] px-3 py-1.5">
+          <button
+            type="button"
+            data-testid="mobile-location-trigger"
+            onClick={openLocationPicker}
+            className="w-full flex items-center justify-between gap-2 text-[11px] font-semibold text-white cursor-pointer"
+          >
+            <span className="inline-flex items-center gap-1.5 truncate">
+              <MapPin className="w-3.5 h-3.5 text-[#F9C823] shrink-0" />
+              <span className="text-white/80">
+                {lang === 'bn' ? 'ডেলিভারি:' : 'Deliver to:'}
+              </span>
+              <strong className="font-bold truncate">
+                {deliveryLocation.area}, {deliveryLocation.district}
+              </strong>
+            </span>
+            <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-bold text-[#F9C823] shrink-0">
+              <span>{lang === 'bn' ? 'GPS / পরিবর্তন' : 'GPS / Change'}</span>
+              <ChevronDown className="w-3 h-3" />
+            </span>
+          </button>
+        </div>
       </div>
 
       <HeaderSearchOverlay
@@ -312,162 +297,6 @@ export function Header() {
         lang={lang}
         placeholder={t.searchPlaceholder}
       />
-
-      {/* Foodora-Style Delivery Area Picker Modal */}
-      {locationModalOpen ? (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={lang === 'bn' ? 'ডেলিভারি এলাকা বাছাই করুন' : 'Choose Delivery Area'}
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setLocationModalOpen(false);
-          }}
-          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 text-[#111827]"
-        >
-          <form
-            onSubmit={handleSaveLocation}
-            className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 relative"
-          >
-            <button
-              type="button"
-              onClick={() => setLocationModalOpen(false)}
-              aria-label="Close delivery location picker"
-              className="absolute top-5 right-5 p-2 rounded-full bg-[#FFF5F9] hover:bg-[#FFE4EF] cursor-pointer"
-            >
-              <X className="w-4 h-4" />
-            </button>
-            <div className="flex items-center gap-2.5">
-              <div className="w-10 h-10 rounded-full bg-[#D70F64]/10 text-[#D70F64] flex items-center justify-center">
-                <MapPin className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="font-editorial text-lg">
-                  {lang === 'bn' ? 'ডেলিভারি এলাকা বাছাই করুন' : 'Delivery Area (Bangladesh)'}
-                </h3>
-                <p className="text-xs text-[#475569]">
-                  {lang === 'bn'
-                    ? 'দ্রুত ডেলিভারি ও অটো-ফিল চেকআউটের জন্য এলাকা সেট করুন'
-                    : 'Fast dispatch & auto-filled checkout across 64 districts'}
-                </p>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              data-testid="header-auto-detect-btn"
-              disabled={detectingLocation}
-              onClick={async () => {
-                const detected = await detectMyLocation(false);
-                if (detected) {
-                  setDraftDistrict(detected.district);
-                  setDraftArea(detected.area);
-                  setLocationModalOpen(false);
-                }
-              }}
-              className="w-full rounded-full bg-[#111827] hover:bg-[#D70F64] disabled:opacity-70 text-white py-2.5 px-4 text-xs font-extrabold inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
-            >
-              {detectingLocation ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin text-[#F9C823]" />
-              ) : (
-                <Crosshair className="w-3.5 h-3.5 text-[#F9C823]" />
-              )}
-              <span>
-                {detectingLocation
-                  ? lang === 'bn'
-                    ? 'আপনার লোকেশন খুঁজছে...'
-                    : 'Detecting your GPS location...'
-                  : lang === 'bn'
-                  ? 'জিপিএস দিয়ে আমার লোকেশন অটো-ডিটেক্ট করুন'
-                  : 'Auto-Detect My Current Location (GPS)'}
-              </span>
-            </button>
-
-            <div className="space-y-3 pt-1">
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-[#475569] mb-1">
-                  {lang === 'bn' ? 'জেলা' : 'District'}
-                </label>
-                <select
-                  value={draftDistrict}
-                  onChange={(e) => {
-                    const nextD = e.target.value;
-                    setDraftDistrict(nextD);
-                    setDraftArea(nextD === 'Dhaka' ? 'Banani' : 'Sadar');
-                  }}
-                  className="w-full rounded-xl border border-[#F1DCE6] bg-white px-3.5 py-2.5 text-sm outline-none focus:border-[#D70F64]"
-                >
-                  {BANGLADESH_DISTRICTS.map((d) => (
-                    <option key={d} value={d}>
-                      {d}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold uppercase tracking-wider text-[#475569] mb-1">
-                  {lang === 'bn' ? 'থানা / এলাকা' : 'Thana / Area'}
-                </label>
-                {draftDistrict === 'Dhaka' ? (
-                  <select
-                    value={draftArea}
-                    onChange={(e) => setDraftArea(e.target.value)}
-                    className="w-full rounded-xl border border-[#F1DCE6] bg-white px-3.5 py-2.5 text-sm outline-none focus:border-[#D70F64]"
-                  >
-                    {draftArea && !DHAKA_AREAS.includes(draftArea as (typeof DHAKA_AREAS)[number]) ? (
-                      <option value={draftArea}>{draftArea}</option>
-                    ) : null}
-                    {DHAKA_AREAS.map((ar) => (
-                      <option key={ar} value={ar}>
-                        {ar}
-                      </option>
-                    ))}
-                  </select>
-                ) : (
-                  <input
-                    type="text"
-                    required
-                    value={draftArea}
-                    onChange={(e) => setDraftArea(e.target.value)}
-                    placeholder={lang === 'bn' ? 'এলাকা / সদর' : 'Area / Sadar'}
-                    className="w-full rounded-xl border border-[#F1DCE6] px-3.5 py-2.5 text-sm outline-none focus:border-[#D70F64]"
-                  />
-                )}
-              </div>
-
-              <div className="rounded-2xl bg-[#FFF5F9] border border-[#F1DCE6] p-3.5 text-xs space-y-1">
-                <p className="font-bold text-[#D70F64] flex items-center gap-1.5">
-                  <Truck className="w-3.5 h-3.5" />
-                  {draftDistrict === 'Dhaka'
-                    ? lang === 'bn'
-                      ? 'ঢাকায় ২৪–৪৮ ঘণ্টায় এক্সপ্রেস হোম ডেলিভারি'
-                      : 'Express 24–48H Dhaka Hub Dispatch'
-                    : lang === 'bn'
-                    ? 'সারাদেশে ২–৪ দিনে Steadfast / Pathao কুরিয়ার'
-                    : 'Nationwide Steadfast / Pathao Courier (2–4 Days)'}
-                </p>
-                <p className="text-[#475569]">
-                  {draftDistrict === 'Dhaka'
-                    ? lang === 'bn'
-                      ? 'ডেলিভারি চার্জ ৭০৳ (৩,০০০৳+ অর্ডারে সম্পূর্ণ ফ্রি)'
-                      : '৳70 delivery fee (Free on orders ৳3,000+)'
-                    : lang === 'bn'
-                    ? 'ডেলিভারি চার্জ ১৩০৳ (৪,৫০০৳+ অর্ডারে সম্পূর্ণ ফ্রি)'
-                    : '৳130 nationwide fee (Free on orders ৳4,500+)'}
-                </p>
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              className="w-full rounded-full bg-[#D70F64] hover:bg-[#B80B54] text-white py-3 text-xs font-extrabold uppercase tracking-wider inline-flex items-center justify-center gap-2 cursor-pointer"
-            >
-              <Check className="w-4 h-4" />
-              {lang === 'bn' ? 'ডেলিভারি এলাকা সেট করুন' : 'Set Delivery Location'}
-            </button>
-          </form>
-        </div>
-      ) : null}
 
       {/* Full Navigation Slide-Out Drawer */}
       {mobileMenuOpen ? (
@@ -528,9 +357,7 @@ export function Header() {
                   type="button"
                   onClick={() => {
                     setMobileMenuOpen(false);
-                    setDraftDistrict(deliveryLocation.district);
-                    setDraftArea(deliveryLocation.area);
-                    setLocationModalOpen(true);
+                    openLocationPicker();
                   }}
                   className="w-full flex items-center justify-between gap-2 rounded-xl bg-[#FFF5F9] border border-[#F1DCE6] px-3 py-2 text-xs font-semibold text-[#111827] cursor-pointer"
                 >

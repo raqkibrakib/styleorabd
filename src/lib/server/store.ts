@@ -1407,7 +1407,7 @@ function buildInitialSeed(): StoreDatabase {
       ctaLabel: 'SHOP NEW IN',
       ctaLabelBn: 'নতুন কালেকশন দেখুন',
       ctaHref: '/new-arrivals',
-      imageUrl: '/images/fashion_women_atelier.jpg',
+      imageUrl: '/images/hero_cartoon_women.jpg',
       sortOrder: 1,
       isActive: true,
     },
@@ -1421,7 +1421,7 @@ function buildInitialSeed(): StoreDatabase {
       ctaLabel: 'EXPLORE PANJABI',
       ctaLabelBn: 'পাঞ্জাবি দেখুন',
       ctaHref: '/panjabi',
-      imageUrl: '/images/fashion_panjabi_festive.jpg',
+      imageUrl: '/images/hero_panjabi_editorial.jpg',
       sortOrder: 2,
       isActive: true,
     },
@@ -1435,7 +1435,7 @@ function buildInitialSeed(): StoreDatabase {
       ctaLabel: 'SHOP STREETWEAR',
       ctaLabelBn: 'সব পোশাক দেখুন',
       ctaHref: '/shop',
-      imageUrl: '/images/fashion_men_tailored.jpg',
+      imageUrl: '/images/hero_cartoon_streetwear.jpg',
       sortOrder: 3,
       isActive: true,
     },
@@ -1625,9 +1625,32 @@ function hydrateFromDisk(): StoreDatabase | null {
     if (!raw.trim()) return null;
     const parsed = JSON.parse(raw) as Partial<SerializedStoreDatabase>;
     const seed = buildInitialSeed();
+    const migratedBanners = Array.isArray(parsed.banners)
+      ? parsed.banners.map((b) => {
+          if (b.placement !== 'hero') return b;
+          if (b.imageUrl === '/images/fashion_women_atelier.jpg') {
+            return { ...b, imageUrl: '/images/hero_cartoon_women.jpg' };
+          }
+          if (
+            b.imageUrl === '/images/fashion_panjabi_festive.jpg' ||
+            b.imageUrl === '/images/hero_men_panjabi.jpg' ||
+            b.imageUrl === '/images/hero_cartoon_panjabi.jpg'
+          ) {
+            return { ...b, imageUrl: '/images/hero_panjabi_editorial.jpg' };
+          }
+          if (
+            b.imageUrl === '/images/fashion_men_tailored.jpg' ||
+            b.imageUrl === '/images/hero_men_streetwear.jpg'
+          ) {
+            return { ...b, imageUrl: '/images/hero_cartoon_streetwear.jpg' };
+          }
+          return b;
+        })
+      : seed.banners;
     return {
       ...seed,
       ...parsed,
+      banners: migratedBanners,
       settings: { ...seed.settings, ...(parsed.settings || {}) },
       wishlists: new Map(Array.isArray(parsed.wishlists) ? parsed.wishlists : []),
       carts: new Map(Array.isArray(parsed.carts) ? parsed.carts : []),

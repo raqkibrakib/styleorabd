@@ -16,12 +16,15 @@ import {
   ArrowDown,
   ArrowUp,
   Check,
+  ChevronRight,
   Copy,
   Download,
   ExternalLink,
   Image as ImageIcon,
+  LayoutDashboard,
   Lock,
   LogOut,
+  MapPin,
   Megaphone,
   Minus,
   Package,
@@ -30,18 +33,25 @@ import {
   RefreshCw,
   Search,
   ShieldCheck,
+  ShoppingBag,
   Sliders,
   Sparkles,
+  Store,
   Trash2,
   TrendingUp,
+  Truck,
   Upload,
+  Users,
+  Webhook,
 } from 'lucide-react';
 import { useStore } from '@/components/StoreProvider';
 import { QrCodeCard } from '@/components/QrCodeCard';
 import { AdminIntegrationsPanel } from '@/components/AdminIntegrationsPanel';
 import { authFetch, setAuthToken } from '@/lib/auth-client';
+import { parseGoogleMapsInput } from '@/lib/gps-location';
 import {
   ADULT_SIZES,
+  BANGLADESH_DELIVERY_HUBS,
   formatBdt,
   KIDS_SIZES,
   ORDER_STATUS_META,
@@ -118,6 +128,9 @@ interface AdminOverviewData {
 }
 
 const BANNER_IMAGE_PRESETS = [
+  { url: '/images/hero_cartoon_women.jpg', label: 'Cartoon Season' },
+  { url: '/images/hero_panjabi_editorial.jpg', label: 'Cartoon Panjabi' },
+  { url: '/images/hero_cartoon_streetwear.jpg', label: 'Cartoon Streetwear' },
   { url: '/images/hero_fashion_campaign.jpg', label: 'Campaign' },
   { url: '/images/fashion_women_atelier.jpg', label: 'Women' },
   { url: '/images/fashion_panjabi_festive.jpg', label: 'Panjabi' },
@@ -275,6 +288,7 @@ export function AdminDashboardClient({
     isTrending: boolean;
     categoryId: number;
   } | null>(null);
+  const [storeMapPaste, setStoreMapPaste] = useState('');
   const [originUrl, setOriginUrl] = useState('https://styleora.bd');
 
   useEffect(() => {
@@ -1227,8 +1241,89 @@ export function AdminDashboardClient({
     );
   }
 
+  const unreadMessagesCount = (data.customerMessages || []).filter((m) => m.status !== 'replied').length;
+
+  const adminNavGroups: Array<{
+    groupLabel: string;
+    items: Array<{
+      id: AdminTab;
+      label: string;
+      icon: React.ComponentType<{ className?: string }>;
+      badge?: number;
+      badgeTone?: 'rose' | 'neutral';
+    }>;
+  }> = [
+    {
+      groupLabel: lang === 'bn' ? 'দৈনন্দিন কার্যক্রম' : 'Operations',
+      items: [
+        {
+          id: 'overview',
+          label: lang === 'bn' ? 'সংক্ষিপ্ত বিশ্লেষণ' : 'Overview',
+          icon: LayoutDashboard,
+        },
+        {
+          id: 'orders',
+          label: lang === 'bn' ? 'অর্ডার ও রিটার্ন' : 'Orders & Returns',
+          icon: ShoppingBag,
+          badge: data.kpis.pendingOrdersCount > 0 ? data.kpis.pendingOrdersCount : undefined,
+          badgeTone: 'rose',
+        },
+        {
+          id: 'products',
+          label: lang === 'bn' ? 'পণ্য ও স্টক' : 'Products & Stock',
+          icon: Package,
+          badge: data.kpis.lowStockCount > 0 ? data.kpis.lowStockCount : undefined,
+          badgeTone: 'rose',
+        },
+        {
+          id: 'fleet',
+          label: lang === 'bn' ? 'ডেলিভারি টিম' : 'Delivery Fleet',
+          icon: Truck,
+          badge: data.deliveryStaff.length,
+          badgeTone: 'neutral',
+        },
+      ],
+    },
+    {
+      groupLabel: lang === 'bn' ? 'স্টোর ও ক্রেতা' : 'Storefront',
+      items: [
+        {
+          id: 'marketing',
+          label: lang === 'bn' ? 'ব্যানার ও কুপন' : 'Banners & Promos',
+          icon: Megaphone,
+        },
+        {
+          id: 'community',
+          label: lang === 'bn' ? 'রিভিউ, মেসেজ ও ইউজার' : 'Reviews & Users',
+          icon: Users,
+          badge: unreadMessagesCount > 0 ? unreadMessagesCount : undefined,
+          badgeTone: 'rose',
+        },
+      ],
+    },
+    {
+      groupLabel: lang === 'bn' ? 'সেটিংস ও ইন্টিগ্রেশন' : 'Configuration',
+      items: [
+        {
+          id: 'settings',
+          label: lang === 'bn' ? 'স্টোর, ম্যাপ ও পেমেন্ট' : 'Store, Map & Payments',
+          icon: Store,
+        },
+        {
+          id: 'integrations',
+          label: lang === 'bn' ? 'API, ওয়েববুক ও AI' : 'Backend, API & AI',
+          icon: Webhook,
+        },
+      ],
+    },
+  ];
+
+  const activeTabMeta = adminNavGroups
+    .flatMap((g) => g.items)
+    .find((item) => item.id === tab);
+
   return (
-    <div className="mx-auto max-w-[1440px] px-4 sm:px-8 py-8 sm:py-12 space-y-8">
+    <div className="mx-auto max-w-[1440px] px-4 sm:px-8 py-6 sm:py-8 space-y-6">
       {generatedPasscode ? (
         <div className="rounded-2xl border border-[#D70F64]/30 bg-[#FFF5F9] px-4 py-3 flex flex-wrap items-center justify-between gap-3">
           <p className="text-xs sm:text-sm font-semibold text-[#111827]">
@@ -1249,25 +1344,35 @@ export function AdminDashboardClient({
         </div>
       ) : null}
 
-      {/* Header */}
-      <div className="border-b border-[#F1DCE6] pb-6 flex flex-col md:flex-row md:items-end justify-between gap-4">
-        <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#D70F64] mb-1">
-            {lang === 'bn' ? 'স্টোর ম্যানেজমেন্ট সিস্টেম' : 'Single-Store Fashion Operations'} ·{' '}
-            {(user?.role || 'admin').replace(/_/g, ' ')}
-          </p>
-          <h1 className="font-editorial text-3xl sm:text-4xl text-[#111827]">
-            {lang === 'bn' ? 'STYLEORA অ্যাডমিন কন্ট্রোল প্যানেল' : 'STYLEORA Command Console'}
+      {/* Top Workspace Contract Bar */}
+      <div className="rounded-2xl border border-[#F1DCE6] bg-white px-5 py-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="min-w-0">
+          <div className="flex items-center gap-1.5 text-xs text-[#64748B]">
+            <span>{lang === 'bn' ? 'স্টোর অ্যাডমিন' : 'STYLEORA Admin'}</span>
+            <ChevronRight className="w-3.5 h-3.5" />
+            <span className="font-semibold text-[#D70F64]">{activeTabMeta?.label}</span>
+            <span aria-hidden="true">·</span>
+            <span className="capitalize">{(user?.role || 'admin').replace(/_/g, ' ')}</span>
+          </div>
+          <h1 className="font-editorial text-2xl sm:text-3xl text-[#111827] mt-0.5">
+            {activeTabMeta?.label || (lang === 'bn' ? 'অ্যাডমিন প্যানেল' : 'Store Console')}
           </h1>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-2 shrink-0">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#F1DCE6] px-3.5 py-2 text-xs font-semibold text-[#111827] hover:border-[#D70F64] hover:text-[#D70F64] whitespace-nowrap transition-colors"
+          >
+            <ExternalLink className="w-3.5 h-3.5" />
+            <span>{lang === 'bn' ? 'স্টোর দেখুন' : 'View Store'}</span>
+          </Link>
           <button
             type="button"
             onClick={exportOrdersCsv}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#F1DCE6] px-4 py-2 text-xs font-bold uppercase tracking-wider hover:border-[#D70F64] hover:text-[#D70F64] cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#F1DCE6] px-3.5 py-2 text-xs font-semibold text-[#111827] hover:border-[#D70F64] hover:text-[#D70F64] cursor-pointer whitespace-nowrap transition-colors"
           >
-            <Download className="w-3.5 h-3.5" />{' '}
-            {lang === 'bn' ? 'অর্ডার CSV ডাউনলোড' : 'Export Orders CSV'}
+            <Download className="w-3.5 h-3.5" />
+            <span>{lang === 'bn' ? 'অর্ডার CSV' : 'Orders CSV'}</span>
           </button>
           <button
             type="button"
@@ -1278,10 +1383,10 @@ export function AdminDashboardClient({
                 showToast(lang === 'bn' ? 'অ্যাডমিন ডেটা আপডেট হয়েছে' : 'Admin data synced');
               }
             }}
-            className="inline-flex items-center gap-1.5 rounded-full bg-[#D70F64] hover:bg-[#B80B54] text-white px-4 py-2 text-xs font-bold uppercase tracking-wider cursor-pointer disabled:opacity-70"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#D70F64] hover:bg-[#B80B54] text-white px-4 py-2 text-xs font-bold cursor-pointer disabled:opacity-70 whitespace-nowrap transition-colors"
           >
-            <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} />{' '}
-            {lang === 'bn' ? 'রিফ্রেশ' : 'Sync'}
+            <RefreshCw className={`w-3.5 h-3.5 ${syncing ? 'animate-spin' : ''}`} />
+            <span>{lang === 'bn' ? 'রিফ্রেশ' : 'Sync'}</span>
           </button>
           <button
             type="button"
@@ -1291,72 +1396,119 @@ export function AdminDashboardClient({
               setData(null);
               hasDataRef.current = false;
             }}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[#F1DCE6] px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#475569] hover:border-[#D70F64] hover:text-[#D70F64] cursor-pointer"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#F1DCE6] px-3.5 py-2 text-xs font-semibold text-[#475569] hover:border-[#D70F64] hover:text-[#D70F64] cursor-pointer whitespace-nowrap transition-colors"
           >
-            <LogOut className="w-3.5 h-3.5" />{' '}
-            {lang === 'bn' ? 'লগআউট' : 'Sign Out'}
+            <LogOut className="w-3.5 h-3.5" />
+            <span>{lang === 'bn' ? 'লগআউট' : 'Sign Out'}</span>
           </button>
         </div>
       </div>
 
-      {/* Navigation Tabs */}
-      <div role="tablist" aria-label="Admin sections" className="relative z-10 flex flex-wrap gap-2 border-b border-[#F1DCE6] pb-3">
-        {(
-          lang === 'bn'
-            ? ([
-                ['overview', 'সংক্ষিপ্ত বিশ্লেষণ'],
-                ['products', `পণ্য ও স্টক (${data.products.length})`],
-                ['orders', `অর্ডার ও রিটার্ন (${data.orders.length})`],
-                ['fleet', `ডেলিভারি টিম (${data.deliveryStaff.length})`],
-                ['marketing', 'হোমপেজ ব্যানার, ক্যাটাগরি ও কুপন'],
-                ['community', 'রিভিউ ও ইউজার'],
-                ['settings', 'সাইট সেটিংস, পেমেন্ট ও SEO'],
-                ['integrations', 'API, ওয়েববুক ও AI'],
-              ] as Array<[AdminTab, string]>)
-            : ([
-                ['overview', 'Overview & Analytics'],
-                ['products', `Products & Stock (${data.products.length})`],
-                ['orders', `Orders & Returns (${data.orders.length})`],
-                ['fleet', `Delivery Fleet (${data.deliveryStaff.length})`],
-                ['marketing', 'Banners, Categories & Coupons'],
-                ['community', 'Reviews, Subscribers & Users'],
-                ['settings', 'Store, Payments & SEO'],
-                ['integrations', 'Backend, API & AI'],
-              ] as Array<[AdminTab, string]>)
-        ).map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            role="tab"
-            aria-selected={tab === id}
-            onClick={() => selectTab(id)}
-            className={`px-4 py-2 rounded-full text-xs font-bold uppercase tracking-wider border transition-colors cursor-pointer ${
-              tab === id
-                ? 'bg-[#D70F64] text-white border-[#D70F64] shadow-xs'
-                : 'bg-white border-[#F1DCE6] text-[#475569] hover:border-[#D70F64] hover:text-[#D70F64]'
-            }`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      {/* SaaS Workspace Split: Left Navigation Rail + Main Viewport */}
+      <div className="flex flex-col lg:flex-row gap-6 items-start">
+        <aside
+          aria-label="Admin sections"
+          className="w-full lg:w-60 shrink-0 lg:sticky lg:top-20 rounded-2xl border border-[#F1DCE6] bg-white p-3"
+        >
+          {/* Mobile horizontal nav */}
+          <div role="tablist" aria-label="Admin navigation" className="flex lg:hidden gap-1.5 overflow-x-auto pb-1">
+            {adminNavGroups.flatMap((g) => g.items).map((item) => {
+              const Icon = item.icon;
+              const isActive = tab === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  data-testid={`admin-mobile-nav-${item.id}`}
+                  aria-selected={isActive}
+                  onClick={() => selectTab(item.id)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
+                    isActive
+                      ? 'bg-[#D70F64] text-white'
+                      : 'bg-[#FFF5F9] text-[#475569] hover:text-[#111827]'
+                  }`}
+                >
+                  <Icon className="w-3.5 h-3.5 shrink-0" />
+                  <span>{item.label}</span>
+                  {item.badge !== undefined ? (
+                    <span className={`font-mono tabular-nums text-[10px] font-bold ${isActive ? 'text-white/90' : 'text-[#D70F64]'}`}>
+                      ({item.badge})
+                    </span>
+                  ) : null}
+                </button>
+              );
+            })}
+          </div>
 
+          {/* Desktop grouped sidebar */}
+          <nav role="tablist" aria-label="Admin sidebar navigation" className="hidden lg:block space-y-4">
+            {adminNavGroups.map((group) => (
+              <div key={group.groupLabel} className="space-y-1">
+                <p className="px-2.5 text-[11px] font-semibold text-[#64748B]">
+                  {group.groupLabel}
+                </p>
+                <div className="space-y-0.5">
+                  {group.items.map((item) => {
+                    const Icon = item.icon;
+                    const isActive = tab === item.id;
+                    return (
+                      <button
+                        key={item.id}
+                        type="button"
+                        role="tab"
+                        data-testid={`admin-nav-${item.id}`}
+                        aria-selected={isActive}
+                        onClick={() => selectTab(item.id)}
+                        className={`w-full flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
+                          isActive
+                            ? 'bg-[#D70F64] text-white shadow-xs'
+                            : 'text-[#334155] hover:bg-[#FFF5F9] hover:text-[#111827]'
+                        }`}
+                      >
+                        <span className="flex items-center gap-2 min-w-0">
+                          <Icon className="w-4 h-4 shrink-0" />
+                          <span className="truncate">{item.label}</span>
+                        </span>
+                        {item.badge !== undefined ? (
+                          <span
+                            className={`font-mono tabular-nums text-[11px] font-bold px-1.5 py-0.5 rounded-md shrink-0 ${
+                              isActive
+                                ? 'bg-white/20 text-white'
+                                : item.badgeTone === 'rose'
+                                ? 'bg-[#FFF5F9] text-[#D70F64]'
+                                : 'text-[#64748B]'
+                            }`}
+                          >
+                            {item.badge}
+                          </span>
+                        ) : null}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </nav>
+        </aside>
+
+        <div className="flex-1 min-w-0 w-full space-y-8">
       {/* TAB 1: OVERVIEW */}
       {tab === 'overview' ? (
-        <div className="space-y-8">
-          {/* Quick Actions Bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#F1DCE6] bg-white p-4">
-            <span className="text-xs font-extrabold uppercase tracking-wider text-[#D70F64]">
-              {lang === 'bn' ? 'দ্রুত কন্ট্রোল শর্টকাট' : 'Quick Store Controls'}
+        <div className="space-y-6">
+          {/* Quick Actions & Live Attention Strip */}
+          <div className="rounded-2xl border border-[#F1DCE6] bg-white p-4 flex flex-wrap items-center justify-between gap-3">
+            <span className="text-xs font-bold text-[#111827]">
+              {lang === 'bn' ? 'দ্রুত কাজ শুরু করুন' : 'Quick Store Actions'}
             </span>
             <div className="flex flex-wrap gap-2">
               <button
                 type="button"
                 onClick={() => {
-                  setTab('products');
+                  selectTab('products');
                   setShowAddProduct(true);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#D70F64] hover:bg-[#B80B54] text-white px-4 py-2 text-xs font-bold cursor-pointer transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#D70F64] hover:bg-[#B80B54] text-white px-3.5 py-2 text-xs font-bold cursor-pointer transition-colors whitespace-nowrap"
               >
                 <Package className="w-3.5 h-3.5" />
                 {lang === 'bn' ? 'নতুন পোশাক যোগ' : 'Add Product'}
@@ -1365,31 +1517,94 @@ export function AdminDashboardClient({
                 type="button"
                 data-testid="overview-quick-banners"
                 onClick={() => {
-                  setTab('marketing');
+                  selectTab('marketing');
                   setShowAddBanner(true);
                 }}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#111827] hover:bg-[#D70F64] text-white px-4 py-2 text-xs font-bold cursor-pointer transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#111827] hover:bg-[#D70F64] text-white px-3.5 py-2 text-xs font-bold cursor-pointer transition-colors whitespace-nowrap"
               >
                 <ImageIcon className="w-3.5 h-3.5" />
-                {lang === 'bn' ? 'ব্যানার যোগ ও এডিট' : 'Manage & Add Banners'}
+                {lang === 'bn' ? 'ব্যানার ও স্লাইডার' : 'Manage Banners'}
               </button>
               <button
                 type="button"
-                onClick={() => setTab('settings')}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#F1DCE6] hover:border-[#D70F64] bg-[#FFF5F9] text-[#111827] px-4 py-2 text-xs font-bold cursor-pointer transition-colors"
+                onClick={() => selectTab('settings')}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#F1DCE6] hover:border-[#D70F64] bg-[#FFF5F9] text-[#111827] px-3.5 py-2 text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap"
               >
-                <Sliders className="w-3.5 h-3.5 text-[#D70F64]" />
-                {lang === 'bn' ? 'স্টোর সেটিংস ও পাসকোড' : 'Store & PIN Settings'}
+                <MapPin className="w-3.5 h-3.5 text-[#D70F64]" />
+                {lang === 'bn' ? 'স্টোর ম্যাপ ও সেটিংস' : 'Store Map & Settings'}
               </button>
               <button
                 type="button"
                 onClick={() => void restockAllLowStock()}
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#F1DCE6] hover:border-[#D70F64] bg-white text-[#111827] px-4 py-2 text-xs font-bold cursor-pointer transition-colors"
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#F1DCE6] hover:border-[#D70F64] bg-white text-[#111827] px-3.5 py-2 text-xs font-semibold cursor-pointer transition-colors whitespace-nowrap"
               >
                 <Plus className="w-3.5 h-3.5 text-[#D70F64]" />
-                {lang === 'bn' ? 'লো-স্টক +১০ রি-স্টক' : 'Restock Low Stock (+10)'}
+                {lang === 'bn' ? 'লো-স্টক +১০ রি-স্টক' : 'Restock Low (+10)'}
               </button>
             </div>
+          </div>
+
+          {/* Actionable Attention Inbox */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <button
+              type="button"
+              onClick={() => {
+                setOrderFilter('pending');
+                selectTab('orders');
+              }}
+              className="text-left rounded-2xl border border-[#F1DCE6] bg-white hover:border-[#D70F64] p-4 transition-colors cursor-pointer flex items-center justify-between gap-3"
+            >
+              <div>
+                <p className="text-xs font-medium text-[#64748B]">
+                  {lang === 'bn' ? 'অপেক্ষমান ডেলিভারি' : 'Pending Orders'}
+                </p>
+                <p className="font-mono tabular-nums text-2xl font-bold text-[#111827] mt-0.5">
+                  {data.kpis.pendingOrdersCount}
+                </p>
+              </div>
+              <span className="text-xs font-bold text-[#D70F64] inline-flex items-center gap-1 shrink-0">
+                {lang === 'bn' ? 'পাঠান' : 'Dispatch'} <ChevronRight className="w-3.5 h-3.5" />
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setProductFilter('low_stock');
+                selectTab('products');
+              }}
+              className="text-left rounded-2xl border border-[#F1DCE6] bg-white hover:border-[#D70F64] p-4 transition-colors cursor-pointer flex items-center justify-between gap-3"
+            >
+              <div>
+                <p className="text-xs font-medium text-[#64748B]">
+                  {lang === 'bn' ? 'কম স্টক ভ্যারিয়েন্ট' : 'Low Stock Alerts'}
+                </p>
+                <p className="font-mono tabular-nums text-2xl font-bold text-[#111827] mt-0.5">
+                  {data.kpis.lowStockCount}
+                </p>
+              </div>
+              <span className="text-xs font-bold text-[#D70F64] inline-flex items-center gap-1 shrink-0">
+                {lang === 'bn' ? 'স্টক দেখুন' : 'View Stock'} <ChevronRight className="w-3.5 h-3.5" />
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => selectTab('community')}
+              className="text-left rounded-2xl border border-[#F1DCE6] bg-white hover:border-[#D70F64] p-4 transition-colors cursor-pointer flex items-center justify-between gap-3"
+            >
+              <div>
+                <p className="text-xs font-medium text-[#64748B]">
+                  {lang === 'bn' ? 'অপঠিত ক্রেতা মেসেজ' : 'Unread Messages'}
+                </p>
+                <p className="font-mono tabular-nums text-2xl font-bold text-[#111827] mt-0.5">
+                  {unreadMessagesCount}
+                </p>
+              </div>
+              <span className="text-xs font-bold text-[#D70F64] inline-flex items-center gap-1 shrink-0">
+                {lang === 'bn' ? 'দেখুন' : 'Open Inbox'} <ChevronRight className="w-3.5 h-3.5" />
+              </span>
+            </button>
           </div>
 
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
@@ -1402,8 +1617,8 @@ export function AdminDashboardClient({
               { label: lang === 'bn' ? 'লো-স্টক এলার্ট' : 'Low Stock Alerts', value: data.kpis.lowStockCount },
             ].map((card) => (
               <div key={card.label} className="rounded-2xl border border-[#F1DCE6] bg-[#FFF5F9] p-4">
-                <p className="text-[10px] font-bold uppercase tracking-wider text-[#475569]">{card.label}</p>
-                <p className="font-mono text-xl font-bold text-[#111827] mt-1">{card.value}</p>
+                <p className="text-xs font-medium text-[#475569]">{card.label}</p>
+                <p className="font-mono tabular-nums text-xl font-bold text-[#111827] mt-1">{card.value}</p>
               </div>
             ))}
           </div>
@@ -2256,16 +2471,31 @@ export function AdminDashboardClient({
                 }
                 return true;
               })
-              .map((ord) => (
+              .map((ord) => {
+                const quickNextStatus: { status: OrderStatus; label: string } | null =
+                  ord.status === 'pending'
+                    ? { status: 'confirmed', label: lang === 'bn' ? 'নিশ্চিত করুন' : 'Confirm' }
+                    : ord.status === 'confirmed' || ord.status === 'packed'
+                    ? { status: 'out_for_delivery', label: lang === 'bn' ? 'ডেলিভারিতে পাঠান' : 'Dispatch' }
+                    : ord.status === 'out_for_delivery'
+                    ? { status: 'delivered', label: lang === 'bn' ? 'ডেলিভারড মার্ক' : 'Deliver' }
+                    : null;
+                const customerMapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+                  `${ord.deliveryAddress}, ${ord.area}, ${ord.district}, Bangladesh`
+                )}`;
+
+                return (
               <div key={ord.id} className="rounded-2xl border border-[#F1DCE6] bg-white p-5 space-y-3">
                 <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                   <div>
-                    <div className="flex flex-wrap items-center gap-2.5">
-                      <span className="font-mono font-bold text-[#111827]">{ord.orderNumber}</span>
-                      <span className="text-xs px-2.5 py-0.5 rounded-full border border-[#F1DCE6] bg-[#FFF5F9] text-[#D70F64] font-bold">
+                    <div className="flex flex-wrap items-center gap-2 text-xs">
+                      <span className="font-mono tabular-nums font-bold text-[#111827]">{ord.orderNumber}</span>
+                      <span aria-hidden="true">·</span>
+                      <span className="font-bold text-[#D70F64]">
                         {lang === 'bn' ? ORDER_STATUS_META[ord.status].bn : ORDER_STATUS_META[ord.status].en}
                       </span>
-                      <span className="text-xs font-mono text-[#475569]">
+                      <span aria-hidden="true">·</span>
+                      <span className="font-mono text-[#475569]">
                         {ord.paymentMethod.toUpperCase()} ({ord.paymentStatus})
                       </span>
                     </div>
@@ -2275,9 +2505,19 @@ export function AdminDashboardClient({
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="font-mono font-bold text-[#111827] mr-2">
+                    <span className="font-mono tabular-nums font-bold text-[#111827] mr-1">
                       {formatBdt(ord.totalBdt, lang)}
                     </span>
+                    {quickNextStatus ? (
+                      <button
+                        type="button"
+                        data-testid={`quick-order-advance-${ord.id}`}
+                        onClick={() => void updateOrderStatus(ord.id, quickNextStatus.status)}
+                        className="rounded-xl bg-[#D70F64] hover:bg-[#B80B54] text-white px-3 py-1.5 text-xs font-bold cursor-pointer whitespace-nowrap transition-colors"
+                      >
+                        {quickNextStatus.label}
+                      </button>
+                    ) : null}
                     <select
                       value={ord.status}
                       onChange={(e) => void updateOrderStatus(ord.id, e.target.value as OrderStatus)}
@@ -2306,16 +2546,26 @@ export function AdminDashboardClient({
                         </option>
                       ))}
                     </select>
+                    <a
+                      href={customerMapUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="rounded-xl border border-[#F1DCE6] bg-[#FFF5F9] hover:border-[#D70F64] text-[#111827] px-3 py-1.5 text-xs font-semibold inline-flex items-center gap-1 whitespace-nowrap"
+                    >
+                      <MapPin className="w-3 h-3 text-[#D70F64]" />
+                      <span>{lang === 'bn' ? 'ম্যাপ' : 'Map'}</span>
+                    </a>
                     <Link
                       href={`/track-order?order=${encodeURIComponent(ord.orderNumber)}&token=${encodeURIComponent(ord.trackingToken)}`}
-                      className="rounded-full border border-[#D70F64] text-[#D70F64] hover:bg-[#FFF5F9] px-3.5 py-1.5 text-xs font-bold uppercase"
+                      className="rounded-xl border border-[#D70F64] text-[#D70F64] hover:bg-[#FFF5F9] px-3 py-1.5 text-xs font-bold whitespace-nowrap"
                     >
                       {lang === 'bn' ? 'ইনভয়েস' : 'Invoice'}
                     </Link>
                   </div>
                 </div>
               </div>
-            ))}
+                );
+              })}
           </div>
 
           <div className="space-y-3">
@@ -3812,7 +4062,7 @@ export function AdminDashboardClient({
                   onChange={(e) =>
                     setSettingsDraft({ ...settingsDraft, storeLat: Number(e.target.value) || 23.7937 })
                   }
-                  className="w-full rounded-xl border border-[#F1DCE6] px-3 py-2 text-xs font-mono"
+                  className="w-full rounded-xl border border-[#F1DCE6] px-3 py-2 text-xs font-mono tabular-nums"
                 />
               </div>
               <div>
@@ -3824,7 +4074,86 @@ export function AdminDashboardClient({
                   onChange={(e) =>
                     setSettingsDraft({ ...settingsDraft, storeLng: Number(e.target.value) || 90.4066 })
                   }
-                  className="w-full rounded-xl border border-[#F1DCE6] px-3 py-2 text-xs font-mono"
+                  className="w-full rounded-xl border border-[#F1DCE6] px-3 py-2 text-xs font-mono tabular-nums"
+                />
+              </div>
+            </div>
+
+            {/* Visual Google Maps Store Pin Picker & Hub Presets */}
+            <div className="rounded-2xl border border-[#F1DCE6] bg-[#FFF5F9] p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs font-bold text-[#111827] flex items-center gap-1.5">
+                  <MapPin className="w-3.5 h-3.5 text-[#D70F64]" />
+                  <span>{lang === 'bn' ? 'লাইভ স্টোর ডিসপ্যাচ গুগল ম্যাপ প্রিভিউ' : 'Live Store Dispatch Pin (Google Maps)'}</span>
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {BANGLADESH_DELIVERY_HUBS.slice(0, 5).map((hub) => (
+                    <button
+                      key={hub.id}
+                      type="button"
+                      onClick={() =>
+                        setSettingsDraft({
+                          ...settingsDraft,
+                          storeLat: hub.lat,
+                          storeLng: hub.lng,
+                        })
+                      }
+                      className="rounded-lg bg-white hover:bg-[#D70F64] hover:text-white border border-[#F1DCE6] px-2.5 py-1 text-[11px] font-semibold text-[#111827] cursor-pointer transition-colors"
+                    >
+                      {hub.area}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={storeMapPaste}
+                  onChange={(e) => setStoreMapPaste(e.target.value)}
+                  placeholder={
+                    lang === 'bn'
+                      ? 'গুগল ম্যাপ শেয়ার লিংক বা lat,lng পেস্ট করুন...'
+                      : 'Paste Google Maps link or lat,lng to move pin...'
+                  }
+                  className="flex-1 rounded-xl border border-[#F1DCE6] bg-white px-3 py-2 text-xs outline-none focus:border-[#D70F64]"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const parsed = parseGoogleMapsInput(storeMapPaste);
+                    if (!parsed) {
+                      showToast(
+                        lang === 'bn'
+                          ? 'সঠিক গুগল ম্যাপ লিংক বা কো-অর্ডিনেট দিন'
+                          : 'Paste a valid Google Maps link or coordinates'
+                      );
+                      return;
+                    }
+                    setSettingsDraft({
+                      ...settingsDraft,
+                      storeLat: Number(parsed.lat.toFixed(4)),
+                      storeLng: Number(parsed.lng.toFixed(4)),
+                    });
+                    setStoreMapPaste('');
+                    showToast(lang === 'bn' ? 'স্টোর ম্যাপ পিন আপডেট হয়েছে — সেভ করুন' : 'Store pin updated — click Save below');
+                  }}
+                  className="rounded-xl bg-[#111827] hover:bg-[#D70F64] text-white px-3.5 py-2 text-xs font-bold cursor-pointer whitespace-nowrap"
+                >
+                  {lang === 'bn' ? 'পিন বসান' : 'Apply Pin'}
+                </button>
+              </div>
+
+              <div
+                data-testid="admin-settings-google-map"
+                className="w-full h-44 rounded-xl overflow-hidden border border-[#F1DCE6] bg-white"
+              >
+                <iframe
+                  title="Admin Store Pin Google Maps Preview"
+                  src={`https://maps.google.com/maps?q=${Number(settingsDraft.storeLat || 23.7937).toFixed(4)},${Number(settingsDraft.storeLng || 90.4066).toFixed(4)}&hl=${lang === 'bn' ? 'bn' : 'en'}&z=15&output=embed`}
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                  className="w-full h-full border-0"
                 />
               </div>
             </div>
@@ -4034,6 +4363,8 @@ export function AdminDashboardClient({
       {tab === 'integrations' ? (
         <AdminIntegrationsPanel lang={lang} originUrl={originUrl} showToast={showToast} />
       ) : null}
+        </div>
+      </div>
     </div>
   );
 }

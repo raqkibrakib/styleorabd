@@ -3,7 +3,7 @@
 import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { AlertCircle, CheckCircle2, Crosshair, Loader2, Lock, MapPin, ShieldCheck, Smartphone, Truck } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Copy, Crosshair, ExternalLink, Loader2, Lock, MapPin, ShieldCheck, Smartphone, Truck } from 'lucide-react';
 import { useStore } from '@/components/StoreProvider';
 import { FreeBangladeshMap } from '@/components/FreeBangladeshMap';
 import { authFetch } from '@/lib/auth-client';
@@ -23,7 +23,13 @@ function CheckoutInner() {
     user,
     deliveryLocation,
     detectingLocation,
+    gpsStatus,
+    wifiSyncWaiting,
+    startWifiSyncSession,
+    getWifiSyncUrl,
+    copyWifiSyncUrl,
     detectMyLocation,
+    openLocationPicker,
     cart,
     cartSubtotal,
     shippingZones,
@@ -31,6 +37,11 @@ function CheckoutInner() {
     clearCart,
     showToast,
   } = useStore();
+  const [inIframe, setInIframe] = useState(false);
+
+  useEffect(() => {
+    setInIframe(typeof window !== 'undefined' && window.self !== window.top);
+  }, []);
 
   const [savedAddresses, setSavedAddresses] = useState<Address[]>([]);
   const [customerName, setCustomerName] = useState('');
@@ -55,10 +66,10 @@ function CheckoutInner() {
   useEffect(() => {
     setDistrict(deliveryLocation.district || 'Dhaka');
     setArea(deliveryLocation.area || 'Banani');
-    if (deliveryLocation.detectedAddress && !deliveryAddress) {
-      setDeliveryAddress(deliveryLocation.detectedAddress);
+    if (deliveryLocation.detectedAddress) {
+      setDeliveryAddress((prev) => prev || deliveryLocation.detectedAddress || '');
     }
-  }, [deliveryLocation.district, deliveryLocation.area, deliveryLocation.detectedAddress, deliveryAddress]);
+  }, [deliveryLocation.district, deliveryLocation.area, deliveryLocation.detectedAddress]);
 
   useEffect(() => {
     if (user) {
@@ -290,38 +301,90 @@ function CheckoutInner() {
                   ? '১. ক্রেতার নাম ও ডেলিভারি ঠিকানা (বাংলাদেশ)'
                   : '1. Customer & Delivery Address (Bangladesh)'}
               </h2>
-              <button
-                type="button"
-                data-testid="checkout-auto-detect-btn"
-                disabled={detectingLocation}
-                onClick={async () => {
-                  const detected = await detectMyLocation(false);
-                  if (detected) {
-                    setDistrict(detected.district);
-                    setArea(detected.area);
-                    if (!deliveryAddress.trim() && detected.detectedAddress) {
-                      setDeliveryAddress(detected.detectedAddress);
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  data-testid="checkout-auto-detect-btn"
+                  disabled={detectingLocation}
+                  onClick={async () => {
+                    const detected = await detectMyLocation(false);
+                    if (detected) {
+                      setDistrict(detected.district);
+                      setArea(detected.area);
+                      if (!deliveryAddress.trim() && detected.detectedAddress) {
+                        setDeliveryAddress(detected.detectedAddress);
+                      }
                     }
-                  }
-                }}
-                className="inline-flex items-center gap-1.5 rounded-full bg-[#111827] hover:bg-[#D70F64] disabled:opacity-70 text-white px-3.5 py-1.5 text-[11px] font-bold transition-colors cursor-pointer"
-              >
-                {detectingLocation ? (
-                  <Loader2 className="w-3.5 h-3.5 animate-spin text-[#F9C823]" />
-                ) : (
-                  <Crosshair className="w-3.5 h-3.5 text-[#F9C823]" />
-                )}
-                <span>
-                  {detectingLocation
-                    ? lang === 'bn'
-                      ? 'লোকেশন খুঁজছে...'
-                      : 'Detecting...'
-                    : lang === 'bn'
-                    ? 'জিপিএস দিয়ে ঠিকানা অটো-ফিল'
-                    : 'Auto-Fill via GPS'}
-                </span>
-              </button>
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#111827] hover:bg-[#D70F64] disabled:opacity-70 text-white px-3.5 py-1.5 text-[11px] font-bold transition-colors cursor-pointer"
+                >
+                  {detectingLocation ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-[#F9C823]" />
+                  ) : (
+                    <Crosshair className="w-3.5 h-3.5 text-[#F9C823]" />
+                  )}
+                  <span>
+                    {detectingLocation
+                      ? lang === 'bn'
+                        ? 'লোকেশন খুঁজছে...'
+                        : 'Detecting...'
+                      : lang === 'bn'
+                      ? 'জিপিএস দিয়ে ঠিকানা অটো-ফিল'
+                      : 'Auto-Fill via GPS'}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="checkout-open-picker-btn"
+                  onClick={openLocationPicker}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-[#F1DCE6] bg-[#FFF5F9] hover:border-[#D70F64] text-[#D70F64] px-3 py-1.5 text-[11px] font-bold transition-colors cursor-pointer"
+                >
+                  <MapPin className="w-3.5 h-3.5" />
+                  <span>{lang === 'bn' ? 'ম্যাপ পিকার' : 'Map Picker'}</span>
+                </button>
+              </div>
             </div>
+            {(gpsStatus.state === 'approximate' ||
+              gpsStatus.state === 'denied' ||
+              gpsStatus.state === 'unavailable') ? (
+              <div
+                data-testid="checkout-gps-guidance"
+                className="rounded-xl bg-[#FFFBEB] border border-[#FDE68A] px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#78350F]"
+              >
+                <span className="flex-1 min-w-[200px] leading-snug">
+                  {gpsStatus.message ||
+                    (lang === 'bn'
+                      ? 'সঠিক বাসার জন্য নিচে এলাকা লিখুন, ম্যাপ পিকার খুলুন, অথবা ফোনে GPS সিঙ্ক লিংক ব্যবহার করুন।'
+                      : 'Enter your area below, open Map Picker, or sync live GPS from full tab/phone.')}
+                </span>
+                <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => void copyWifiSyncUrl()}
+                    className="rounded-lg border border-[#E2E8F0] bg-white hover:bg-[#FFF5F9] text-[#111827] px-2.5 py-1 font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                  >
+                    <Copy className="w-3 h-3 text-[#D70F64]" />
+                    <span>{lang === 'bn' ? 'ফোনের GPS লিংক' : 'Copy Phone Link'}</span>
+                  </button>
+                  {inIframe ? (
+                    <a
+                      href={getWifiSyncUrl()}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => startWifiSyncSession()}
+                      className="rounded-full bg-[#111827] hover:bg-[#D70F64] text-white px-2.5 py-1 font-bold inline-flex items-center gap-1 whitespace-nowrap"
+                    >
+                      {wifiSyncWaiting ? (
+                        <Loader2 className="w-3 h-3 animate-spin text-[#F9C823]" />
+                      ) : (
+                        <ExternalLink className="w-3 h-3 text-[#F9C823]" />
+                      )}
+                      <span>{lang === 'bn' ? 'ফুল ট্যাবে আসল GPS নিন' : 'Full-Tab GPS'}</span>
+                    </a>
+                  ) : null}
+                </div>
+              </div>
+            ) : null}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-semibold text-[#475569] mb-1">
@@ -378,6 +441,12 @@ function CheckoutInner() {
                   }}
                   className="w-full rounded-xl border border-[#F1DCE6] bg-white px-3.5 py-2.5 text-sm outline-none focus:border-[#D70F64]"
                 >
+                  {district &&
+                  !BANGLADESH_DISTRICTS.includes(
+                    district as (typeof BANGLADESH_DISTRICTS)[number]
+                  ) ? (
+                    <option value={district}>{district}</option>
+                  ) : null}
                   {BANGLADESH_DISTRICTS.map((d) => (
                     <option key={d} value={d}>
                       {d}

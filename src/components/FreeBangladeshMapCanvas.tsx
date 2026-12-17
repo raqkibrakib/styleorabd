@@ -3,6 +3,7 @@
 import React, { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { Crosshair } from 'lucide-react';
 import type { DeliveryHubPoint } from '@/lib/bangladesh';
 import type { Lang } from '@/types/fashion';
 
@@ -19,9 +20,11 @@ interface FreeBangladeshMapCanvasProps {
   userLat?: number;
   userLng?: number;
   userLabel?: string;
+  isApproximate?: boolean;
   selectedHubId?: string;
   onSelectHub?: (hub: DeliveryHubPoint) => void;
   onPickCoordinates?: (lat: number, lng: number) => void;
+  onLocateMe?: () => void;
   heightClassName?: string;
 }
 
@@ -59,9 +62,11 @@ export default function FreeBangladeshMapCanvas({
   userLat,
   userLng,
   userLabel,
+  isApproximate = false,
   selectedHubId,
   onSelectHub,
   onPickCoordinates,
+  onLocateMe,
   heightClassName = 'h-[320px] sm:h-[360px]',
 }: FreeBangladeshMapCanvasProps) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -192,29 +197,41 @@ export default function FreeBangladeshMapCanvas({
         }
       ).addTo(group);
     } else {
-      // 4. Optional customer destination pin if distinct from flagship
-      const sameAsFlagship =
-        Math.abs(focusLat - flagshipLat) < 0.002 && Math.abs(focusLng - flagshipLng) < 0.002;
-      if (destinationLabel && !sameAsFlagship) {
-        const destMarker = L.marker([focusLat, focusLng], {
-          icon: makePinIcon('#F59E0B', destinationLabel, true),
-        });
-        destMarker.bindPopup(
-          `<div style="font-family:sans-serif;">
-            <strong style="color:#111827;font-size:12px;">${destinationLabel}</strong>
-          </div>`
-        );
-        destMarker.addTo(group);
-      }
+      // 4. Draggable customer destination pin whenever user coordinates aren't explicitly pinned
+      const destMarker = L.marker([focusLat, focusLng], {
+        draggable: Boolean(onPickRef.current),
+        icon: makePinIcon(
+          '#F59E0B',
+          destinationLabel || (lang === 'bn' ? 'ডেলিভারি পিন' : 'Delivery Pin'),
+          true
+        ),
+      });
+      destMarker.bindPopup(
+        `<div style="font-family:sans-serif;min-width:160px;">
+          <strong style="color:#111827;font-size:12px;">${
+            destinationLabel || (lang === 'bn' ? 'ডেলিভারি পিন' : 'Delivery Pin')
+          }</strong>
+          <p style="margin:3px 0 0;font-size:10px;color:#475569;">${focusLat.toFixed(4)}, ${focusLng.toFixed(4)}</p>
+        </div>`
+      );
+      destMarker.on('dragend', () => {
+        const pos = destMarker.getLatLng();
+        onPickRef.current?.(pos.lat, pos.lng);
+      });
+      destMarker.addTo(group);
     }
 
     const targetLat = typeof userLat === 'number' ? userLat : focusLat;
     const targetLng = typeof userLng === 'number' ? userLng : focusLng;
-    map.setView(
-      [targetLat, targetLng],
-      typeof userLat === 'number' ? 14 : targetLat < 23 || targetLat > 24.4 ? 11 : 12,
-      { animate: false }
-    );
+    const targetZoom =
+      typeof userLat === 'number'
+        ? isApproximate
+          ? 12
+          : 15
+        : targetLat < 23 || targetLat > 24.4
+        ? 11
+        : 12;
+    map.setView([targetLat, targetLng], targetZoom, { animate: false });
   }, [
     destinationLabel,
     flagshipAddress,
@@ -224,6 +241,7 @@ export default function FreeBangladeshMapCanvas({
     focusLat,
     focusLng,
     hubs,
+    isApproximate,
     lang,
     onSelectHub,
     selectedHubId,
@@ -242,9 +260,20 @@ export default function FreeBangladeshMapCanvas({
       {onPickCoordinates ? (
         <div className="pointer-events-none absolute top-2.5 right-2.5 z-[400] rounded-lg bg-[#111827]/85 text-white px-2.5 py-1 text-[10px] font-semibold shadow-sm">
           {lang === 'bn'
-            ? 'ম্যাপে ক্লিক করে বা নীল পিন সরিয়ে লোকেশন ঠিক করুন'
-            : 'Click map or drag blue pin to pinpoint GPS'}
+            ? 'ম্যাপে ট্যাপ বা পিন ড্র্যাগ করে বাসার দরজায় সেট করুন'
+            : 'Tap map or drag pin to pinpoint your delivery doorstep'}
         </div>
+      ) : null}
+      {onLocateMe ? (
+        <button
+          type="button"
+          onClick={onLocateMe}
+          aria-label={lang === 'bn' ? 'আমার লোকেশন (Locate Me)' : 'Locate Me'}
+          className="absolute bottom-3 left-3 z-[400] inline-flex items-center gap-1.5 rounded-full bg-[#111827] hover:bg-[#D70F64] text-white px-3 py-1.5 text-[11px] font-bold shadow-lg border border-white/20 transition-colors cursor-pointer"
+        >
+          <Crosshair className="w-3.5 h-3.5 text-[#F9C823]" />
+          <span>{lang === 'bn' ? 'Locate Me' : 'Locate Me'}</span>
+        </button>
       ) : null}
     </div>
   );

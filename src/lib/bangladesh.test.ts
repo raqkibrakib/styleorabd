@@ -5,6 +5,7 @@ import {
   isBangladeshCoordinate,
   normalizeBangladeshDistrict,
   resolveBangladeshCoordinates,
+  searchBangladeshPlaces,
 } from './bangladesh';
 
 test('normalizeBangladeshDistrict maps historical & Nominatim spellings cleanly', () => {
@@ -60,3 +61,112 @@ test('findNearestBangladeshLocation flags outside-Bangladesh GPS without snappin
   assert.equal(loc.area, 'Banani');
   assert.equal(loc.formattedAddress, 'Mountain View, California');
 });
+
+test('findNearestBangladeshLocation keeps Narayanganj & Gazipur/Tongi instead of forcing Dhaka', () => {
+  const narayanganj = findNearestBangladeshLocation(23.6238, 90.5, {
+    district: 'Narayanganj District',
+    area: 'Chashara',
+  });
+  assert.equal(narayanganj.district, 'Narayanganj');
+  assert.equal(narayanganj.area, 'Chashara');
+  assert.equal(narayanganj.deliveryFeeBdt, 130);
+
+  const tongiOffline = findNearestBangladeshLocation(23.8975, 90.4027);
+  assert.equal(tongiOffline.district, 'Gazipur');
+  assert.equal(tongiOffline.deliveryFeeBdt, 130);
+});
+
+test('findNearestBangladeshLocation resolves Savar as Savar even when OSM returns Dhaka District', () => {
+  const savar = findNearestBangladeshLocation(23.8583, 90.2667, {
+    district: 'Dhaka District',
+    town: 'Savar',
+    county: 'Savar Subdistrict',
+    area: 'Dokkhinpara',
+  });
+  assert.equal(savar.district, 'Savar');
+  assert.equal(savar.area, 'Dokkhinpara');
+  assert.equal(savar.deliveryFeeBdt, 130);
+});
+
+test('findNearestBangladeshLocation resolves specific Dhaka neighborhoods when reverse-geo fails or returns noise', () => {
+  const motijheel = findNearestBangladeshLocation(23.733, 90.4172, {
+    district: 'Dhaka District',
+    area: 'Dhaka South City Corporation',
+  });
+  assert.equal(motijheel.district, 'Dhaka');
+  assert.equal(motijheel.area, 'Motijheel');
+
+  const bashundhara = findNearestBangladeshLocation(23.8191, 90.4526, {
+    district: 'Dhaka Metropolitan',
+    area: 'Ward 17',
+  });
+  assert.equal(bashundhara.district, 'Dhaka');
+  assert.equal(bashundhara.area, 'Bashundhara R/A');
+});
+
+test('findNearestBangladeshLocation marks IP precision as Dhaka City without falsely snapping to Old Dhaka', () => {
+  const ipCentroid = findNearestBangladeshLocation(23.7104, 90.4074, {
+    district: 'Dhaka',
+    area: 'Dhaka',
+    town: 'Dhaka',
+    precision: 'ip',
+  });
+  assert.equal(ipCentroid.district, 'Dhaka');
+  assert.equal(ipCentroid.area, 'Dhaka City');
+  assert.notEqual(ipCentroid.area, 'Old Dhaka');
+  assert.equal(ipCentroid.isApproximate, true);
+
+  // Real GPS at the exact Old Dhaka coordinates must still resolve Old Dhaka
+  const gpsOldDhaka = findNearestBangladeshLocation(23.7109, 90.4074, {
+    district: 'Dhaka District',
+    precision: 'gps',
+  });
+  assert.equal(gpsOldDhaka.area, 'Old Dhaka');
+  assert.equal(gpsOldDhaka.isApproximate, false);
+});
+
+test('searchBangladeshPlaces returns instant English and Bengali neighborhood matches', () => {
+  const mirpurHits = searchBangladeshPlaces('Mirpur');
+  assert.ok(mirpurHits.some((h) => h.area === 'Mirpur 10' && h.district === 'Dhaka'));
+
+  const bnHits = searchBangladeshPlaces('উত্তরা');
+  assert.ok(bnHits.some((h) => h.area.includes('Uttara') && h.district === 'Dhaka'));
+
+  const savarHits = searchBangladeshPlaces('Savar');
+  assert.ok(savarHits.some((h) => h.district === 'Savar'));
+
+  const sadMusaHits = searchBangladeshPlaces('sad musa');
+  assert.ok(sadMusaHits.length > 0);
+  assert.ok(sadMusaHits[0].area.includes('Saad Musa'));
+  assert.equal(sadMusaHits[0].district, 'Dhaka');
+  assert.ok(Math.abs(sadMusaHits[0].lat - 23.818) < 0.01);
+
+  const bnSadMusa = searchBangladeshPlaces('সাদ মুসা');
+  assert.ok(bnSadMusa.some((h) => h.area.includes('Saad Musa')));
+
+  const resolvedSadMusa = resolveBangladeshCoordinates('Dhaka', 'sad musa');
+  assert.ok(Math.abs(resolvedSadMusa.lat - 23.818) < 0.01);
+  assert.ok(Math.abs(resolvedSadMusa.lng - 90.42) < 0.01);
+
+  // Unlocalized IP gateway coordinates in Dhaka should stay Dhaka City rather than inventing Banani/Gulshan/Tejgaon
+  const ipPopDhaka = findNearestBangladeshLocation(23.7925, 90.4175, {
+    district: 'Dhaka',
+    area: 'Tejgaon',
+    town: 'Dhaka',
+    precision: 'ip',
+  });
+  assert.equal(ipPopDhaka.area, 'Dhaka City');
+  assert.equal(ipPopDhaka.isApproximate, true);
+
+  // Coarse (~1km Wi-Fi/Cell) signal should preserve neighborhood while flagging isApproximate = true
+  const coarseKuril = findNearestBangladeshLocation(23.818, 90.42, {
+    district: 'Dhaka District',
+    area: 'Kuril',
+    precision: 'coarse',
+  });
+  assert.equal(coarseKuril.district, 'Dhaka');
+  assert.equal(coarseKuril.area, 'Kuril');
+  assert.equal(coarseKuril.isApproximate, true);
+});
+
+

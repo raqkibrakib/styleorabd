@@ -211,7 +211,7 @@ export function HeaderSearchOverlay({
         className="fixed inset-0 bg-black/35 backdrop-blur-[1px] z-30"
       />
 
-      <div className="relative z-40 bg-white border-b border-[#F1DCE6] text-[#111827] shadow-xl">
+      <div className="relative z-40 bg-white border-b border-[#F1DCE6] text-[#111827] shadow-xl animate-dropdown-in">
         <div className="mx-auto max-w-4xl px-4 sm:px-6 py-4 space-y-4">
           {/* Primary Search Input Bar */}
           <div
@@ -387,9 +387,10 @@ export function HeaderSearchOverlay({
                         data-testid={`header-result-item-${product.id}`}
                         onMouseEnter={() => setActiveIndex(idx)}
                         onClick={() => navigateToProduct(product)}
-                        className={`w-full text-left flex items-center gap-3 p-2.5 rounded-2xl border transition-colors cursor-pointer ${
+                        style={{ animationDelay: `${idx * 35}ms` }}
+                        className={`w-full text-left flex items-center gap-3 p-2.5 rounded-2xl border transition-all duration-200 cursor-pointer animate-fade-up ${
                           isHighlighted
-                            ? 'bg-[#FFF5F9] border-[#D70F64] shadow-xs'
+                            ? 'bg-[#FFF5F9] border-[#D70F64] shadow-xs -translate-y-0.5'
                             : 'bg-white border-[#F1DCE6] hover:border-[#D70F64]/60 hover:bg-[#FFF5F9]/50'
                         }`}
                       >

@@ -33,7 +33,6 @@ export function ProductCard({ product }: { product: Product }) {
 
   const isWishlisted = wishlistIds.includes(product.id);
   const secondImage = product.galleryImages?.[1]?.imageUrl || product.mainImageUrl;
-  const displayImage = hovered ? secondImage : product.mainImageUrl;
 
   const activeVariants = useMemo(
     () => product.variants.filter((v) => v.isActive && v.stockQuantity > 0),
@@ -72,26 +71,40 @@ export function ProductCard({ product }: { product: Product }) {
     window.setTimeout(() => setJustAdded(false), 1200);
   };
 
+  const hasSecondImage = Boolean(secondImage && secondImage !== product.mainImageUrl);
+
   return (
     <>
       <article
         data-testid="product-card"
-        className="group flex flex-col rounded-2xl bg-white transition-all duration-200 hover:-translate-y-0.5"
+        className="group flex flex-col rounded-2xl bg-white transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1"
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
       >
         {/* Colorful border strictly around the product image only */}
         <div
-          className={`rounded-2xl p-[3px] ${theme.frameGradient} shadow-xs group-hover:shadow-md transition-shadow duration-200`}
+          className={`rounded-2xl p-[3px] ${theme.frameGradient} shadow-xs group-hover:shadow-lg transition-shadow duration-300`}
         >
           <div className={`relative aspect-square w-full overflow-hidden rounded-[13px] ${theme.softTint}`}>
-            <Link href={`/products/${product.slug}`} className="block w-full h-full">
+            <Link href={`/products/${product.slug}`} className="block relative w-full h-full">
               <img
-                src={displayImage}
+                src={product.mainImageUrl}
                 alt={title}
                 referrerPolicy="no-referrer"
-                className="w-full h-full object-cover object-top transition-transform duration-300 group-hover:scale-105"
+                className={`w-full h-full object-cover object-top transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.05] ${
+                  hovered && hasSecondImage ? 'opacity-0' : 'opacity-100'
+                }`}
               />
+              {hasSecondImage ? (
+                <img
+                  src={secondImage}
+                  alt={title}
+                  referrerPolicy="no-referrer"
+                  className={`absolute inset-0 w-full h-full object-cover object-top transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.05] ${
+                    hovered ? 'opacity-100' : 'opacity-0'
+                  }`}
+                />
+              ) : null}
             </Link>
 
             {product.discountPercentage > 0 ? (
@@ -109,10 +122,12 @@ export function ProductCard({ product }: { product: Product }) {
                 type="button"
                 onClick={() => void toggleWishlist(product.id)}
                 aria-label={lang === 'bn' ? 'উইশলিস্টে রাখুন' : 'Save to wishlist'}
-                className="p-1.5 rounded-full bg-white/95 hover:bg-[#FFF5F9] text-[#111827] shadow-sm cursor-pointer transition-colors"
+                className="p-1.5 rounded-full bg-white/95 hover:bg-[#FFF5F9] text-[#111827] shadow-sm cursor-pointer transition-transform duration-200 hover:scale-110 active:scale-90"
               >
                 <Heart
-                  className={`w-3.5 h-3.5 ${isWishlisted ? 'fill-[#D70F64] text-[#D70F64]' : ''}`}
+                  className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                    isWishlisted ? 'fill-[#D70F64] text-[#D70F64] animate-pop' : ''
+                  }`}
                 />
               </button>
               <button
@@ -122,7 +137,7 @@ export function ProductCard({ product }: { product: Product }) {
                   setQuickViewOpen(true);
                 }}
                 aria-label={lang === 'bn' ? `দ্রুত দেখুন: ${title}` : `Quick view ${product.name}`}
-                className="p-1.5 rounded-full bg-white/95 hover:bg-[#FFF5F9] text-[#111827] shadow-sm cursor-pointer transition-colors"
+                className="p-1.5 rounded-full bg-white/95 hover:bg-[#FFF5F9] text-[#111827] shadow-sm cursor-pointer transition-all duration-200 hover:scale-110 active:scale-90"
                 title={lang === 'bn' ? 'দ্রুত প্রিভিউ' : 'Quick View'}
               >
                 <Eye className="w-3.5 h-3.5" />
@@ -229,10 +244,10 @@ export function ProductCard({ product }: { product: Product }) {
                   ? `কার্টে যোগ করুন: ${title}`
                   : `Add to Cart: ${product.name}`
               }
-              className={`w-full rounded-xl py-2 px-2.5 text-[11px] font-bold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${
+              className={`w-full rounded-xl py-2 px-2.5 text-[11px] font-bold inline-flex items-center justify-center gap-1.5 transition-all duration-200 cursor-pointer active:scale-[0.97] disabled:opacity-50 disabled:cursor-not-allowed ${
                 justAdded
-                  ? 'bg-emerald-600 text-white'
-                  : 'bg-[#D70F64] hover:bg-[#B80B54] text-white shadow-2xs'
+                  ? 'bg-emerald-600 text-white animate-pop'
+                  : 'bg-[#D70F64] hover:bg-[#B80B54] text-white shadow-2xs hover:shadow-sm'
               }`}
             >
               {justAdded ? (
