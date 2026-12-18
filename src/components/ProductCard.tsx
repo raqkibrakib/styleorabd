@@ -14,7 +14,13 @@ import {
   toBengaliDigits,
 } from '@/lib/bangladesh';
 
-export function ProductCard({ product }: { product: Product }) {
+export function ProductCard({
+  product,
+  edgeGlitter = true,
+}: {
+  product: Product;
+  edgeGlitter?: boolean;
+}) {
   const { lang, wishlistIds, toggleWishlist, addToCart } = useStore();
   const [hovered, setHovered] = useState(false);
   const [selectedSize, setSelectedSize] = useState<string | null>(null);
@@ -83,7 +89,9 @@ export function ProductCard({ product }: { product: Product }) {
       >
         {/* Colorful border strictly around the product image only */}
         <div
-          className={`rounded-2xl p-[3px] ${theme.frameGradient} shadow-xs group-hover:shadow-lg transition-shadow duration-300`}
+          className={`rounded-2xl p-[3px] ${
+            edgeGlitter ? 'samsung-edge-glitter-frame' : theme.frameGradient
+          } shadow-xs group-hover:shadow-lg transition-shadow duration-300`}
         >
           <div className={`relative aspect-square w-full overflow-hidden rounded-[13px] ${theme.softTint}`}>
             <Link href={`/products/${product.slug}`} className="block relative w-full h-full">

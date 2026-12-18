@@ -452,7 +452,28 @@ const DHAKA_NEIGHBORHOOD_ENTRIES: Array<{
     lat: 23.818,
     lng: 90.42,
   },
-  { key: 'kuril', label: 'Kuril', bn: 'কুড়িল / বিশ্বরোড', aliases: ['kuril biswa road', 'kuril flyover'], lat: 23.8194, lng: 90.4206 },
+  {
+    key: 'kuril',
+    label: 'Kuril',
+    bn: 'কুড়িল / বিশ্বরোড',
+    aliases: [
+      'kuril biswa road',
+      'kuril biswaroad',
+      'kuril bishwaroad',
+      'kuril bishwa road',
+      'kuril chowrasta',
+      'kuril flyover',
+      'kuril road',
+      'কুড়িল',
+      'কুড়িল',
+      'কুড়িল বিশ্বরোড',
+      'কুড়িল বিশ্বরোড',
+      'কুড়িল ফ্লাইওভার',
+      'কুড়িল ফ্লাইওভার',
+    ],
+    lat: 23.8194,
+    lng: 90.4206,
+  },
   { key: 'kuratoli', label: 'Kuratoli', bn: 'কুরাতলি', aliases: ['kuratuli', 'kuratoli bazar'], lat: 23.8205, lng: 90.423 },
   { key: 'khilkhet', label: 'Khilkhet', bn: 'খিলক্ষেত', lat: 23.8315, lng: 90.4242 },
   { key: 'vatara', label: 'Vatara', bn: 'ভাটারা', aliases: ['bhatara', 'nadda', 'notun bazar'], lat: 23.7979, lng: 90.4268 },
@@ -537,8 +558,8 @@ export function normalizeRomanizedSearchQuery(input: string): string {
 }
 
 export function searchBangladeshPlaces(query: string, limit = 7): BangladeshPlaceSuggestion[] {
-  const q = query.trim().toLowerCase().replace(/’/g, "'");
-  const qNorm = normalizeRomanizedSearchQuery(query);
+  const q = query.trim().toLowerCase().replace(/’/g, "'").normalize('NFC');
+  const qNorm = normalizeRomanizedSearchQuery(query).normalize('NFC');
   if (q.length < 1) return [];
 
   const catalog: BangladeshPlaceSuggestion[] = [
@@ -952,6 +973,8 @@ export function findNearestBangladeshLocation(
   let resolvedArea: string;
   let finalLat = lat;
   let finalLng = lng;
+  let finalNearestHub = nearestHub;
+  let finalHubDist = minHubDist;
   if (isIpPrecision) {
     // IP geolocation identifies the user's ISP PoP server rather than their neighborhood.
     // Never pretend a Dhaka ISP gateway district (e.g. Tejgaon/Motijheel/Banani) is the user's home.
@@ -959,6 +982,17 @@ export function findNearestBangladeshLocation(
       resolvedArea = 'Dhaka City';
       finalLat = 23.7805;
       finalLng = 90.4075;
+      let bestDhakaHub = BANGLADESH_DELIVERY_HUBS[0];
+      let bestDhakaDist = Number.POSITIVE_INFINITY;
+      for (const hub of BANGLADESH_DELIVERY_HUBS) {
+        const d = haversineDistanceKm(finalLat, finalLng, hub.lat, hub.lng);
+        if (d < bestDhakaDist) {
+          bestDhakaDist = d;
+          bestDhakaHub = hub;
+        }
+      }
+      finalNearestHub = bestDhakaHub;
+      finalHubDist = bestDhakaDist;
     } else if (cleanedTown) {
       resolvedArea = cleanedTown;
     } else if (cleanedArea) {
@@ -1001,8 +1035,8 @@ export function findNearestBangladeshLocation(
     district: resolvedDistrict,
     area: resolvedArea,
     formattedAddress,
-    nearestHub,
-    distanceToHubKm: minHubDist,
+    nearestHub: finalNearestHub,
+    distanceToHubKm: finalHubDist,
     deliveryFeeBdt,
     etaEn,
     etaBn,

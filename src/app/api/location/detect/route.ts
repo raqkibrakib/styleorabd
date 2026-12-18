@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import {
   findNearestBangladeshLocation,
+  haversineDistanceKm,
   isBangladeshCoordinate,
   normalizeRomanizedSearchQuery,
   resolveBangladeshCoordinates,
@@ -38,6 +39,7 @@ const ipFallbackSchema = z.object({
 
 interface NominatimAddress {
   house_number?: string;
+  house_name?: string;
   building?: string;
   office?: string;
   shop?: string;
@@ -59,6 +61,7 @@ interface NominatimAddress {
 }
 
 interface NominatimReverseResponse {
+  name?: string;
   display_name?: string;
   address?: NominatimAddress;
 }
@@ -206,7 +209,15 @@ async function reverseGeocodeBest(lat: number, lng: number, zoom = 18): Promise<
         addr.state_district || addr.city || addr.county || addr.state || '';
       const landmark =
         zoom >= 17
-          ? pickCleanLabel(addr.office, addr.commercial, addr.building, addr.amenity, addr.shop)
+          ? pickCleanLabel(
+              data.name,
+              addr.house_name,
+              addr.office,
+              addr.commercial,
+              addr.building,
+              addr.amenity,
+              addr.shop
+            )
           : '';
       const houseNo =
         zoom >= 17 && addr.house_number && addr.house_number.trim().length <= 20
@@ -379,6 +390,47 @@ export async function POST(req: NextRequest) {
   if (parsedSearch.success) {
     const { searchQuery, district } = parsedSearch.data;
     const localMatch = searchBangladeshPlaces(searchQuery, 1)[0];
+    const normalizedQuery = searchQuery.trim().toLowerCase().normalize('NFC');
+    const isStrongLocalMatch = (() => {
+      if (!localMatch) return false;
+      const districtCompatible =
+        !district || district.toLowerCase() === localMatch.district.toLowerCase();
+      if (!districtCompatible) return false;
+      const terms = [
+        localMatch.area,
+        localMatch.label.split(',')[0],
+        localMatch.bnHint,
+        ...(localMatch.aliases || []),
+      ]
+        .filter((t): t is string => Boolean(t))
+        .flatMap((t) => [t, ...t.split('/')])
+        .map((t) => t.trim().toLowerCase().normalize('NFC'))
+        .filter(Boolean);
+      return terms.some(
+        (t) => normalizedQuery === t || (normalizedQuery.length >= 4 && t.includes(normalizedQuery)) || (t.length >= 4 && normalizedQuery.includes(t))
+      );
+    })();
+    const buildLocalResponse = () => {
+      if (!localMatch) return null;
+      const detected = findNearestBangladeshLocation(localMatch.lat, localMatch.lng, {
+        district: district || localMatch.district,
+        area: localMatch.area,
+        formattedAddress: `${localMatch.area}, ${localMatch.district}`,
+      });
+      return NextResponse.json({
+        ok: true,
+        location: detected,
+        geocoder: 'bangladesh-place-catalog',
+      });
+    };
+
+    // Fast-path exact/strong neighborhood matches (e.g. Kuril, কুড়িল, Kuril Biswaroad)
+    // so external geocoders cannot misroute them to another district or suburb.
+    if (isStrongLocalMatch && localMatch && normalizedQuery.split(/\s+/).length <= 3) {
+      const exactResp = buildLocalResponse();
+      if (exactResp) return exactResp;
+    }
+
     const normalizedTerm = normalizeRomanizedSearchQuery(searchQuery);
     const buildBdQuery = (term: string) =>
       term.toLowerCase().includes('bangladesh')
@@ -421,6 +473,14 @@ export async function POST(req: NextRequest) {
       if (top && top.lat && top.lon) {
         const lat = Number(top.lat);
         const lng = Number(top.lon);
+        if (
+          isStrongLocalMatch &&
+          localMatch &&
+          haversineDistanceKm(lat, lng, localMatch.lat, localMatch.lng) > 6
+        ) {
+          const guardedResp = buildLocalResponse();
+          if (guardedResp) return guardedResp;
+        }
         const addr = top.address || {};
         const landmark = pickCleanLabel(
           addr.office,

@@ -114,6 +114,7 @@ test('findNearestBangladeshLocation marks IP precision as Dhaka City without fal
   assert.equal(ipCentroid.district, 'Dhaka');
   assert.equal(ipCentroid.area, 'Dhaka City');
   assert.notEqual(ipCentroid.area, 'Old Dhaka');
+  assert.equal(ipCentroid.nearestHub.id, 'banani-flagship');
   assert.equal(ipCentroid.isApproximate, true);
 
   // Real GPS at the exact Old Dhaka coordinates must still resolve Old Dhaka

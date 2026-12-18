@@ -325,7 +325,13 @@ async function handleManagePost(req: NextRequest) {
       if (typeof s.codEnabled === 'boolean') db.settings.codEnabled = s.codEnabled;
       if (typeof s.bkashEnabled === 'boolean') db.settings.bkashEnabled = s.bkashEnabled;
       if (typeof s.nagadEnabled === 'boolean') db.settings.nagadEnabled = s.nagadEnabled;
+      if (typeof s.rocketEnabled === 'boolean') db.settings.rocketEnabled = s.rocketEnabled;
+      if (typeof s.upayEnabled === 'boolean') db.settings.upayEnabled = s.upayEnabled;
       if (typeof s.sslcommerzEnabled === 'boolean') db.settings.sslcommerzEnabled = s.sslcommerzEnabled;
+      if (typeof s.bkashNumber === 'string') db.settings.bkashNumber = s.bkashNumber.trim().slice(0, 20);
+      if (typeof s.nagadNumber === 'string') db.settings.nagadNumber = s.nagadNumber.trim().slice(0, 20);
+      if (typeof s.rocketNumber === 'string') db.settings.rocketNumber = s.rocketNumber.trim().slice(0, 20);
+      if (typeof s.upayNumber === 'string') db.settings.upayNumber = s.upayNumber.trim().slice(0, 20);
       if (typeof s.autoAssignDelivery === 'boolean') db.settings.autoAssignDelivery = s.autoAssignDelivery;
       if (typeof s.seoTitle === 'string') db.settings.seoTitle = s.seoTitle;
       if (typeof s.seoDescription === 'string') db.settings.seoDescription = s.seoDescription;

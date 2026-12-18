@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { Check, Phone, Printer, Radio, RefreshCw, Search, Truck } from 'lucide-react';
 import { formatBdt, ORDER_STATUS_META, ORDER_STATUS_SEQUENCE } from '@/lib/bangladesh';
+import { getPaymentMethodDisplayName } from '@/lib/payments-ui';
 import { useStore } from '@/components/StoreProvider';
 import { QrCodeCard } from '@/components/QrCodeCard';
 import { FreeBangladeshMap } from '@/components/FreeBangladeshMap';
@@ -198,9 +199,30 @@ function TrackOrderInner() {
               </h2>
               <p className="text-xs text-[#475569] mt-1">
                 {lang === 'bn' ? 'অর্ডারের সময়:' : 'Placed on'}{' '}
-                {new Date(order.createdAt).toLocaleString()} · {order.paymentMethod.toUpperCase()} (
-                {order.paymentStatus.toUpperCase()})
+                {new Date(order.createdAt).toLocaleString()} ·{' '}
+                {getPaymentMethodDisplayName(order.paymentMethod, lang)} (
+                <span className="font-mono font-bold uppercase">{order.paymentStatus}</span>)
               </p>
+              {order.paymentMethod !== 'cod' && (order.payment?.transactionId || order.payment?.senderNumber) ? (
+                <p className="text-[11px] font-mono text-[#111827] mt-1">
+                  {order.payment.senderNumber ? (
+                    <span>
+                      {lang === 'bn' ? 'প্রেরক:' : 'Sender:'} {order.payment.senderNumber}
+                    </span>
+                  ) : null}
+                  {order.payment.senderNumber && order.payment.transactionId ? ' · ' : ''}
+                  {order.payment.transactionId ? (
+                    <span>
+                      TrxID: <strong className="text-[#D70F64]">{order.payment.transactionId}</strong>
+                    </span>
+                  ) : null}
+                  {order.paymentStatus === 'pending' ? (
+                    <span className="text-amber-700 font-sans font-semibold ml-1.5">
+                      · {lang === 'bn' ? 'পেমেন্ট যাচাই চলছে' : 'Awaiting verification'}
+                    </span>
+                  ) : null}
+                </p>
+              ) : null}
             </div>
             <div className="flex flex-wrap items-center gap-2 no-print">
               <button

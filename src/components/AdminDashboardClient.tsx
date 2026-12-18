@@ -957,6 +957,33 @@ export function AdminDashboardClient({
     void loadOverview(true);
   };
 
+  const markOrderPaid = async (order: Order) => {
+    const nextStatus: OrderStatus = order.status === 'pending' ? 'confirmed' : order.status;
+    const trxSuffix = order.payment?.transactionId ? ` (TrxID: ${order.payment.transactionId})` : '';
+    const res = await authFetch('/api/admin/orders', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'update_status',
+        orderId: order.id,
+        status: nextStatus,
+        paymentStatus: 'paid',
+        note: `Payment verified manually via ${order.paymentMethod.toUpperCase()}${trxSuffix}`,
+      }),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      handleAuthError(res.status, json.error);
+      return;
+    }
+    showToast(
+      lang === 'bn'
+        ? `পেমেন্ট নিশ্চিত হয়েছে (${order.orderNumber})`
+        : `Payment marked paid for ${order.orderNumber}`
+    );
+    void loadOverview(true);
+  };
+
   const assignRider = async (orderId: number, mode: 'auto' | 'manual', staffId?: number) => {
     const res = await authFetch('/api/admin/orders', {
       method: 'PATCH',
@@ -2502,12 +2529,38 @@ export function AdminDashboardClient({
                     <p className="text-xs text-[#475569] mt-1">
                       {ord.customerName} ({ord.customerPhone}) · {ord.deliveryAddress}, {ord.area}, {ord.district}
                     </p>
+                    {(ord.payment?.transactionId || ord.payment?.senderNumber) && ord.paymentMethod !== 'cod' ? (
+                      <p className="text-[11px] font-mono text-[#111827] mt-1">
+                        {ord.payment.senderNumber ? (
+                          <span>
+                            {lang === 'bn' ? 'প্রেরক:' : 'Sender:'}{' '}
+                            <strong>{ord.payment.senderNumber}</strong>
+                          </span>
+                        ) : null}
+                        {ord.payment.senderNumber && ord.payment.transactionId ? ' · ' : ''}
+                        {ord.payment.transactionId ? (
+                          <span>
+                            TrxID: <strong className="text-[#D70F64]">{ord.payment.transactionId}</strong>
+                          </span>
+                        ) : null}
+                      </p>
+                    ) : null}
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-mono tabular-nums font-bold text-[#111827] mr-1">
                       {formatBdt(ord.totalBdt, lang)}
                     </span>
+                    {ord.paymentStatus === 'pending' && ord.paymentMethod !== 'cod' ? (
+                      <button
+                        type="button"
+                        data-testid={`mark-order-paid-${ord.id}`}
+                        onClick={() => void markOrderPaid(ord)}
+                        className="rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 text-xs font-bold cursor-pointer whitespace-nowrap transition-colors"
+                      >
+                        {lang === 'bn' ? 'পেইড নিশ্চিত' : 'Mark Paid'}
+                      </button>
+                    ) : null}
                     {quickNextStatus ? (
                       <button
                         type="button"
@@ -4253,34 +4306,79 @@ export function AdminDashboardClient({
                 {lang === 'bn' ? 'পেমেন্ট গেটওয়ে ও অটো-রাইডার' : 'Payment Gateways & Auto-Dispatch'}
               </h2>
               <div className="space-y-3 text-xs">
-                {data.paymentGateways.map((gw) => (
-                  <div key={gw.code} className="rounded-2xl border border-[#F1DCE6] bg-[#FFF5F9] p-3 flex items-center justify-between">
-                    <div>
-                      <p className="font-bold">{lang === 'bn' && gw.nameBn ? gw.nameBn : gw.name}</p>
-                      <p className="text-[#475569]">{gw.configured ? 'Credentials active' : 'Env credentials not set'}</p>
+                {data.paymentGateways.map((gw) => {
+                  const isChecked =
+                    gw.code === 'cod'
+                      ? settingsDraft.codEnabled !== false
+                      : gw.code === 'bkash'
+                      ? settingsDraft.bkashEnabled !== false
+                      : gw.code === 'nagad'
+                      ? settingsDraft.nagadEnabled !== false
+                      : gw.code === 'rocket'
+                      ? settingsDraft.rocketEnabled !== false
+                      : gw.code === 'upay'
+                      ? settingsDraft.upayEnabled !== false
+                      : settingsDraft.sslcommerzEnabled !== false;
+
+                  const walletField: 'bkashNumber' | 'nagadNumber' | 'rocketNumber' | 'upayNumber' | null =
+                    gw.code === 'bkash'
+                      ? 'bkashNumber'
+                      : gw.code === 'nagad'
+                      ? 'nagadNumber'
+                      : gw.code === 'rocket'
+                      ? 'rocketNumber'
+                      : gw.code === 'upay'
+                      ? 'upayNumber'
+                      : null;
+
+                  return (
+                    <div key={gw.code} className="rounded-2xl border border-[#F1DCE6] bg-[#FFF5F9] p-3 space-y-2">
+                      <div className="flex items-center justify-between gap-3">
+                        <div>
+                          <p className="font-bold">{lang === 'bn' && gw.nameBn ? gw.nameBn : gw.name}</p>
+                          <p className="text-[#475569]">
+                            {gw.code === 'cod'
+                              ? lang === 'bn' ? 'সক্রিয়' : 'Always ready'
+                              : gw.liveApiConfigured
+                              ? lang === 'bn' ? 'অফিশিয়াল API সক্রিয়' : 'Live API credentials active'
+                              : gw.configured
+                              ? lang === 'bn' ? 'ম্যানুয়াল সেন্ড মানি + TrxID চালু' : 'Manual Send Money + TrxID active'
+                              : lang === 'bn' ? 'সার্ভার API কী প্রয়োজন' : 'Env credentials not set'}
+                          </p>
+                        </div>
+                        <input
+                          type="checkbox"
+                          checked={isChecked}
+                          onChange={(e) => {
+                            const checked = e.target.checked;
+                            if (gw.code === 'cod') setSettingsDraft({ ...settingsDraft, codEnabled: checked });
+                            if (gw.code === 'bkash') setSettingsDraft({ ...settingsDraft, bkashEnabled: checked });
+                            if (gw.code === 'nagad') setSettingsDraft({ ...settingsDraft, nagadEnabled: checked });
+                            if (gw.code === 'rocket') setSettingsDraft({ ...settingsDraft, rocketEnabled: checked });
+                            if (gw.code === 'upay') setSettingsDraft({ ...settingsDraft, upayEnabled: checked });
+                            if (gw.code === 'sslcommerz') setSettingsDraft({ ...settingsDraft, sslcommerzEnabled: checked });
+                          }}
+                          className="accent-[#D70F64]"
+                        />
+                      </div>
+                      {walletField ? (
+                        <input
+                          type="text"
+                          value={settingsDraft[walletField] || ''}
+                          onChange={(e) =>
+                            setSettingsDraft({ ...settingsDraft, [walletField]: e.target.value })
+                          }
+                          placeholder={
+                            lang === 'bn'
+                              ? `${gw.nameBn} মার্চেন্ট/পার্সোনাল নম্বর (017...)`
+                              : `${gw.name} Personal / Merchant Number (017...)`
+                          }
+                          className="w-full rounded-xl border border-[#F1DCE6] bg-white px-3 py-1.5 font-mono text-xs outline-none focus:border-[#D70F64]"
+                        />
+                      ) : null}
                     </div>
-                    <input
-                      type="checkbox"
-                      checked={
-                        gw.code === 'cod'
-                          ? settingsDraft.codEnabled
-                          : gw.code === 'bkash'
-                            ? settingsDraft.bkashEnabled
-                            : gw.code === 'nagad'
-                              ? settingsDraft.nagadEnabled
-                              : settingsDraft.sslcommerzEnabled
-                      }
-                      onChange={(e) => {
-                        const checked = e.target.checked;
-                        if (gw.code === 'cod') setSettingsDraft({ ...settingsDraft, codEnabled: checked });
-                        if (gw.code === 'bkash') setSettingsDraft({ ...settingsDraft, bkashEnabled: checked });
-                        if (gw.code === 'nagad') setSettingsDraft({ ...settingsDraft, nagadEnabled: checked });
-                        if (gw.code === 'sslcommerz') setSettingsDraft({ ...settingsDraft, sslcommerzEnabled: checked });
-                      }}
-                      className="accent-[#D70F64]"
-                    />
-                  </div>
-                ))}
+                  );
+                })}
 
                 <label className="flex items-center justify-between rounded-2xl border border-[#F1DCE6] bg-[#FFF5F9] p-3 cursor-pointer">
                   <span>{lang === 'bn' ? 'চেকআউটে স্বয়ংক্রিয়ভাবে রাইডার নির্ধারণ করুন' : 'Auto-Assign Available Delivery Staff on Checkout'}</span>

@@ -44,11 +44,46 @@ export function buildGoogleMapsEmbedUrl({
     : encodeURIComponent(cleanAreaQuery);
 
   const zoom =
-    hasLiveUserCoords && !explicitHubPick ? (isApproximate ? 12 : 16) : 14;
+    hasLiveUserCoords && !explicitHubPick ? (isApproximate ? 12 : 17) : 14;
 
   const hl = lang === 'bn' ? 'bn' : 'en';
   const layerParam = mapLayer === 'k' ? '&t=k' : '';
   return `https://maps.google.com/maps?q=${queryParam}&hl=${hl}&z=${zoom}${layerParam}&output=embed`;
+}
+
+export function shouldPreservePreciseLocation(
+  current:
+    | {
+        source?: 'gps' | 'ip' | 'map-pin' | 'search' | 'manual';
+        isApproximate?: boolean;
+        accuracyMeters?: number;
+        insideBangladesh?: boolean;
+      }
+    | null
+    | undefined,
+  incomingPrecision: 'gps' | 'coarse' | 'ip',
+  incomingAccuracyMeters?: number
+): boolean {
+  if (!current) return false;
+  if (current.insideBangladesh === false) return false;
+
+  const currentIsPrecise =
+    !current.isApproximate &&
+    (current.source === 'map-pin' ||
+      current.source === 'search' ||
+      current.source === 'manual' ||
+      (current.source === 'gps' &&
+        (typeof current.accuracyMeters !== 'number' || current.accuracyMeters <= 100)));
+
+  if (!currentIsPrecise) return false;
+  if (incomingPrecision === 'ip') return true;
+  if (
+    incomingPrecision === 'coarse' &&
+    (typeof incomingAccuracyMeters !== 'number' || incomingAccuracyMeters > 250)
+  ) {
+    return true;
+  }
+  return false;
 }
 
 /**

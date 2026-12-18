@@ -199,6 +199,10 @@ export function Footer() {
             <span>·</span>
             <span>{lang === 'bn' ? 'নগদ' : 'Nagad'}</span>
             <span>·</span>
+            <span>{lang === 'bn' ? 'রকেট' : 'Rocket'}</span>
+            <span>·</span>
+            <span>{lang === 'bn' ? 'উপায়' : 'Upay'}</span>
+            <span>·</span>
             <span>SSLCommerz</span>
           </div>
         </div>

@@ -141,6 +141,7 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
   const [addrDistrict, setAddrDistrict] = useState(deliveryLocation.district || 'Dhaka');
   const [addrArea, setAddrArea] = useState(deliveryLocation.area || 'Banani');
   const [addrSavedNote, setAddrSavedNote] = useState(false);
+  const [showHomePhoneQr, setShowHomePhoneQr] = useState(false);
 
   // Direct customer message form
   const [msgName, setMsgName] = useState('');
@@ -153,8 +154,21 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
 
   useEffect(() => {
     setAddrDistrict(deliveryLocation.district || 'Dhaka');
-    setAddrArea(deliveryLocation.area || '');
-  }, [deliveryLocation.district, deliveryLocation.area]);
+    if (
+      deliveryLocation.source !== 'ip' &&
+      (!deliveryLocation.isApproximate ||
+        (typeof deliveryLocation.accuracyMeters === 'number' &&
+          deliveryLocation.accuracyMeters <= 250))
+    ) {
+      setAddrArea(deliveryLocation.area || '');
+    }
+  }, [
+    deliveryLocation.accuracyMeters,
+    deliveryLocation.area,
+    deliveryLocation.district,
+    deliveryLocation.isApproximate,
+    deliveryLocation.source,
+  ]);
 
   useEffect(() => {
     if (user) {
@@ -260,6 +274,11 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
       area: cleanArea,
       lat: immediateCoords.lat,
       lng: immediateCoords.lng,
+      autoDetected: false,
+      source: 'manual',
+      positioningMethod: 'google-maps',
+      isApproximate: false,
+      insideBangladesh: true,
     });
     setAddrSavedNote(true);
     window.setTimeout(() => setAddrSavedNote(false), 3500);
@@ -293,6 +312,11 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
                 typeof data.location.distanceToHubKm === 'number'
                   ? data.location.distanceToHubKm
                   : undefined,
+              autoDetected: false,
+              source: 'manual',
+              positioningMethod: 'google-maps',
+              isApproximate: false,
+              insideBangladesh: true,
             });
           }
         })
@@ -467,24 +491,25 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
           aria-hidden="true"
         />
 
-        {/* Editorial Model Figure smoothly transitioning across slides */}
-        <div className="hidden md:block absolute top-3 right-14 lg:right-24 bottom-0 w-[340px] lg:w-[410px] pointer-events-none z-10">
-          <div className="relative w-full h-full flex items-end justify-center">
-            <div
-              className="absolute bottom-6 inset-x-4 h-[88%] rounded-full bg-white/15 blur-2xl animate-float-slow"
-              aria-hidden="true"
-            />
-            <img
-              key={`${heroSlideIdx}-${heroImage}`}
-              src={heroImage}
-              alt={heroLine2}
-              referrerPolicy="no-referrer"
-              className="relative w-[300px] lg:w-[355px] h-[94%] object-cover object-[50%_12%] rounded-t-[170px] drop-shadow-[0_22px_32px_rgba(17,24,39,0.28)] animate-hero-model"
-              style={{
-                maskImage: 'linear-gradient(to bottom, black 82%, transparent 100%)',
-                WebkitMaskImage: 'linear-gradient(to bottom, black 82%, transparent 100%)',
-              }}
-            />
+        {/* Editorial Model Figure with Samsung Edge Glitter animated arch border */}
+        <div className="hidden md:flex absolute top-5 right-14 lg:right-24 bottom-0 w-[320px] lg:w-[375px] items-end justify-center pointer-events-none z-10">
+          <div
+            className="absolute bottom-6 inset-x-2 h-[88%] rounded-full bg-[#FFE066]/20 blur-3xl animate-float-slow"
+            aria-hidden="true"
+          />
+          <div
+            data-testid="hero-glitter-border"
+            className="relative w-[306px] lg:w-[362px] h-[95%] rounded-t-[186px] p-[4px] pb-0 samsung-edge-glitter-hero"
+          >
+            <div className="w-full h-full overflow-hidden rounded-t-[182px] bg-[#8E0840]">
+              <img
+                key={`${heroSlideIdx}-${heroImage}`}
+                src={heroImage}
+                alt={heroLine2}
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover object-[50%_12%] animate-hero-model"
+              />
+            </div>
           </div>
         </div>
 
@@ -590,11 +615,26 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
               </button>
             </div>
           </div>
+
+          {/* Mobile Hero Arch Image with Samsung Edge Glitter animated border */}
+          <div className="md:hidden mt-6 -mb-20 flex justify-center pointer-events-none">
+            <div className="relative w-[228px] h-[272px] rounded-t-[118px] p-[3.5px] pb-0 samsung-edge-glitter-hero">
+              <div className="w-full h-full overflow-hidden rounded-t-[114px] bg-[#8E0840]">
+                <img
+                  key={`mobile-${heroSlideIdx}-${heroImage}`}
+                  src={heroImage}
+                  alt={heroLine2}
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover object-[50%_12%] animate-hero-model"
+                />
+              </div>
+            </div>
+          </div>
         </div>
 
         {/* Hero Slider Pagination Controls */}
         {heroSlides.length > 1 ? (
-          <div className="absolute bottom-12 sm:bottom-16 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 rounded-full bg-[#111827]/45 backdrop-blur-xs px-3 py-1.5 border border-white/20">
+          <div className="absolute bottom-9 sm:bottom-16 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 rounded-full bg-[#111827]/55 backdrop-blur-xs px-3 py-1.5 border border-white/20">
             <button
               type="button"
               onClick={() =>
@@ -886,7 +926,7 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
               <Link
                 key={label}
                 href={href}
-                className="group flex flex-col justify-between rounded-2xl border border-[#F1DCE6] bg-white p-4 shadow-2xs hover:border-[#D70F64]/45 hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 min-h-[120px]"
+                className="group flex flex-col justify-between rounded-2xl border border-[#F1DCE6] bg-white p-4 shadow-2xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 min-h-[120px] samsung-edge-glitter"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div
@@ -1064,7 +1104,7 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
               <form
                 onSubmit={handleSaveAddress}
                 data-testid="online-address-form"
-                className="bg-white rounded-2xl border border-[#F1DCE6] p-5 shadow-xs space-y-4"
+                className="bg-white rounded-2xl border border-[#F1DCE6] p-5 shadow-xs space-y-4 samsung-edge-glitter"
               >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div>
@@ -1091,9 +1131,15 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
                         const loc = await detectMyLocation(false);
                         if (loc) {
                           setAddrDistrict(loc.district);
-                          setAddrArea(loc.area);
-                          setAddrSavedNote(true);
-                          window.setTimeout(() => setAddrSavedNote(false), 3500);
+                          if (
+                            loc.source !== 'ip' &&
+                            (!loc.isApproximate ||
+                              (typeof loc.accuracyMeters === 'number' && loc.accuracyMeters <= 250))
+                          ) {
+                            setAddrArea(loc.area);
+                            setAddrSavedNote(true);
+                            window.setTimeout(() => setAddrSavedNote(false), 3500);
+                          }
                         }
                       }}
                       className="inline-flex items-center gap-1.5 rounded-full bg-[#111827] hover:bg-[#D70F64] disabled:opacity-70 text-white px-3.5 py-1.5 text-[11px] font-bold transition-colors cursor-pointer"
@@ -1136,42 +1182,71 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
                     gpsStatus.state === 'unavailable') ? (
                     <div
                       data-testid="home-address-gps-guidance"
-                      className="rounded-xl bg-[#FFFBEB] border border-[#FDE68A] px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#78350F]"
+                      className="rounded-xl bg-[#FFFBEB] border border-[#FDE68A] px-3 py-2 space-y-2 text-[11px] text-[#78350F]"
                     >
-                      <span className="flex-1 min-w-[200px] leading-snug">
-                        {gpsStatus.message ||
-                          (lang === 'bn'
-                            ? 'সঠিক বাসার জন্য নিচে আপনার এলাকার নাম লিখুন (যেমন: Sad Musa) অথবা ফোনে/ফুল ট্যাবে আসল GPS নিন।'
-                            : 'For exact home address, type your area below (e.g. Sad Musa) or use full-tab / phone GPS.')}
-                      </span>
-                      <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => void copyWifiSyncUrl()}
-                          className="rounded-lg border border-[#E2E8F0] bg-white hover:bg-[#FFF5F9] text-[#111827] px-2.5 py-1 font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
-                        >
-                          <Copy className="w-3 h-3 text-[#D70F64]" />
-                          <span>{lang === 'bn' ? 'ফোনের GPS লিংক' : 'Copy Phone Link'}</span>
-                        </button>
-                        {inIframe ? (
-                          <a
-                            href={getWifiSyncUrl()}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            onClick={() => startWifiSyncSession()}
-                            className="rounded-full bg-[#111827] hover:bg-[#D70F64] text-white px-2.5 py-1 font-bold inline-flex items-center gap-1 whitespace-nowrap"
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="flex-1 min-w-[200px] leading-snug">
+                          {gpsStatus.message ||
+                            (lang === 'bn'
+                              ? 'সঠিক বাসার জন্য নিচে আপনার এলাকার নাম লিখুন (যেমন: Sad Musa) অথবা ফোনের GPS QR স্ক্যান করুন।'
+                              : 'For exact home address, type your area below (e.g. Sad Musa) or scan Phone GPS QR.')}
+                        </span>
+                        <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            data-testid="home-toggle-phone-qr-btn"
+                            onClick={() => {
+                              const next = !showHomePhoneQr;
+                              setShowHomePhoneQr(next);
+                              if (next) startWifiSyncSession();
+                            }}
+                            className={`rounded-lg border px-2.5 py-1 font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap ${
+                              showHomePhoneQr
+                                ? 'border-[#D70F64] bg-[#D70F64] text-white'
+                                : 'border-[#E2E8F0] bg-white hover:bg-[#FFF5F9] text-[#111827]'
+                            }`}
                           >
-                            {wifiSyncWaiting ? (
-                              <Loader2 className="w-3 h-3 animate-spin text-[#F9C823]" />
-                            ) : (
-                              <ExternalLink className="w-3 h-3 text-[#F9C823]" />
-                            )}
-                            <span>
-                              {lang === 'bn' ? 'ফুল ট্যাবে আসল GPS নিন' : 'Full-Tab GPS'}
-                            </span>
-                          </a>
-                        ) : null}
+                            <QrCode className="w-3 h-3" />
+                            <span>{lang === 'bn' ? 'ফোনের QR' : 'Phone QR'}</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => void copyWifiSyncUrl()}
+                            className="rounded-lg border border-[#E2E8F0] bg-white hover:bg-[#FFF5F9] text-[#111827] px-2.5 py-1 font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                          >
+                            <Copy className="w-3 h-3 text-[#D70F64]" />
+                            <span>{lang === 'bn' ? 'লিংক কপি' : 'Copy Link'}</span>
+                          </button>
+                          {inIframe ? (
+                            <a
+                              href={getWifiSyncUrl()}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={() => startWifiSyncSession()}
+                              className="rounded-full bg-[#111827] hover:bg-[#D70F64] text-white px-2.5 py-1 font-bold inline-flex items-center gap-1 whitespace-nowrap"
+                            >
+                              {wifiSyncWaiting ? (
+                                <Loader2 className="w-3 h-3 animate-spin text-[#F9C823]" />
+                              ) : (
+                                <ExternalLink className="w-3 h-3 text-[#F9C823]" />
+                              )}
+                              <span>
+                                {lang === 'bn' ? 'ফুল ট্যাবে আসল GPS নিন' : 'Full-Tab GPS'}
+                              </span>
+                            </a>
+                          ) : null}
+                        </div>
                       </div>
+                      {showHomePhoneQr ? (
+                        <QrCodeCard
+                          compact
+                          value={getWifiSyncUrl()}
+                          title="Scan on Phone for Exact GPS"
+                          titleBn="ফোনের ক্যামেরায় স্ক্যান করে আসল GPS নিন"
+                          subtitle="Open on your phone and tap Allow Location — your live address fills in automatically."
+                          subtitleBn="ফোনে খুলে Location Allow দিলে এখানে আপনার আসল বাসার ঠিকানা সেট হয়ে যাবে।"
+                        />
+                      ) : null}
                     </div>
                   ) : null}
 
@@ -1253,8 +1328,8 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
                     </div>
                     <div className="text-[#334155] font-semibold mt-0.5">
                       {lang === 'bn'
-                        ? 'ক্যাশ অন ডেলিভারি · bKash · Nagad'
-                        : 'Cash on Delivery · bKash · Nagad'}
+                        ? 'COD · বিকাশ · নগদ · রকেট · উপায়'
+                        : 'COD · bKash · Nagad · Rocket · Upay'}
                     </div>
                   </div>
                 </div>
@@ -1264,7 +1339,7 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <Link
                   href="/track-order"
-                  className="group rounded-2xl bg-white border border-[#F1DCE6] hover:border-[#D70F64] p-4 transition-all hover:shadow-sm"
+                  className="group rounded-2xl bg-white border border-[#F1DCE6] p-4 transition-all hover:shadow-sm samsung-edge-glitter"
                 >
                   <div className="w-9 h-9 rounded-xl bg-[#FCE7F1] text-[#D70F64] flex items-center justify-center mb-2.5">
                     <Truck className="w-4 h-4" />
@@ -1279,7 +1354,7 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
 
                 <Link
                   href="/return-policy"
-                  className="group rounded-2xl bg-white border border-[#F1DCE6] hover:border-[#D70F64] p-4 transition-all hover:shadow-sm"
+                  className="group rounded-2xl bg-white border border-[#F1DCE6] p-4 transition-all hover:shadow-sm samsung-edge-glitter"
                 >
                   <div className="w-9 h-9 rounded-xl bg-[#FEF3C7] text-[#B45309] flex items-center justify-center mb-2.5">
                     <RotateCcw className="w-4 h-4" />
@@ -1294,7 +1369,7 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
 
                 <Link
                   href="/shipping-policy"
-                  className="group rounded-2xl bg-white border border-[#F1DCE6] hover:border-[#D70F64] p-4 transition-all hover:shadow-sm"
+                  className="group rounded-2xl bg-white border border-[#F1DCE6] p-4 transition-all hover:shadow-sm samsung-edge-glitter"
                 >
                   <div className="w-9 h-9 rounded-xl bg-[#DCFCE7] text-[#15803D] flex items-center justify-center mb-2.5">
                     <ShieldCheck className="w-4 h-4" />
@@ -1309,7 +1384,7 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
 
                 <Link
                   href="/shop"
-                  className="group rounded-2xl bg-white border border-[#F1DCE6] hover:border-[#D70F64] p-4 transition-all hover:shadow-sm"
+                  className="group rounded-2xl bg-white border border-[#F1DCE6] p-4 transition-all hover:shadow-sm samsung-edge-glitter"
                 >
                   <div className="w-9 h-9 rounded-xl bg-[#E0E7FF] text-[#4338CA] flex items-center justify-center mb-2.5">
                     <ShoppingBag className="w-4 h-4" />
@@ -1325,7 +1400,7 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
             </div>
 
             {/* RIGHT: Direct Customer Message Box + WhatsApp / Messenger / Call */}
-            <div className="lg:col-span-5 bg-white rounded-2xl border border-[#F1DCE6] p-5 shadow-xs space-y-4">
+            <div className="lg:col-span-5 bg-white rounded-2xl border border-[#F1DCE6] p-5 shadow-xs space-y-4 samsung-edge-glitter">
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <h3 className="text-base font-extrabold text-[#111827] flex items-center gap-2">
@@ -1546,7 +1621,7 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
                 return (
                   <div
                     key={item.id}
-                    className="w-[58%] sm:w-[38%] md:w-auto shrink-0 snap-start relative bg-white text-[#111827] rounded-2xl p-2 flex flex-col justify-between shadow-sm group transition-transform duration-200 hover:-translate-y-1"
+                    className="w-[58%] sm:w-[38%] md:w-auto shrink-0 snap-start relative bg-white text-[#111827] rounded-2xl p-2 flex flex-col justify-between shadow-sm group transition-transform duration-200 hover:-translate-y-1 samsung-edge-glitter"
                   >
                     <span className="absolute top-3 left-3 z-10 px-1.5 h-6 rounded-full bg-[#111827] text-[#F9C823] text-[9px] font-extrabold uppercase flex items-center justify-center shadow-xs">
                       {lang === 'bn' ? 'নতুন' : 'NEW'}
@@ -1618,16 +1693,18 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
                 href={limitedEditionItem ? `/products/${limitedEditionItem.slug}` : '/panjabi'}
                 className="block w-full max-w-[200px] relative z-10"
               >
-                <div className="aspect-square rounded-2xl overflow-hidden border-2 border-white shadow-xl bg-white mx-auto w-[86%] relative z-10 -mb-3 transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-2">
-                  <img
-                    src={limitedEditionItem?.mainImageUrl || '/images/fashion_panjabi_festive.jpg'}
-                    alt={
-                      lang === 'bn' && limitedEditionItem?.nameBn
-                        ? limitedEditionItem.nameBn
-                        : limitedEditionItem?.name || 'Limited Edition Garment'
-                    }
-                    className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-300"
-                  />
+                <div className="aspect-square rounded-2xl p-[3px] samsung-edge-glitter-frame shadow-xl mx-auto w-[86%] relative z-10 -mb-3 transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-2">
+                  <div className="w-full h-full rounded-[13px] overflow-hidden bg-white">
+                    <img
+                      src={limitedEditionItem?.mainImageUrl || '/images/fashion_panjabi_festive.jpg'}
+                      alt={
+                        lang === 'bn' && limitedEditionItem?.nameBn
+                          ? limitedEditionItem.nameBn
+                          : limitedEditionItem?.name || 'Limited Edition Garment'
+                      }
+                      className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-300"
+                    />
+                  </div>
                 </div>
                 {/* 3D Foodora Pink Display Pedestal matching Yellow Box Pedestal in Reference */}
                 <div className="pt-4 pb-2.5 px-3 bg-gradient-to-b from-[#E21B70] to-[#B80B54] rounded-xl text-center shadow-lg border-t-2 border-white/40 transition-shadow duration-300 group-hover:shadow-xl">
@@ -1667,7 +1744,7 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
             {
               Icon: ShieldCheck,
               title: lang === 'bn' ? 'নিরাপদ পেমেন্ট' : 'SECURE PAYMENT',
-              desc: lang === 'bn' ? 'ক্যাশ অন ডেলিভারি ও বিকাশ' : 'COD, bKash, Nagad & Cards',
+              desc: lang === 'bn' ? 'COD, বিকাশ, নগদ, রকেট ও উপায়' : 'COD, bKash, Nagad, Rocket, Upay & Cards',
             },
             {
               Icon: Headphones,

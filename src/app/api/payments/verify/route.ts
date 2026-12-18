@@ -4,9 +4,18 @@ import { verifyExternalGatewayTransaction } from '@/lib/server/payments';
 
 export const dynamic = 'force-dynamic';
 
+const ONLINE_PROVIDERS = new Set(['bkash', 'nagad', 'rocket', 'upay', 'sslcommerz']);
+
+function parseOnlineProvider(raw: string | null): 'bkash' | 'nagad' | 'rocket' | 'upay' | 'sslcommerz' | null {
+  if (!raw) return null;
+  const clean = raw.toLowerCase();
+  if (!ONLINE_PROVIDERS.has(clean)) return null;
+  return clean as 'bkash' | 'nagad' | 'rocket' | 'upay' | 'sslcommerz';
+}
+
 export async function GET(req: NextRequest) {
   const sp = req.nextUrl.searchParams;
-  const provider = sp.get('provider') as 'bkash' | 'nagad' | 'sslcommerz' | null;
+  const provider = parseOnlineProvider(sp.get('provider'));
   const orderNumber = sp.get('order') || '';
   const paymentID = sp.get('paymentID') || '';
   const status = sp.get('status') || '';
@@ -22,8 +31,10 @@ export async function GET(req: NextRequest) {
   }
 
   if (provider === 'bkash' && status && status !== 'success') {
-    if (order.payment) order.payment.status = 'failed';
-    order.paymentStatus = 'failed';
+    if (order.paymentStatus !== 'paid') {
+      if (order.payment) order.payment.status = 'failed';
+      order.paymentStatus = 'failed';
+    }
     return NextResponse.redirect(
       new URL(
         `/track-order?order=${encodeURIComponent(order.orderNumber)}&token=${encodeURIComponent(order.trackingToken)}&payment=failed`,
@@ -63,7 +74,7 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   const sp = req.nextUrl.searchParams;
-  const provider = sp.get('provider') as 'bkash' | 'nagad' | 'sslcommerz' | null;
+  const provider = parseOnlineProvider(sp.get('provider'));
   const orderNumber = sp.get('order') || '';
 
   const form = await req.formData().catch(() => null);
@@ -84,8 +95,10 @@ export async function POST(req: NextRequest) {
   });
 
   if (!verification.verified) {
-    order.paymentStatus = 'failed';
-    if (order.payment) order.payment.status = 'failed';
+    if (order.paymentStatus !== 'paid') {
+      order.paymentStatus = 'failed';
+      if (order.payment) order.payment.status = 'failed';
+    }
     return NextResponse.redirect(
       new URL(
         `/track-order?order=${encodeURIComponent(order.orderNumber)}&token=${encodeURIComponent(order.trackingToken)}&payment=failed`,

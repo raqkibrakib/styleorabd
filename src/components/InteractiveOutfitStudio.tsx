@@ -247,10 +247,15 @@ export function InteractiveOutfitStudio({
                     type="button"
                     data-testid={`vibe-btn-${vibe.id}`}
                     onClick={() => setSelectedVibe(vibe.id)}
-                    className={`text-left rounded-2xl p-3.5 border transition-all duration-200 cursor-pointer ${
+                    style={
                       active
-                        ? 'bg-[#D70F64] text-white border-[#D70F64] shadow-md -translate-y-0.5'
-                        : 'bg-white text-[#111827] border-[#F1DCE6] hover:border-[#D70F64]/50 hover:bg-[#FFF5F9]'
+                        ? ({ '--edge-surface': '#D70F64' } as React.CSSProperties)
+                        : undefined
+                    }
+                    className={`text-left rounded-2xl p-3.5 border transition-all duration-200 cursor-pointer samsung-edge-glitter ${
+                      active
+                        ? 'bg-[#D70F64] text-white shadow-md -translate-y-0.5'
+                        : 'bg-white text-[#111827] hover:bg-[#FFF5F9]'
                     }`}
                   >
                     <div className="flex flex-col items-start gap-1 sm:flex-row sm:items-center sm:justify-between sm:gap-2">
@@ -383,7 +388,7 @@ export function InteractiveOutfitStudio({
                 <div
                   key={`${slotIndex}-${piece.id}`}
                   data-testid={`studio-slot-${slotIndex}`}
-                  className="bg-white rounded-2xl border border-[#F1DCE6] p-4 flex flex-col justify-between gap-3 shadow-xs hover:shadow-md transition-shadow"
+                  className="bg-white rounded-2xl border border-[#F1DCE6] p-4 flex flex-col justify-between gap-3 shadow-xs hover:shadow-md transition-shadow samsung-edge-glitter"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#D70F64]">
@@ -538,10 +543,13 @@ export function InteractiveOutfitStudio({
                       onClick={() =>
                         handleSelectQuizOption(STYLE_QUIZ_QUESTIONS[quizStep].id, opt.value)
                       }
-                      className={`group text-left rounded-2xl border p-4 transition-all duration-200 cursor-pointer flex items-center justify-between gap-3 ${
+                      style={
                         chosen
-                          ? 'border-[#D70F64] bg-[#FFF5F9] shadow-sm'
-                          : 'border-[#F1DCE6] bg-white hover:border-[#D70F64] hover:bg-[#FFF5F9]/60'
+                          ? ({ '--edge-surface': '#FFF5F9' } as React.CSSProperties)
+                          : undefined
+                      }
+                      className={`group text-left rounded-2xl border p-4 transition-all duration-200 cursor-pointer flex items-center justify-between gap-3 samsung-edge-glitter ${
+                        chosen ? 'bg-[#FFF5F9] shadow-sm' : 'bg-white hover:bg-[#FFF5F9]/60'
                       }`}
                     >
                       <div>
@@ -610,7 +618,7 @@ export function InteractiveOutfitStudio({
                   return (
                     <div
                       key={pick.id}
-                      className="rounded-2xl border border-[#F1DCE6] bg-[#FFF5F9]/50 p-3 flex flex-col justify-between gap-2.5"
+                      className="rounded-2xl border border-[#F1DCE6] bg-[#FFF5F9]/50 p-3 flex flex-col justify-between gap-2.5 samsung-edge-glitter"
                     >
                       <Link
                         href={`/products/${pick.slug}`}

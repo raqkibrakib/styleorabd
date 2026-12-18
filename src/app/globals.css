@@ -194,6 +194,207 @@ body {
   }
 }
 
+@keyframes samsung-edge-orbit {
+  0% {
+    transform: translate3d(-50%, -50%, 0) rotate(0deg);
+  }
+  100% {
+    transform: translate3d(-50%, -50%, 0) rotate(360deg);
+  }
+}
+
+.samsung-edge-glitter {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  border-color: transparent !important;
+  box-shadow:
+    0 0 14px -3px rgba(255, 31, 143, 0.28),
+    0 0 22px -4px rgba(0, 229, 255, 0.24),
+    0 6px 18px -8px rgba(168, 85, 247, 0.24);
+  transition:
+    box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.samsung-edge-glitter:hover {
+  box-shadow:
+    0 0 22px -1px rgba(255, 31, 143, 0.44),
+    0 0 28px -2px rgba(0, 229, 255, 0.38),
+    0 10px 24px -6px rgba(249, 200, 35, 0.34);
+}
+
+.samsung-edge-glitter::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(185%, 480px);
+  aspect-ratio: 1 / 1;
+  z-index: -2;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 16% 18%, rgba(255, 255, 255, 1) 0%, transparent 2.8%),
+    radial-gradient(circle at 84% 20%, rgba(255, 244, 179, 0.98) 0%, transparent 2.6%),
+    radial-gradient(circle at 82% 84%, rgba(255, 255, 255, 1) 0%, transparent 2.8%),
+    radial-gradient(circle at 18% 82%, rgba(165, 243, 252, 0.98) 0%, transparent 2.6%),
+    radial-gradient(circle at 50% 6%, rgba(255, 255, 255, 0.96) 0%, transparent 2.2%),
+    radial-gradient(circle at 94% 52%, rgba(255, 255, 255, 0.96) 0%, transparent 2.2%),
+    radial-gradient(circle at 6% 48%, rgba(255, 232, 160, 0.96) 0%, transparent 2.2%),
+    radial-gradient(circle at 48% 94%, rgba(255, 255, 255, 0.96) 0%, transparent 2.2%),
+    conic-gradient(
+      from 0deg,
+      rgba(255, 31, 143, 0.28) 0deg,
+      rgba(168, 85, 247, 0.45) 38deg,
+      #00e5ff 74deg,
+      #ffffff 90deg,
+      #ffe066 106deg,
+      #ff1f8f 136deg,
+      rgba(255, 31, 143, 0.25) 175deg,
+      rgba(52, 211, 153, 0.45) 218deg,
+      #22d3ee 254deg,
+      #ffffff 270deg,
+      #ffe066 286deg,
+      #ff1f8f 316deg,
+      rgba(255, 31, 143, 0.28) 360deg
+    );
+  animation: samsung-edge-orbit 3.2s linear infinite;
+}
+
+.samsung-edge-glitter::after {
+  content: '';
+  position: absolute;
+  inset: 2.5px;
+  z-index: -1;
+  border-radius: 13.5px;
+  background: var(--edge-surface, #ffffff);
+  pointer-events: none;
+}
+
+.samsung-edge-glitter-frame {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  box-shadow:
+    0 0 14px -3px rgba(255, 31, 143, 0.28),
+    0 0 22px -4px rgba(0, 229, 255, 0.24),
+    0 6px 18px -6px rgba(168, 85, 247, 0.24);
+  transition:
+    box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.samsung-edge-glitter-frame::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 150%;
+  aspect-ratio: 1 / 1;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 18% 18%, rgba(255, 255, 255, 1) 0%, transparent 3.2%),
+    radial-gradient(circle at 82% 20%, rgba(255, 244, 179, 0.98) 0%, transparent 2.8%),
+    radial-gradient(circle at 80% 82%, rgba(255, 255, 255, 1) 0%, transparent 3.2%),
+    radial-gradient(circle at 20% 80%, rgba(165, 243, 252, 0.98) 0%, transparent 2.8%),
+    radial-gradient(circle at 50% 8%, rgba(255, 255, 255, 0.96) 0%, transparent 2.4%),
+    radial-gradient(circle at 92% 52%, rgba(255, 255, 255, 0.96) 0%, transparent 2.4%),
+    conic-gradient(
+      from 0deg,
+      rgba(255, 31, 143, 0.32) 0deg,
+      rgba(168, 85, 247, 0.5) 38deg,
+      #00e5ff 74deg,
+      #ffffff 90deg,
+      #ffe066 106deg,
+      #ff1f8f 136deg,
+      rgba(255, 31, 143, 0.28) 175deg,
+      rgba(52, 211, 153, 0.5) 218deg,
+      #22d3ee 254deg,
+      #ffffff 270deg,
+      #ffe066 286deg,
+      #ff1f8f 316deg,
+      rgba(255, 31, 143, 0.32) 360deg
+    );
+  animation: samsung-edge-orbit 3.2s linear infinite;
+}
+
+.samsung-edge-glitter-frame > * {
+  position: relative;
+  z-index: 1;
+}
+
+.group:hover .samsung-edge-glitter-frame {
+  box-shadow:
+    0 0 22px -1px rgba(255, 31, 143, 0.42),
+    0 0 28px -2px rgba(0, 229, 255, 0.36),
+    0 10px 24px -6px rgba(249, 200, 35, 0.34);
+}
+
+.samsung-edge-glitter-hero {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  box-shadow:
+    0 0 26px -4px rgba(0, 229, 255, 0.5),
+    0 0 42px -8px rgba(255, 224, 102, 0.44),
+    0 0 58px -10px rgba(255, 31, 143, 0.48),
+    0 22px 44px -16px rgba(17, 24, 39, 0.48);
+  transition:
+    box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.samsung-edge-glitter-hero::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(230%, 720px);
+  aspect-ratio: 1 / 1;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 18% 18%, rgba(255, 255, 255, 1) 0%, transparent 2.8%),
+    radial-gradient(circle at 82% 20%, rgba(255, 244, 179, 1) 0%, transparent 2.6%),
+    radial-gradient(circle at 80% 82%, rgba(255, 255, 255, 1) 0%, transparent 2.8%),
+    radial-gradient(circle at 20% 80%, rgba(165, 243, 252, 1) 0%, transparent 2.6%),
+    radial-gradient(circle at 50% 6%, rgba(255, 255, 255, 0.98) 0%, transparent 2.2%),
+    radial-gradient(circle at 94% 52%, rgba(255, 255, 255, 0.98) 0%, transparent 2.2%),
+    radial-gradient(circle at 6% 48%, rgba(255, 232, 160, 0.98) 0%, transparent 2.2%),
+    radial-gradient(circle at 48% 94%, rgba(255, 255, 255, 0.98) 0%, transparent 2.2%),
+    conic-gradient(
+      from 0deg,
+      rgba(255, 31, 143, 0.4) 0deg,
+      #a855f7 36deg,
+      #00e5ff 74deg,
+      #ffffff 90deg,
+      #ffe066 106deg,
+      #ff1f8f 140deg,
+      rgba(255, 31, 143, 0.35) 178deg,
+      #34d399 216deg,
+      #22d3ee 254deg,
+      #ffffff 270deg,
+      #ffe066 286deg,
+      #ff1f8f 320deg,
+      rgba(255, 31, 143, 0.4) 360deg
+    );
+  animation: samsung-edge-orbit 4.2s linear infinite;
+}
+
+.samsung-edge-glitter-hero > * {
+  position: relative;
+  z-index: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .samsung-edge-glitter::before,
+  .samsung-edge-glitter-frame::before,
+  .samsung-edge-glitter-hero::before {
+    animation: none !important;
+  }
+}
+
 @media print {
   .no-print {
     display: none !important;
@@ -203,4 +404,3 @@ body {
     color: #000000 !important;
   }
 }
-

@@ -59,13 +59,16 @@ export async function PATCH(req: NextRequest) {
       if (typeof body.note === 'string') order.cancelReason = body.note;
     }
 
+    const validPaymentStatuses: PaymentStatus[] = ['pending', 'paid', 'failed', 'refunded'];
+    const rawPayStatus = typeof body.paymentStatus === 'string' ? (body.paymentStatus as PaymentStatus) : undefined;
+    const safePaymentStatus = rawPayStatus && validPaymentStatuses.includes(rawPayStatus) ? rawPayStatus : undefined;
+
     const updated = updateOrderStatusInternal({
       orderId: order.id,
       status: nextStatus,
       note: typeof body.note === 'string' ? body.note : undefined,
       actorId: user!.id,
-      paymentStatus:
-        typeof body.paymentStatus === 'string' ? (body.paymentStatus as PaymentStatus) : undefined,
+      paymentStatus: safePaymentStatus,
     });
     persistStoreDb();
     if (updated) {

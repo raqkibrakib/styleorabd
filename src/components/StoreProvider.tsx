@@ -21,6 +21,7 @@ import {
   classifyPositioningMechanism,
   normalizeIpGeoPayload,
   selectBestIpConsensus,
+  shouldPreservePreciseLocation,
   shouldUpdateTrackedPosition,
   type NormalizedIpLocation,
   type PositioningMechanism,
@@ -197,12 +198,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     district: 'Dhaka',
     area: 'Banani',
   });
+  const deliveryLocationRef = React.useRef<SelectedDeliveryLocation>(deliveryLocation);
+  deliveryLocationRef.current = deliveryLocation;
   const [detectingLocation, setDetectingLocation] = useState(false);
   const [canUseDeviceGps, setCanUseDeviceGps] = useState(false);
   const [gpsStatus, setGpsStatus] = useState<GpsStatusInfo>({ state: 'idle' });
   const [gpsTracking, setGpsTracking] = useState(false);
   const [lastGpsUpdatedAt, setLastGpsUpdatedAt] = useState<number | null>(null);
   const [wifiSyncToken, setWifiSyncToken] = useState('');
+  const wifiSyncTokenRef = React.useRef('');
   const [wifiSyncWaiting, setWifiSyncWaiting] = useState(false);
   const watchIdRef = React.useRef<number | null>(null);
   const trackPollTimerRef = React.useRef<number | null>(null);
@@ -287,6 +291,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const setDeliveryLocation = useCallback((loc: SelectedDeliveryLocation) => {
     locationMutationSeqRef.current += 1;
     setDeliveryLocationState(loc);
+    if (
+      !loc.isApproximate &&
+      (loc.source === 'manual' || loc.source === 'search' || loc.source === 'map-pin')
+    ) {
+      setGpsStatus({ state: 'active' });
+    }
     try {
       localStorage.setItem(LOCATION_STORAGE_KEY, JSON.stringify(loc));
     } catch {
@@ -455,13 +465,35 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       silent = false,
       preferredSignal?: 'gnss' | 'wifi' | 'cell'
     ): Promise<SelectedDeliveryLocation | null> => {
-      const veryCoarse = typeof accuracyMeters === 'number' && accuracyMeters > 3000;
-      const isCoarseAccuracy = typeof accuracyMeters === 'number' && accuracyMeters > 250;
+      const veryCoarse = typeof accuracyMeters === 'number' && accuracyMeters > 8000;
+      const isCoarseAccuracy = typeof accuracyMeters === 'number' && accuracyMeters > 100;
       const precision: 'gps' | 'coarse' | 'ip' = veryCoarse
         ? 'ip'
         : isCoarseAccuracy
         ? 'coarse'
         : 'gps';
+
+      if (shouldPreservePreciseLocation(deliveryLocationRef.current, precision, accuracyMeters)) {
+        const preservedMsg =
+          lang === 'bn'
+            ? `ডিভাইস থেকে পাওয়া সিগন্যাল আনুমানিক (±${accuracyMeters ?? '1500+'}m) হওয়ায় আপনার সেট করা ঠিকানা (${deliveryLocationRef.current.area}) পরিবর্তন করা হয়নি — আসল GPS নিতে ফোনের QR বা ফুল ট্যাব ব্যবহার করুন।`
+            : `Device signal was too coarse (±${accuracyMeters ?? '1500+'}m), so your saved address (${deliveryLocationRef.current.area}) was preserved — use Phone GPS QR or Full-Tab GPS for exact lock.`;
+        setGpsStatus({ state: 'approximate', message: preservedMsg });
+        if (!silent) showToast(preservedMsg);
+        return deliveryLocationRef.current;
+      }
+
+      // Refuse to silently replace the map pin with city/ISP-wide (>8km) garbage coordinates
+      if (veryCoarse) {
+        const coarseMsg =
+          lang === 'bn'
+            ? `সঠিক GPS পাওয়া যায়নি (সিগন্যাল আনুমানিক ±${accuracyMeters}m), তাই ভুল এলাকা দেখানো হয়নি। আসল লোকেশন পেতে "ফোনের QR", "ফুল ট্যাবে GPS", অথবা এলাকার নাম লিখে খুঁজুন।`
+            : `Exact GPS lock unavailable (coarse ±${accuracyMeters}m signal), so we did not jump to a wrong area. Use Phone GPS QR, Full-Tab GPS, or search your street.`;
+        setGpsStatus({ state: 'approximate', message: coarseMsg });
+        if (!silent) showToast(coarseMsg);
+        return null;
+      }
+
       const conn = readBrowserConnectionHint();
 
       const res = await fetch('/api/location/detect', {
@@ -527,8 +559,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           state: 'approximate',
           message:
             lang === 'bn'
-              ? `ডিভাইস থেকে পাওয়া অবস্থান আনুমানিক (±${accuracyMeters ?? '300+'}m) — নিখুঁত বাসার ঠিকানার জন্য এলাকা লিখে খুঁজুন, পিন ম্যাপে ক্লিক করুন অথবা মোবাইলে GPS সিঙ্ক করুন`
-              : `Device signal is approximate (±${accuracyMeters ?? '300+'}m) — search your home, tap Pin Map, or sync GPS from your phone`,
+              ? `ডিভাইসের Wi-Fi/টাওয়ার সিগন্যাল আনুমানিক (±${accuracyMeters ?? '250+'}m) — আসল বাসার ঠিকানার জন্য ফোনের GPS QR স্ক্যান করুন, এলাকা সার্চ করুন অথবা Pin Map-এ ক্লিক করুন`
+              : `Wi-Fi/tower signal is approximate (±${accuracyMeters ?? '250+'}m) — scan Phone GPS QR, search your home, or tap Pin Map`,
         });
       } else {
         setGpsStatus({ state: 'active' });
@@ -544,8 +576,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         } else if (isApproximate) {
           showToast(
             lang === 'bn'
-              ? `আনুমানিক এলাকা: ${loc.area}, ${loc.district} (±${accuracyMeters}m) — চাইলে সঠিক বাসা সার্চ করুন`
-              : `Approximate area: ${loc.area}, ${loc.district} (±${accuracyMeters}m) — refine street if needed`
+              ? `আনুমানিক এলাকা: ${loc.area}, ${loc.district} (±${accuracyMeters}m) — চাইলে সঠিক বাসা সার্চ বা পিন করুন`
+              : `Approximate area: ${loc.area}, ${loc.district} (±${accuracyMeters}m) — refine street or use phone GPS`
           );
         } else {
           const methodPrefix =
@@ -562,8 +594,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
               : 'Exact GPS / GNSS location';
           showToast(
             lang === 'bn'
-              ? `${methodPrefix}: ${loc.area}, ${loc.district}`
-              : `${methodPrefix}: ${loc.area}, ${loc.district}`
+              ? `${methodPrefix}: ${loc.detectedAddress || `${loc.area}, ${loc.district}`}`
+              : `${methodPrefix}: ${loc.detectedAddress || `${loc.area}, ${loc.district}`}`
           );
         }
       }
@@ -642,7 +674,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             }),
           });
           const data = await res.json().catch(() => null);
-          if (res.ok && data?.location) {
+          if (res.ok && data?.location && data.location.insideBangladesh !== false) {
             const ispLabel = consensus.isp || serverMeta?.isp;
             const positioningMethod = classifyPositioningMechanism({
               rawSource: 'ip',
@@ -651,9 +683,28 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
               isp: ispLabel,
               preferredSignal,
             });
+
+            if (shouldPreservePreciseLocation(deliveryLocationRef.current, 'ip')) {
+              const preservedMsg =
+                blockedReason === 'iframe-policy'
+                  ? lang === 'bn'
+                    ? `প্রিভিউ ফ্রেমে GPS বন্ধ — আপনার সেট করা ঠিকানা (${deliveryLocationRef.current.area}) অপরিবর্তিত রাখা হয়েছে। নতুন GPS নিতে "ফোনের GPS QR" বা "ফুল ট্যাবে আসল GPS নিন" ব্যবহার করুন।`
+                    : `Direct GPS is blocked in this preview frame — kept your exact address (${deliveryLocationRef.current.area}). Use "Phone GPS QR" or "Full Tab GPS" to re-detect.`
+                  : lang === 'bn'
+                  ? `সঠিক GPS সিগন্যাল না পাওয়ায় আপনার সেট করা ঠিকানা (${deliveryLocationRef.current.area}) অপরিবর্তিত রাখা হয়েছে — নিখুঁত GPS পেতে ফোনের QR স্ক্যান করুন।`
+                  : `Preserved your saved address (${deliveryLocationRef.current.area}) instead of overwriting with network IP — scan Phone GPS QR to update.`;
+              setGpsStatus({
+                state: blockedReason ? 'denied' : 'approximate',
+                blockedReason,
+                message: preservedMsg,
+              });
+              if (!silent) showToast(preservedMsg);
+              return deliveryLocationRef.current;
+            }
+
             const loc: SelectedDeliveryLocation = {
               district: data.location.district || 'Dhaka',
-              area: data.location.area || 'Banani',
+              area: data.location.area || 'Dhaka City',
               lat: typeof data.location.lat === 'number' ? data.location.lat : consensus.lat,
               lng: typeof data.location.lng === 'number' ? data.location.lng : consensus.lng,
               detectedAddress:
@@ -672,12 +723,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
               positioningMethod,
               ispOrCarrier: ispLabel,
               isApproximate: true,
-              insideBangladesh: data.location.insideBangladesh !== false,
+              insideBangladesh: true,
             };
-            const areaDisplay =
-              loc.insideBangladesh === false
-                ? loc.detectedAddress || `${loc.lat?.toFixed(2)}, ${loc.lng?.toFixed(2)}`
-                : `${loc.area}, ${loc.district}`;
+            const areaDisplay = `${loc.area}, ${loc.district}`;
             const signalText =
               positioningMethod === 'cell'
                 ? lang === 'bn'
@@ -694,11 +742,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             const approxMsg =
               blockedReason === 'iframe-policy'
                 ? lang === 'bn'
-                  ? `ফ্রেমে সরাসরি GPS বন্ধ থাকায় ${signalText}${ispLabel ? ` (${ispLabel})` : ''} অনুযায়ী শুধু আনুমানিক এলাকা (${areaDisplay}) দেখাচ্ছে — আপনার বাসার আসল রাস্তা পেতে নিচের "ফুল ট্যাবে আসল GPS নিন" বাটনে ক্লিক করুন অথবা এলাকার নাম লিখুন।`
-                  : `Showing ISP network estimate (${areaDisplay}) because direct GPS is blocked in this embedded frame — click "Exact Street (Full Tab GPS)" or search your street (e.g. Sad Musa).`
+                  ? `প্রিভিউ ফ্রেমে সরাসরি GPS বন্ধ থাকায় ${signalText}${ispLabel ? ` (${ispLabel})` : ''} শুধু শহরের নাম (${areaDisplay}) দেখাতে পারে, আসল বাসা নয় — ফোনের GPS QR স্ক্যান করুন অথবা বাসার নাম লিখুন।`
+                  : `Showing city estimate (${areaDisplay}) because direct GPS is blocked inside embedded frames — scan Phone GPS QR, open Full Tab GPS, or search your home.`
                 : lang === 'bn'
-                ? `${signalText} অনুযায়ী আনুমানিক শহর (${areaDisplay}) — আপনার বাসার আসল ঠিকানার জন্য এলাকা সার্চ বা Pin Map-এ পিন দিন`
-                : `Approximate ${signalText} (${areaDisplay}) — search your street or use Pin Map for exact doorstep`;
+                ? `${signalText} শুধু শহর (${areaDisplay}) শনাক্ত করে — আসল বাসার ঠিকানার জন্য ফোনের GPS QR স্ক্যান করুন, এলাকা সার্চ করুন বা Pin Map-এ ট্যাপ করুন।`
+                : `Approximate ${signalText} (${areaDisplay}) — scan Phone GPS QR, search your street, or tap Pin Map for your exact doorstep.`;
 
             setDeliveryLocation(loc);
             setLastGpsUpdatedAt(Date.now());
@@ -710,15 +758,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             if (!silent) {
               showToast(
                 lang === 'bn'
-                  ? `নেটওয়ার্ক আনুমানিক এলাকা: ${areaDisplay} — নিখুঁত ঠিকানার জন্য GPS সিঙ্ক বা এলাকা সার্চ করুন`
-                  : `Network estimate: ${areaDisplay} — search street or open full-tab GPS`
+                  ? `নেটওয়ার্ক আনুমানিক এলাকা: ${areaDisplay} — সঠিক বাসার জন্য ফোনের GPS QR বা সার্চ ব্যবহার করুন`
+                  : `Network estimate: ${areaDisplay} — use Phone GPS QR or search your home`
               );
             }
             return loc;
           }
         }
 
-        if (serverLoc) {
+        if (serverLoc && serverLoc.insideBangladesh !== false) {
           const d = serverLoc;
           const serverIsp = serverMeta?.isp;
           const positioningMethod = classifyPositioningMechanism({
@@ -728,6 +776,21 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             isp: serverIsp,
             preferredSignal,
           });
+
+          if (shouldPreservePreciseLocation(deliveryLocationRef.current, 'ip')) {
+            const preservedMsg =
+              lang === 'bn'
+                ? `আপনার সেট করা ঠিকানা (${deliveryLocationRef.current.area}) সুরক্ষিত রাখা হয়েছে — আসল GPS নিতে ফোনের QR স্ক্যান করুন বা ফুল ট্যাবে খুলুন।`
+                : `Preserved your saved address (${deliveryLocationRef.current.area}) — use Phone GPS QR or Full Tab GPS to detect live coordinates.`;
+            setGpsStatus({
+              state: blockedReason ? 'denied' : 'approximate',
+              blockedReason,
+              message: preservedMsg,
+            });
+            if (!silent) showToast(preservedMsg);
+            return deliveryLocationRef.current;
+          }
+
           const loc: SelectedDeliveryLocation = {
             district: d.district || 'Dhaka',
             area: d.area || 'Dhaka City',
@@ -741,12 +804,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             positioningMethod,
             ispOrCarrier: serverIsp,
             isApproximate: true,
-            insideBangladesh: d.insideBangladesh !== false,
+            insideBangladesh: true,
           };
-          const areaDisplay =
-            loc.insideBangladesh === false
-              ? loc.detectedAddress || `${loc.lat?.toFixed(2)}, ${loc.lng?.toFixed(2)}`
-              : `${loc.area}, ${loc.district}`;
+          const areaDisplay = `${loc.area}, ${loc.district}`;
           setDeliveryLocation(loc);
           setLastGpsUpdatedAt(Date.now());
           setGpsStatus({
@@ -755,17 +815,17 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             message:
               blockedReason === 'iframe-policy'
                 ? lang === 'bn'
-                  ? `সার্ভার নেটওয়ার্ক লোকেশন (${areaDisplay}) — নিখুঁত Wi-Fi/GPS পেতে "Sync Wi-Fi / GPS" ব্যবহার করুন বা এলাকা সার্চ করুন`
-                  : `Located via server network (${areaDisplay}) — click "Sync Wi-Fi / GPS" or search your street`
+                  ? `সার্ভার নেটওয়ার্ক লোকেশন (${areaDisplay}) — আসল বাসার ঠিকানা পেতে "ফোনের GPS QR" স্ক্যান করুন বা এলাকা সার্চ করুন`
+                  : `Located via server network (${areaDisplay}) — scan Phone GPS QR or search your street`
                 : lang === 'bn'
-                ? `ইন্টারনেট/ISP থেকে এলাকা পাওয়া গেছে (${areaDisplay}) — সঠিক রাস্তা সার্চ বা Pin Map-এ পিন দিন`
-                : `Located via network (${areaDisplay}) — search or switch to Pin Map for exact street`,
+                ? `ইন্টারনেট/ISP থেকে আনুমানিক শহর (${areaDisplay}) — আসল বাসার জন্য ফোনের GPS QR স্ক্যান বা Pin Map ব্যবহার করুন`
+                : `Approximate network city (${areaDisplay}) — scan Phone GPS QR, search street, or tap Pin Map`,
           });
           if (!silent) {
             showToast(
               lang === 'bn'
-                ? `লোকেশন পাওয়া গেছে: ${areaDisplay}`
-                : `Located near ${areaDisplay}`
+                ? `আনুমানিক শহর: ${areaDisplay}`
+                : `Approximate city: ${areaDisplay}`
             );
           }
           return loc;
@@ -814,6 +874,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       const attemptSeq = ++locationMutationSeqRef.current;
       setDetectingLocation(true);
       setGpsStatus({ state: 'detecting' });
+      const explicitNetworkSignal: 'wifi' | 'cell' | undefined =
+        preferredSignal === 'wifi' || preferredSignal === 'cell' ? preferredSignal : undefined;
       try {
         if (preferredSignal === 'cell') {
           return await detectLocationByIp({ preferredSignal: 'cell', silent });
@@ -857,9 +919,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
               try {
                 const pos = await sampleBestBrowserCoords({
                   highAccuracy: true,
-                  maxWaitMs: silent ? 6000 : 9000,
-                  desiredAccuracyMeters: 65,
-                  refineWindowMs: 2500,
+                  maxWaitMs: silent ? 4500 : 8500,
+                  desiredAccuracyMeters: 50,
+                  refineWindowMs: 3200,
                 });
                 lat = pos.coords.latitude;
                 lng = pos.coords.longitude;
@@ -872,8 +934,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
                   const pos = await sampleBestBrowserCoords({
                     highAccuracy: false,
                     maxWaitMs: 4000,
-                    desiredAccuracyMeters: 120,
-                    refineWindowMs: 1000,
+                    desiredAccuracyMeters: 150,
+                    refineWindowMs: 1200,
                   });
                   lat = pos.coords.latitude;
                   lng = pos.coords.longitude;
@@ -903,7 +965,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
                   typeof cached.lat === 'number' &&
                   typeof cached.lng === 'number' &&
                   typeof cached.accuracyMeters === 'number' &&
-                  cached.accuracyMeters <= 250 &&
+                  cached.accuracyMeters <= 100 &&
                   typeof cached.ts === 'number' &&
                   Date.now() - cached.ts < 30 * 60 * 1000
                 ) {
@@ -927,11 +989,36 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             ? ('browser-setting' as const)
             : undefined;
 
-          return await detectLocationByIp({
+          // Only run coarse network lookup if the user explicitly requested Wi-Fi/Cell estimate
+          if (explicitNetworkSignal) {
+            return await detectLocationByIp({
+              blockedReason,
+              silent,
+              preferredSignal: explicitNetworkSignal,
+            });
+          }
+
+          // Honest UX: Never jump the map pin to an inaccurate ISP server (e.g. Banani/Motijheel instead of Kuril).
+          // Start a live Phone/Full-Tab GPS sync session and guide the user cleanly.
+          const errMsg =
+            blockedReason === 'iframe-policy'
+              ? lang === 'bn'
+                ? 'এই প্রিভিউ বক্সে ব্রাউজার GPS বন্ধ রাখে। এক ক্লিকে "নতুন ট্যাবে Live GPS নিন" চাপুন — Allow দিলেই আপনার লাইভ লোকেশন এখানে চলে আসবে।'
+                : 'This preview frame blocks direct browser GPS. Click "Open Live GPS Tab" once — after tapping Allow, your live location syncs right here.'
+              : blockedReason === 'browser-setting'
+              ? lang === 'bn'
+                ? 'ব্রাউজারে লোকেশন পারমিশন বন্ধ আছে। ঠিকানা বারের তালা আইকন থেকে Location Allow দিন।'
+                : 'Location permission is blocked in your browser. Enable Location in site settings.'
+              : lang === 'bn'
+              ? 'সঠিক GPS সিগন্যাল পাওয়া যায়নি — ফোনের QR বা এলাকা সার্চ ব্যবহার করুন।'
+              : 'Could not get an exact GPS signal — use Phone QR or search your street.';
+          setGpsStatus({
+            state: blockedReason ? 'denied' : 'unavailable',
             blockedReason,
-            silent,
-            preferredSignal: preferredSignal === 'wifi' ? 'wifi' : undefined,
+            message: errMsg,
           });
+          if (!silent) showToast(errMsg);
+          return null;
         }
 
         const resolved = await resolveAndApplyGpsCoords(
@@ -942,7 +1029,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           preferredSignal
         );
 
-        if (typeof accuracyMeters === 'number' && accuracyMeters <= 250) {
+        if (typeof accuracyMeters === 'number' && accuracyMeters <= 100) {
           try {
             localStorage.setItem(
               'styleora_exact_gps_cache',
@@ -956,7 +1043,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           'geolocation' in navigator &&
           typeof navigator.geolocation.watchPosition === 'function'
         ) {
-          // If the device returned an initial coarse tower/Wi-Fi fix (> 250m), keep listening
+          // If the device returned an initial coarse tower/Wi-Fi fix (> 100m), keep listening
           // briefly for a real GNSS/satellite lock and snap to the doorstep once it arrives.
           const postResolveSeq = locationMutationSeqRef.current;
           const refineId = navigator.geolocation.watchPosition(
@@ -968,7 +1055,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
               const bAcc = Number.isFinite(betterPos.coords.accuracy)
                 ? Math.round(betterPos.coords.accuracy)
                 : undefined;
-              if (bAcc !== undefined && (accuracyMeters === undefined || bAcc < accuracyMeters * 0.6) && bAcc <= 150) {
+              if (
+                bAcc !== undefined &&
+                bAcc <= 100 &&
+                (accuracyMeters === undefined || bAcc < accuracyMeters)
+              ) {
                 clearBackgroundRefine();
                 void resolveAndApplyGpsCoords(
                   betterPos.coords.latitude,
@@ -993,23 +1084,32 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
               }
             },
             () => clearBackgroundRefine(),
-            { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 }
+            { enableHighAccuracy: true, maximumAge: 0, timeout: 12000 }
           );
           bgRefineWatchRef.current = refineId;
-          bgRefineTimerRef.current = window.setTimeout(() => clearBackgroundRefine(), 10000);
+          bgRefineTimerRef.current = window.setTimeout(() => clearBackgroundRefine(), 12000);
         }
 
         return resolved;
       } catch {
-        return await detectLocationByIp({
-          silent,
-          preferredSignal: preferredSignal === 'cell' || preferredSignal === 'wifi' ? preferredSignal : undefined,
-        });
+        if (preferredSignal === 'wifi' || preferredSignal === 'cell') {
+          return await detectLocationByIp({
+            silent,
+            preferredSignal,
+          });
+        }
+        const errMsg =
+          lang === 'bn'
+            ? 'সঠিক GPS লোকেশন পাওয়া যায়নি — আপনার এলাকার নাম লিখুন, "পিন বসান" চাপুন, বা ফোনের QR স্ক্যান করুন।'
+            : 'Exact GPS unavailable — search your area, tap "Drop Pin", or scan Phone QR.';
+        setGpsStatus({ state: 'unavailable', message: errMsg });
+        if (!silent) showToast(errMsg);
+        return null;
       } finally {
         setDetectingLocation(false);
       }
     },
-    [clearBackgroundRefine, detectLocationByIp, resolveAndApplyGpsCoords, sampleBestBrowserCoords]
+    [clearBackgroundRefine, detectLocationByIp, lang, resolveAndApplyGpsCoords, sampleBestBrowserCoords, showToast]
   );
 
   const stopGpsTracking = useCallback(() => {
@@ -1167,9 +1267,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const startWifiSyncSession = useCallback((): string => {
     const token =
+      wifiSyncTokenRef.current ||
       wifiSyncToken ||
       `swifi_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
-    if (!wifiSyncToken) {
+    if (wifiSyncTokenRef.current !== token) {
+      wifiSyncTokenRef.current = token;
+    }
+    if (wifiSyncToken !== token) {
       setWifiSyncToken(token);
     }
     if (typeof window === 'undefined') return token;
@@ -1183,6 +1287,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     let stopped = false;
     let channel: BroadcastChannel | null = null;
     const startedAt = Date.now();
+    let firstSyncAt: number | null = null;
+    let bestSyncedAcc = Number.POSITIVE_INFINITY;
 
     const cleanup = () => {
       stopped = true;
@@ -1203,7 +1309,19 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
     const applySyncedCoords = (lat: number, lng: number, accuracyMeters?: number) => {
       if (stopped) return;
-      cleanup();
+      const incomingAcc =
+        typeof accuracyMeters === 'number' && Number.isFinite(accuracyMeters)
+          ? accuracyMeters
+          : Number.POSITIVE_INFINITY;
+      if (firstSyncAt !== null && incomingAcc >= bestSyncedAcc) {
+        return;
+      }
+      bestSyncedAcc = incomingAcc;
+      if (incomingAcc <= 80) {
+        cleanup();
+      } else if (firstSyncAt === null) {
+        firstSyncAt = Date.now();
+      }
       void resolveAndApplyGpsCoords(lat, lng, accuracyMeters, false);
     };
 
@@ -1228,7 +1346,11 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
     wifiSyncPollRef.current = window.setInterval(async () => {
       if (stopped) return;
-      if (Date.now() - startedAt > 90000) {
+      if (Date.now() - startedAt > 180000) {
+        cleanup();
+        return;
+      }
+      if (firstSyncAt !== null && Date.now() - firstSyncAt > 15000) {
         cleanup();
         return;
       }
@@ -1247,21 +1369,21 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       } catch {
         // retry on next tick
       }
-    }, 1500);
+    }, 1000);
 
     return token;
   }, [resolveAndApplyGpsCoords, wifiSyncToken]);
 
   const getWifiSyncUrl = useCallback(() => {
-    const token =
-      wifiSyncToken ||
-      `swifi_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
-    if (typeof window === 'undefined') {
-      return `/?wifiSync=${encodeURIComponent(token)}#delivery-map-section`;
+    let token = wifiSyncTokenRef.current || wifiSyncToken;
+    if (!token) {
+      token = `swifi_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+      wifiSyncTokenRef.current = token;
     }
-    return `${window.location.origin}${window.location.pathname}?wifiSync=${encodeURIComponent(
-      token
-    )}#delivery-map-section`;
+    if (typeof window === 'undefined') {
+      return `/live-gps?token=${encodeURIComponent(token)}`;
+    }
+    return `${window.location.origin}/live-gps?token=${encodeURIComponent(token)}`;
   }, [wifiSyncToken]);
 
   const copyWifiSyncUrl = useCallback(async (): Promise<boolean> => {
@@ -1282,16 +1404,20 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }
     showToast(
       lang === 'bn'
-        ? 'লিংক কপি করা যায়নি — "ফুল ট্যাবে আসল GPS নিন" বাটনে ক্লিক করুন'
-        : 'Clipboard restricted — click "Exact Street (GPS)" to open a new tab'
+        ? 'লিংক কপি করা যায়নি — QR কোড স্ক্যান করুন অথবা "ফুল ট্যাবে আসল GPS নিন" বাটনে ক্লিক করুন'
+        : 'Clipboard restricted — scan QR code or click "Exact Street (GPS)"'
     );
     return false;
   }, [getWifiSyncUrl, lang, showToast, startWifiSyncSession]);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
-    if (!wifiSyncToken) {
-      setWifiSyncToken(`swifi_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`);
+    if (!wifiSyncTokenRef.current && !wifiSyncToken) {
+      const initialToken = `swifi_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
+      wifiSyncTokenRef.current = initialToken;
+      setWifiSyncToken(initialToken);
+    } else if (wifiSyncToken && !wifiSyncTokenRef.current) {
+      wifiSyncTokenRef.current = wifiSyncToken;
     }
 
     const params = new URLSearchParams(window.location.search);
@@ -1310,13 +1436,12 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             : 'Acquiring live GPS signal — please click Allow on the browser location prompt...',
       });
 
-      const pushSync = async (pos: GeolocationPosition) => {
-        const lat = pos.coords.latitude;
-        const lng = pos.coords.longitude;
-        const accuracyMeters = Number.isFinite(pos.coords.accuracy)
-          ? Math.round(pos.coords.accuracy)
-          : undefined;
-
+      const sendSyncPacket = async (
+        lat: number,
+        lng: number,
+        accuracyMeters?: number,
+        notify = true
+      ) => {
         await fetch('/api/location/sync', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -1329,7 +1454,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           }),
         }).catch(() => {});
 
-        if (typeof accuracyMeters === 'number' && accuracyMeters <= 250) {
+        if (typeof accuracyMeters === 'number' && accuracyMeters <= 100) {
           try {
             localStorage.setItem(
               'styleora_exact_gps_cache',
@@ -1348,26 +1473,83 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             // ignore
           }
         }
-        await resolveAndApplyGpsCoords(lat, lng, accuracyMeters, false);
-        showToast(
-          lang === 'bn'
-            ? 'আসল GPS লোকেশন সফলভাবে মূল প্রিভিউ ম্যাপে সিঙ্ক হয়েছে!'
-            : 'Exact GPS location synced back to your main tab!'
-        );
+        const applied = await resolveAndApplyGpsCoords(lat, lng, accuracyMeters, !notify);
+        if (notify && applied) {
+          showToast(
+            lang === 'bn'
+              ? 'আসল GPS লোকেশন সফলভাবে মূল প্রিভিউ ম্যাপে সিঙ্ক হয়েছে!'
+              : 'Exact GPS location synced back to your main tab!'
+          );
+        }
+      };
+
+      const pushSync = async (pos: GeolocationPosition) => {
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        const accuracyMeters = Number.isFinite(pos.coords.accuracy)
+          ? Math.round(pos.coords.accuracy)
+          : undefined;
+
+        await sendSyncPacket(lat, lng, accuracyMeters, true);
+
+        if (
+          (accuracyMeters === undefined || accuracyMeters > 80) &&
+          typeof navigator.geolocation.watchPosition === 'function'
+        ) {
+          let followWatchId: number | null = null;
+          let followTimer: number | null = null;
+          const stopFollow = () => {
+            if (followWatchId !== null) {
+              try {
+                navigator.geolocation.clearWatch(followWatchId);
+              } catch {
+                // ignore
+              }
+              followWatchId = null;
+            }
+            if (followTimer !== null) {
+              window.clearTimeout(followTimer);
+              followTimer = null;
+            }
+          };
+          followWatchId = navigator.geolocation.watchPosition(
+            (betterPos) => {
+              const bAcc = Number.isFinite(betterPos.coords.accuracy)
+                ? Math.round(betterPos.coords.accuracy)
+                : undefined;
+              if (
+                bAcc !== undefined &&
+                bAcc <= 100 &&
+                (accuracyMeters === undefined || bAcc < accuracyMeters)
+              ) {
+                stopFollow();
+                void sendSyncPacket(
+                  betterPos.coords.latitude,
+                  betterPos.coords.longitude,
+                  bAcc,
+                  true
+                );
+              }
+            },
+            () => stopFollow(),
+            { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 }
+          );
+          followTimer = window.setTimeout(stopFollow, 10000);
+        }
       };
 
       void sampleBestBrowserCoords({
         highAccuracy: true,
-        maxWaitMs: 11000,
-        desiredAccuracyMeters: 60,
-        refineWindowMs: 3000,
+        maxWaitMs: 13000,
+        desiredAccuracyMeters: 50,
+        refineWindowMs: 5000,
       })
         .catch(() =>
           sampleBestBrowserCoords({
             highAccuracy: false,
             maxWaitMs: 5000,
             desiredAccuracyMeters: 150,
-            refineWindowMs: 1200,
+            refineWindowMs: 1500,
           })
         )
         .then(pushSync)
@@ -1610,9 +1792,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       if (savedLoc) {
         const parsedLoc = JSON.parse(savedLoc);
         const isStaleIpGuess =
-          Boolean(parsedLoc?.isApproximate) &&
-          parsedLoc?.source === 'ip' &&
-          (parsedLoc?.area === 'Old Dhaka' || parsedLoc?.area === 'Dhaka City');
+          parsedLoc?.source === 'ip' && Boolean(parsedLoc?.isApproximate);
         if (parsedLoc?.district && parsedLoc?.area && !isStaleIpGuess) {
           hasSavedLoc = true;
           savedIsApproximate = Boolean(parsedLoc.isApproximate) || parsedLoc.source === 'ip';

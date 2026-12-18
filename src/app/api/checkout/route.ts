@@ -26,7 +26,9 @@ const checkoutSchema = z.object({
   area: z.string().min(1).max(100),
   deliveryAddress: z.string().min(5).max(350),
   deliveryInstructions: z.string().max(300).optional().default(''),
-  paymentMethod: z.enum(['cod', 'bkash', 'nagad', 'sslcommerz']),
+  paymentMethod: z.enum(['cod', 'bkash', 'nagad', 'rocket', 'upay', 'sslcommerz']),
+  paymentSenderPhone: z.string().max(24).optional().default(''),
+  paymentTrxId: z.string().max(48).optional().default(''),
   couponCode: z.string().max(40).optional().default(''),
   items: z
     .array(
@@ -66,10 +68,12 @@ export async function POST(req: NextRequest) {
 
   // Verify payment method toggle
   if (
-    (data.paymentMethod === 'cod' && !db.settings.codEnabled) ||
-    (data.paymentMethod === 'bkash' && !db.settings.bkashEnabled) ||
-    (data.paymentMethod === 'nagad' && !db.settings.nagadEnabled) ||
-    (data.paymentMethod === 'sslcommerz' && !db.settings.sslcommerzEnabled)
+    (data.paymentMethod === 'cod' && db.settings.codEnabled === false) ||
+    (data.paymentMethod === 'bkash' && db.settings.bkashEnabled === false) ||
+    (data.paymentMethod === 'nagad' && db.settings.nagadEnabled === false) ||
+    (data.paymentMethod === 'rocket' && db.settings.rocketEnabled === false) ||
+    (data.paymentMethod === 'upay' && db.settings.upayEnabled === false) ||
+    (data.paymentMethod === 'sslcommerz' && db.settings.sslcommerzEnabled === false)
   ) {
     return NextResponse.json(
       { error: `${data.paymentMethod.toUpperCase()} is currently disabled in store settings.` },
@@ -145,7 +149,7 @@ export async function POST(req: NextRequest) {
   const orderNumber = generateOrderNumber();
   const trackingToken = `trk-${crypto.randomBytes(6).toString('hex')}`;
 
-  // Initiate real payment gateway BEFORE stock deduction or order commit
+  // Initiate payment gateway or validate manual MFS submission BEFORE stock deduction or order commit
   const gatewayInit = await initiateGatewayPayment({
     method: data.paymentMethod,
     orderNumber,
@@ -154,12 +158,14 @@ export async function POST(req: NextRequest) {
     customerPhone: phoneCheck.normalized,
     customerEmail: data.customerEmail?.trim() || user?.email || 'guest@styleora.bd',
     siteOrigin: req.nextUrl.origin,
+    senderPhone: data.paymentSenderPhone,
+    trxId: data.paymentTrxId,
   });
 
   if (!gatewayInit.ok) {
     return NextResponse.json(
       { error: gatewayInit.error || 'Payment initiation failed.' },
-      { status: 503 }
+      { status: gatewayInit.mode === 'manual' ? 400 : 400 }
     );
   }
 
@@ -240,7 +246,10 @@ export async function POST(req: NextRequest) {
         id: ++db.seq.history,
         orderId,
         status: 'pending',
-        note: `Order placed via ${data.paymentMethod.toUpperCase()}`,
+        note:
+          gatewayInit.mode === 'manual' && gatewayInit.transactionId
+            ? `Order placed via ${data.paymentMethod.toUpperCase()} · TrxID ${gatewayInit.transactionId} (awaiting verification)`
+            : `Order placed via ${data.paymentMethod.toUpperCase()}`,
         changedBy: user?.id || null,
         createdAt: now,
       },
@@ -252,8 +261,9 @@ export async function POST(req: NextRequest) {
       transactionId: gatewayInit.transactionId || `${data.paymentMethod.toUpperCase()}-${orderNumber}`,
       amountBdt: totalBdt,
       currency: 'BDT',
-      status: data.paymentMethod === 'cod' ? 'pending' : 'initiated',
-      isSandbox: data.paymentMethod !== 'cod',
+      status: gatewayInit.mode === 'gateway' ? 'initiated' : 'pending',
+      isSandbox: Boolean(gatewayInit.isSandbox),
+      senderNumber: gatewayInit.senderNumber,
       verifiedAt: null,
       createdAt: now,
     },

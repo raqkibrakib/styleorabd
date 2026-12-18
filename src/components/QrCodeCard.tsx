@@ -93,7 +93,7 @@ export function QrCodeCard({
         compact ? 'p-4' : 'p-5'
       } shadow-xs ${className}`}
     >
-      <div className={`flex ${compact ? 'items-center gap-4' : 'flex-col sm:flex-row items-center gap-4'}`}>
+      <div className="flex flex-col sm:flex-row items-center gap-4">
         <div className="shrink-0 rounded-2xl border-2 border-[#D70F64]/15 bg-[#FFF5F9] p-2.5 flex items-center justify-center">
           {dataUrl ? (
             <img
@@ -115,7 +115,7 @@ export function QrCodeCard({
           )}
         </div>
 
-        <div className="flex-1 min-w-0 space-y-2 text-center sm:text-left">
+        <div className="w-full sm:w-auto flex-1 min-w-0 space-y-2 text-center sm:text-left">
           <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#FFF5F9] text-[#D70F64] text-[10px] font-extrabold uppercase tracking-wider">
             <QrCode className="w-3 h-3" />
             <span>{lang === 'bn' ? 'স্মার্ট QR' : 'Smart QR'}</span>

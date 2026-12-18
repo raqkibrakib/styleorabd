@@ -11,6 +11,7 @@ import {
   Loader2,
   MapPin,
   Navigation,
+  QrCode,
   Radio,
   Satellite,
   Search,
@@ -18,6 +19,7 @@ import {
   Wifi,
   X,
 } from 'lucide-react';
+import { QrCodeCard } from '@/components/QrCodeCard';
 import { useStore } from '@/components/StoreProvider';
 import {
   BANGLADESH_DELIVERY_HUBS,
@@ -87,6 +89,7 @@ export function LocationPickerModal() {
   const [modalMapMode, setModalMapMode] = useState<'google' | 'leaflet'>('google');
   const [modalMapLayer, setModalMapLayer] = useState<'m' | 'k'>('m');
   const [inIframe, setInIframe] = useState(false);
+  const [showModalQr, setShowModalQr] = useState(false);
 
   useEffect(() => {
     setInIframe(typeof window !== 'undefined' && window.self !== window.top);
@@ -95,6 +98,7 @@ export function LocationPickerModal() {
   useEffect(() => {
     if (locationPickerOpen) {
       setSearchInput('');
+      setShowModalQr(false);
     }
   }, [locationPickerOpen]);
 
@@ -145,7 +149,7 @@ export function LocationPickerModal() {
 
   const useExactModalCoords =
     !(
-      deliveryLocation.source === 'ip' &&
+      (deliveryLocation.source === 'ip' || deliveryLocation.isApproximate) &&
       draftArea === deliveryLocation.area &&
       deliveryLocation.insideBangladesh !== false
     );
@@ -298,6 +302,9 @@ export function LocationPickerModal() {
                 if (detected) {
                   setDraftDistrict(detected.district);
                   setDraftArea(detected.area);
+                } else if (inIframe) {
+                  setShowModalQr(true);
+                  startWifiSyncSession();
                 }
               }}
               className="flex-1 h-11 rounded-xl bg-[#111827] hover:bg-[#D70F64] disabled:opacity-70 text-white px-3.5 text-xs font-extrabold inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer shadow-xs"
@@ -399,58 +406,89 @@ export function LocationPickerModal() {
           gpsStatus.state === 'approximate') ? (
           <div
             data-testid="modal-gps-guidance"
-            className="rounded-2xl bg-[#FFFBEB] border border-[#FDE68A] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#78350F]"
+            className="rounded-2xl bg-[#FFFBEB] border border-[#FDE68A] px-3.5 py-2.5 space-y-2.5 text-xs text-[#78350F]"
           >
-            <p className="text-[11px] leading-snug flex-1 min-w-[200px]">
-              {gpsStatus.message ||
-                (lang === 'bn'
-                  ? 'ISP/নেটওয়ার্ক আনুমানিক শহর দেখায় — আপনার আসল বাসা (যেমন: Sad Musa) পেতে উপরে এলাকা লিখে খুঁজুন, Pin Map-এ পিন দিন অথবা ফোনে GPS সিঙ্ক লিংক ব্যবহার করুন।'
-                  : 'ISP network only estimates your city — search your street above (e.g. Sad Musa), switch to Pin Map, or sync GPS via phone.')}
-            </p>
-            <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                data-testid="modal-switch-pin-map-btn"
-                onClick={() => setModalMapMode('leaflet')}
-                className="rounded-lg border border-[#FCD34D] bg-white hover:bg-[#FEF3C7] text-[#92400E] px-2.5 py-1 text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap"
-              >
-                {lang === 'bn' ? 'পিন ম্যাপ' : 'Pin Map'}
-              </button>
-              <button
-                type="button"
-                data-testid="modal-copy-mobile-gps-btn"
-                onClick={() => void copyWifiSyncUrl()}
-                className="rounded-lg border border-[#E2E8F0] bg-white hover:bg-[#FFF5F9] text-[#111827] px-2.5 py-1 text-[11px] font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
-              >
-                <Copy className="w-3 h-3 text-[#D70F64]" />
-                <span>{lang === 'bn' ? 'ফোনের GPS লিংক কপি' : 'Copy Phone Link'}</span>
-              </button>
-              {inIframe ? (
-                <a
-                  href={getWifiSyncUrl()}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  data-testid="modal-open-full-tab-gps"
-                  onClick={() => startWifiSyncSession()}
-                  className="rounded-full bg-[#111827] hover:bg-[#D70F64] text-white px-3 py-1.5 text-[11px] font-bold inline-flex items-center gap-1.5 transition-colors shrink-0 whitespace-nowrap"
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="text-[11px] leading-snug flex-1 min-w-[200px]">
+                {gpsStatus.message ||
+                  (lang === 'bn'
+                    ? 'ISP/নেটওয়ার্ক আনুমানিক শহর দেখায় — আপনার আসল বাসা (যেমন: Sad Musa) পেতে উপরে এলাকা লিখে খুঁজুন, Pin Map-এ পিন দিন অথবা ফোনের GPS QR স্ক্যান করুন।'
+                    : 'ISP network only estimates your city — search your street above (e.g. Sad Musa), switch to Pin Map, or scan Phone GPS QR.')}
+              </p>
+              <div className="flex flex-wrap items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  data-testid="modal-switch-pin-map-btn"
+                  onClick={() => setModalMapMode('leaflet')}
+                  className="rounded-lg border border-[#FCD34D] bg-white hover:bg-[#FEF3C7] text-[#92400E] px-2.5 py-1 text-[11px] font-bold transition-colors cursor-pointer whitespace-nowrap"
                 >
-                  {wifiSyncWaiting ? (
-                    <Loader2 className="w-3 h-3 animate-spin text-[#F9C823]" />
-                  ) : (
-                    <ExternalLink className="w-3 h-3 text-[#F9C823]" />
-                  )}
-                  <span>
-                    {wifiSyncWaiting
-                      ? lang === 'bn'
-                        ? 'GPS সিঙ্ক হচ্ছে...'
-                        : 'Syncing GPS...'
-                      : lang === 'bn'
-                      ? 'ফুল ট্যাবে আসল GPS নিন'
-                      : 'Exact Street (GPS)'}
-                  </span>
-                </a>
-              ) : null}
+                  {lang === 'bn' ? 'পিন ম্যাপ' : 'Pin Map'}
+                </button>
+                <button
+                  type="button"
+                  data-testid="modal-toggle-phone-qr-btn"
+                  onClick={() => {
+                    const next = !showModalQr;
+                    setShowModalQr(next);
+                    if (next) startWifiSyncSession();
+                  }}
+                  className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap ${
+                    showModalQr
+                      ? 'border-[#D70F64] bg-[#D70F64] text-white'
+                      : 'border-[#E2E8F0] bg-white hover:bg-[#FFF5F9] text-[#111827]'
+                  }`}
+                >
+                  <QrCode className="w-3 h-3" />
+                  <span>{lang === 'bn' ? 'ফোনের QR' : 'Phone QR'}</span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="modal-copy-mobile-gps-btn"
+                  onClick={() => void copyWifiSyncUrl()}
+                  className="rounded-lg border border-[#E2E8F0] bg-white hover:bg-[#FFF5F9] text-[#111827] px-2.5 py-1 text-[11px] font-bold inline-flex items-center gap-1 transition-colors cursor-pointer whitespace-nowrap"
+                >
+                  <Copy className="w-3 h-3 text-[#D70F64]" />
+                  <span>{lang === 'bn' ? 'লিংক কপি' : 'Copy Link'}</span>
+                </button>
+                {inIframe ? (
+                  <a
+                    href={getWifiSyncUrl()}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-testid="modal-open-full-tab-gps"
+                    onClick={() => startWifiSyncSession()}
+                    className="rounded-full bg-[#111827] hover:bg-[#D70F64] text-white px-3 py-1.5 text-[11px] font-bold inline-flex items-center gap-1.5 transition-colors shrink-0 whitespace-nowrap"
+                  >
+                    {wifiSyncWaiting ? (
+                      <Loader2 className="w-3 h-3 animate-spin text-[#F9C823]" />
+                    ) : (
+                      <ExternalLink className="w-3 h-3 text-[#F9C823]" />
+                    )}
+                    <span>
+                      {wifiSyncWaiting
+                        ? lang === 'bn'
+                          ? 'GPS সিঙ্ক হচ্ছে...'
+                          : 'Syncing GPS...'
+                        : lang === 'bn'
+                        ? 'ফুল ট্যাবে আসল GPS নিন'
+                        : 'Exact Street (GPS)'}
+                    </span>
+                  </a>
+                ) : null}
+              </div>
             </div>
+            {showModalQr ? (
+              <div data-testid="modal-phone-qr-panel">
+                <QrCodeCard
+                  compact
+                  value={getWifiSyncUrl()}
+                  title="Scan on Phone for Live GPS"
+                  titleBn="ফোনের ক্যামেরায় স্ক্যান করে আসল GPS নিন"
+                  subtitle="Allow location on your phone browser to sync your exact house coordinates here."
+                  subtitleBn="ফোনে খুলে Location Allow দিলে এখানে আপনার আসল বাসার ঠিকানা সেট হয়ে যাবে।"
+                />
+              </div>
+            ) : null}
           </div>
         ) : null}
 
@@ -649,8 +687,26 @@ export function LocationPickerModal() {
               focusLat={activeCoords.lat}
               focusLng={activeCoords.lng}
               destinationLabel={`${draftArea}, ${draftDistrict}`}
-              userLat={activeCoords.lat}
-              userLng={activeCoords.lng}
+              userLat={
+                deliveryLocation.source === 'ip' && draftArea === deliveryLocation.area
+                  ? undefined
+                  : deliveryLocation.isApproximate &&
+                    (typeof deliveryLocation.accuracyMeters !== 'number' ||
+                      deliveryLocation.accuracyMeters > 250) &&
+                    draftArea === deliveryLocation.area
+                  ? undefined
+                  : activeCoords.lat
+              }
+              userLng={
+                deliveryLocation.source === 'ip' && draftArea === deliveryLocation.area
+                  ? undefined
+                  : deliveryLocation.isApproximate &&
+                    (typeof deliveryLocation.accuracyMeters !== 'number' ||
+                      deliveryLocation.accuracyMeters > 250) &&
+                    draftArea === deliveryLocation.area
+                  ? undefined
+                  : activeCoords.lng
+              }
               userLabel={`${draftArea}`}
               isApproximate={Boolean(deliveryLocation.isApproximate && draftArea === deliveryLocation.area)}
               onSelectHub={(hub) => {

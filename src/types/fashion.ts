@@ -26,7 +26,7 @@ export type OrderStatus =
   | 'returned'
   | 'refunded';
 
-export type PaymentMethod = 'cod' | 'bkash' | 'nagad' | 'sslcommerz';
+export type PaymentMethod = 'cod' | 'bkash' | 'nagad' | 'rocket' | 'upay' | 'sslcommerz';
 export type PaymentStatus = 'pending' | 'paid' | 'failed' | 'refunded';
 
 export interface ProfileUser {
@@ -210,6 +210,7 @@ export interface PaymentRecord {
   currency: 'BDT';
   status: 'pending' | 'initiated' | 'verified' | 'failed' | 'refunded';
   isSandbox: boolean;
+  senderNumber?: string;
   verifiedAt: string | null;
   createdAt: string;
 }
@@ -370,7 +371,13 @@ export interface StoreSettings {
   codEnabled: boolean;
   bkashEnabled: boolean;
   nagadEnabled: boolean;
+  rocketEnabled: boolean;
+  upayEnabled: boolean;
   sslcommerzEnabled: boolean;
+  bkashNumber: string;
+  nagadNumber: string;
+  rocketNumber: string;
+  upayNumber: string;
   autoAssignDelivery: boolean;
   seoTitle: string;
   seoDescription: string;

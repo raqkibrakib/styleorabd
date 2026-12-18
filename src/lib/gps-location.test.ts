@@ -9,6 +9,7 @@ import {
   parseGeoProxyHeaders,
   parseGoogleMapsInput,
   selectBestIpConsensus,
+  shouldPreservePreciseLocation,
   shouldUpdateTrackedPosition,
 } from './gps-location';
 
@@ -26,7 +27,7 @@ test('buildGoogleMapsEmbedUrl uses exact rounded coordinates, satellite layer, a
   });
   assert.equal(
     exactBn,
-    'https://maps.google.com/maps?q=23.7461,90.3742&hl=bn&z=16&output=embed'
+    'https://maps.google.com/maps?q=23.7461,90.3742&hl=bn&z=17&output=embed'
   );
 
   const satBn = buildGoogleMapsEmbedUrl({
@@ -42,7 +43,7 @@ test('buildGoogleMapsEmbedUrl uses exact rounded coordinates, satellite layer, a
   });
   assert.equal(
     satBn,
-    'https://maps.google.com/maps?q=23.7461,90.3742&hl=bn&z=16&t=k&output=embed'
+    'https://maps.google.com/maps?q=23.7461,90.3742&hl=bn&z=17&t=k&output=embed'
   );
 
   const areaEn = buildGoogleMapsEmbedUrl({
@@ -291,5 +292,25 @@ test('classifyPositioningMechanism classifies all 5 location technologies accura
   assert.equal(getPositioningMechanismLabel('gnss', 'en'), 'GPS / GNSS Satellite');
   assert.equal(getPositioningMechanismLabel('map-pin', 'bn'), 'ম্যাপ পিন (হাতে সেট)');
 });
+
+test('shouldPreservePreciseLocation protects searched/pinned/exact-GPS addresses from IP or coarse overwrites', () => {
+  const searchedSaadMusa = {
+    source: 'search' as const,
+    isApproximate: false,
+    insideBangladesh: true,
+  };
+  assert.equal(shouldPreservePreciseLocation(searchedSaadMusa, 'ip'), true);
+  assert.equal(shouldPreservePreciseLocation(searchedSaadMusa, 'coarse', 1200), true);
+  assert.equal(shouldPreservePreciseLocation(searchedSaadMusa, 'gps', 18), false);
+
+  const ipApprox = {
+    source: 'ip' as const,
+    isApproximate: true,
+    insideBangladesh: true,
+  };
+  assert.equal(shouldPreservePreciseLocation(ipApprox, 'ip'), false);
+  assert.equal(shouldPreservePreciseLocation(ipApprox, 'coarse', 900), false);
+});
+
 
 
