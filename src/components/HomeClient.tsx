@@ -36,6 +36,7 @@ import { FreeBangladeshMap } from '@/components/FreeBangladeshMap';
 import { QrCodeCard } from '@/components/QrCodeCard';
 import { RevealSection } from '@/components/RevealSection';
 import { InteractiveOutfitStudio } from '@/components/InteractiveOutfitStudio';
+import { OffersSidebar } from '@/components/OffersSidebar';
 import {
   BANGLADESH_DISTRICTS,
   DHAKA_AREAS,
@@ -446,241 +447,258 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
 
   return (
     <div className="bg-white text-[#111827]">
-      {/* 1. INTERACTIVE MULTI-SLIDE HERO SLIDER IN FOODORA PINK + ARCHITECTURAL COLOR BLOCKS */}
+      {/* 1. LIVE OFFERS SIDEBAR (LEFT) + INTERACTIVE MULTI-SLIDE HERO BANNER */}
       <section
-        aria-roledescription="carousel"
-        aria-label={lang === 'bn' ? 'হিরো স্লাইডার' : 'Featured Fashion Campaigns'}
-        onMouseEnter={() => setHeroPaused(true)}
-        onMouseLeave={() => setHeroPaused(false)}
-        onKeyDown={(e) => {
-          if (e.key === 'ArrowRight') {
-            setHeroSlideIdx((prev) => (prev + 1) % heroSlides.length);
-          } else if (e.key === 'ArrowLeft') {
-            setHeroSlideIdx((prev) => (prev - 1 + heroSlides.length) % heroSlides.length);
-          }
-        }}
-        tabIndex={0}
-        className="relative bg-gradient-to-br from-[#E21B70] via-[#D70F64] to-[#B80B54] text-white overflow-hidden min-h-[450px] sm:min-h-[520px] lg:min-h-[560px] flex items-center outline-none"
+        aria-label={lang === 'bn' ? 'চলমান অফার ও হিরো ব্যানার' : 'Live Offers and Featured Campaigns'}
+        className="mx-auto max-w-[1440px] lg:px-8 lg:pt-5 lg:pb-3"
       >
-        {/* Right-side Architectural Blocks & Seamless Model Showcase */}
-        <div
-          className="hidden lg:block absolute top-10 right-0 w-32 h-72 bg-[#8E0840] rounded-l-3xl shadow-xl pointer-events-none z-0"
-          aria-hidden="true"
-        />
-        <div
-          className="hidden md:block absolute bottom-6 right-0 w-[44%] h-24 bg-[#FF5C9D]/30 -skew-y-3 pointer-events-none z-0"
-          aria-hidden="true"
-        />
-
-        {/* Editorial Model Figure with Samsung Edge Glitter animated arch border */}
-        <div className="hidden md:flex absolute top-5 right-14 lg:right-24 bottom-0 w-[320px] lg:w-[375px] items-end justify-center pointer-events-none z-10">
-          <div
-            className="absolute bottom-6 inset-x-2 h-[88%] rounded-full bg-[#FFE066]/20 blur-3xl animate-float-slow"
-            aria-hidden="true"
-          />
-          <div
-            data-testid="hero-glitter-border"
-            className="relative w-[306px] lg:w-[362px] h-[95%] rounded-t-[186px] p-[4px] pb-0 samsung-edge-glitter-hero"
-          >
-            <div className="w-full h-full overflow-hidden rounded-t-[182px] bg-[#8E0840]">
-              <img
-                key={`${heroSlideIdx}-${heroImage}`}
-                src={heroImage}
-                alt={heroLine2}
-                referrerPolicy="no-referrer"
-                className="w-full h-full object-cover object-[50%_12%] animate-hero-model"
-              />
-            </div>
+        <div className="flex flex-col lg:flex-row lg:items-center gap-5 lg:gap-5 xl:gap-6">
+          {/* Left Rail: Live Offers Sidebar (shows below hero on mobile/tablet) */}
+          <div className="order-2 lg:order-1 w-full lg:w-[274px] xl:w-[290px] shrink-0 px-4 sm:px-6 lg:px-0 pt-1 pb-2 lg:py-0">
+            <OffersSidebar products={products} />
           </div>
-        </div>
 
-        {/* Sunny Yellow Slanted Architectural Ledge Bottom-Left */}
-        <div
-          className="absolute bottom-0 left-0 w-40 sm:w-64 h-12 sm:h-14 bg-[#F9C823] -skew-y-6 origin-bottom-left shadow-md pointer-events-none z-10"
-          aria-hidden="true"
-        />
-
-        {/* Hero Slide Prev / Next Arrows */}
-        {heroSlides.length > 1 ? (
-          <>
-            <button
-              type="button"
-              data-testid="hero-prev"
-              onClick={() =>
-                setHeroSlideIdx((prev) => (prev - 1 + heroSlides.length) % heroSlides.length)
+          {/* Right Main Area: Interactive Multi-Slide Hero Banner */}
+          <div
+            data-testid="hero-banner"
+            aria-roledescription="carousel"
+            aria-label={lang === 'bn' ? 'হিরো স্লাইডার' : 'Featured Fashion Campaigns'}
+            onMouseEnter={() => setHeroPaused(true)}
+            onMouseLeave={() => setHeroPaused(false)}
+            onKeyDown={(e) => {
+              if (e.key === 'ArrowRight') {
+                setHeroSlideIdx((prev) => (prev + 1) % heroSlides.length);
+              } else if (e.key === 'ArrowLeft') {
+                setHeroSlideIdx((prev) => (prev - 1 + heroSlides.length) % heroSlides.length);
               }
-              aria-label={lang === 'bn' ? 'আগের স্লাইড' : 'Previous hero slide'}
-              className="hidden sm:flex absolute left-3 lg:left-5 top-1/2 -translate-y-1/2 z-30 w-10 h-10 rounded-full bg-white/20 hover:bg-white text-white hover:text-[#D70F64] backdrop-blur-xs items-center justify-center border border-white/30 shadow-md transition-colors cursor-pointer"
-            >
-              <ChevronLeft className="w-5 h-5" />
-            </button>
-            <button
-              type="button"
-              data-testid="hero-next"
-              onClick={() => setHeroSlideIdx((prev) => (prev + 1) % heroSlides.length)}
-              aria-label={lang === 'bn' ? 'পরের স্লাইড' : 'Next hero slide'}
-              className="hidden sm:flex absolute right-3 lg:right-5 top-1/2 -translate-y-1/2 z-30 w-10 h-10 rounded-full bg-white/20 hover:bg-white text-white hover:text-[#D70F64] backdrop-blur-xs items-center justify-center border border-white/30 shadow-md transition-colors cursor-pointer"
-            >
-              <ChevronRight className="w-5 h-5" />
-            </button>
-          </>
-        ) : null}
+            }}
+            tabIndex={0}
+            className="order-1 lg:order-2 flex-1 min-w-0 relative bg-gradient-to-br from-[#E21B70] via-[#D70F64] to-[#B80B54] text-white overflow-hidden min-h-[450px] sm:min-h-[520px] lg:min-h-[456px] xl:min-h-[464px] flex items-center outline-none lg:rounded-[28px] lg:shadow-[0_18px_40px_-18px_rgba(184,11,84,0.45)]"
+          >
+            {/* Right-side Architectural Blocks & Seamless Model Showcase */}
+            <div
+              className="hidden lg:block absolute top-8 right-0 w-20 xl:w-28 h-64 bg-[#8E0840] rounded-l-3xl shadow-xl pointer-events-none z-0"
+              aria-hidden="true"
+            />
+            <div
+              className="hidden md:block absolute bottom-6 right-0 w-[44%] h-24 bg-[#FF5C9D]/30 -skew-y-3 pointer-events-none z-0"
+              aria-hidden="true"
+            />
 
-        {/* Hero Typography & Actions (Left) */}
-        <div className="relative z-20 mx-auto w-full max-w-[1440px] px-4 sm:px-14 pt-7 pb-24 sm:pb-28">
-          <div key={heroSlideIdx} className="max-w-2xl space-y-3.5 animate-hero-enter">
-            <div className="select-none">
-              <p className="font-script text-4xl sm:text-5xl lg:text-[62px] text-white leading-[1.02] drop-shadow-sm">
-                {heroLine1}
-              </p>
-              <h1 className="font-script text-4xl sm:text-6xl lg:text-[68px] text-[#F9C823] leading-[1.06] mt-0.5 drop-shadow-sm">
-                {heroLine2}
-              </h1>
-            </div>
-
-            {/* Tilted Jagged Brushstroke Ribbon */}
-            <div className="pt-1 relative inline-block -rotate-2 transition-transform duration-300 hover:rotate-0">
-              <svg
-                viewBox="0 0 380 56"
-                className="w-72 sm:w-96 h-12 sm:h-14 text-[#111827] fill-current drop-shadow-md"
-                preserveAspectRatio="none"
+            {/* Editorial Model Figure with Samsung Edge Glitter animated arch border */}
+            <div className="hidden md:flex absolute top-5 right-10 lg:right-8 xl:right-14 bottom-0 w-[300px] lg:w-[240px] xl:w-[324px] items-end justify-center pointer-events-none z-10">
+              <div
+                className="absolute bottom-6 inset-x-2 h-[88%] rounded-full bg-[#FFE066]/20 blur-3xl animate-float-slow"
                 aria-hidden="true"
+              />
+              <div
+                data-testid="hero-glitter-border"
+                className="relative w-[286px] lg:w-[230px] xl:w-[312px] h-[95%] rounded-t-[186px] p-[4px] pb-0 samsung-edge-glitter-hero"
               >
-                <path d="M8,12 C90,4 260,6 372,10 L364,22 L375,34 L360,46 C240,51 95,48 12,50 L2,36 L14,24 Z" />
-              </svg>
-              <span className="absolute inset-0 flex items-center justify-center font-editorial italic uppercase tracking-[0.05em] text-sm sm:text-lg text-[#F9C823] px-5 text-center truncate">
-                {heroRibbon}
-              </span>
-            </div>
-
-            <div className="pt-2.5 flex flex-wrap items-center gap-4">
-              <Link
-                href={heroCtaHref}
-                className="group inline-flex items-center gap-2.5 bg-white text-[#111827] hover:bg-[#F9C823] px-7 py-3 rounded-full text-xs font-extrabold uppercase tracking-wider shadow-lg transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98]"
-              >
-                <span>{heroCtaLabel}</span>
-                <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
-              </Link>
-
-              <button
-                type="button"
-                onClick={() => setStoryOpen(true)}
-                className="inline-flex items-center gap-2.5 text-white hover:text-[#F9C823] transition-colors cursor-pointer group"
-              >
-                <span className="w-10 h-10 rounded-full bg-[#F9C823] text-[#111827] flex items-center justify-center shadow-lg group-hover:scale-105 transition-transform">
-                  <Play className="w-4 h-4 fill-current ml-0.5" />
-                </span>
-                <span className="text-xs font-extrabold uppercase tracking-wider drop-shadow-xs">
-                  {lang === 'bn' ? 'লুকবুক দেখুন' : 'SEE THE STORY'}
-                </span>
-              </button>
-            </div>
-
-            {/* Interactive Foodora-style Delivery Location & GPS Trigger */}
-            <div className="pt-1 flex flex-wrap items-center justify-between gap-4">
-              <button
-                type="button"
-                data-testid="hero-location-trigger"
-                onClick={openLocationPicker}
-                className="inline-flex items-center gap-2 rounded-full bg-white/15 hover:bg-white/25 border border-white/30 px-3.5 py-1.5 text-xs font-semibold text-white transition-colors cursor-pointer backdrop-blur-xs"
-              >
-                {showLocatingSpinner ? (
-                  <Loader2 className="w-3.5 h-3.5 text-[#F9C823] shrink-0 animate-spin" />
-                ) : (
-                  <MapPin className="w-3.5 h-3.5 text-[#F9C823] shrink-0" />
-                )}
-                <span>
-                  {showLocatingSpinner
-                    ? lang === 'bn'
-                      ? 'আপনার এলাকা অটো-লোকেট হচ্ছে...'
-                      : 'Auto-locating your area...'
-                    : lang === 'bn'
-                    ? `${displayLocationLabel} — ২৪–৪৮ ঘণ্টায় এক্সপ্রেস ডেলিভারি`
-                    : `Delivering to ${displayLocationLabel} · 24–48H Express`}
-                </span>
-                <span className="rounded-full bg-[#F9C823] text-[#111827] px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide shrink-0">
-                  {lang === 'bn' ? 'পরিবর্তন / GPS' : 'Change / GPS'}
-                </span>
-              </button>
-            </div>
-          </div>
-
-          {/* Mobile Hero Arch Image with Samsung Edge Glitter animated border */}
-          <div className="md:hidden mt-6 -mb-20 flex justify-center pointer-events-none">
-            <div className="relative w-[228px] h-[272px] rounded-t-[118px] p-[3.5px] pb-0 samsung-edge-glitter-hero">
-              <div className="w-full h-full overflow-hidden rounded-t-[114px] bg-[#8E0840]">
-                <img
-                  key={`mobile-${heroSlideIdx}-${heroImage}`}
-                  src={heroImage}
-                  alt={heroLine2}
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover object-[50%_12%] animate-hero-model"
-                />
+                <div className="w-full h-full overflow-hidden rounded-t-[182px] bg-[#8E0840]">
+                  <img
+                    key={`${heroSlideIdx}-${heroImage}`}
+                    src={heroImage}
+                    alt={heroLine2}
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover object-[50%_12%] animate-hero-model"
+                  />
+                </div>
               </div>
             </div>
+
+            {/* Sunny Yellow Slanted Architectural Ledge Bottom-Left */}
+            <div
+              className="absolute bottom-0 left-0 w-40 sm:w-56 lg:w-36 xl:w-44 h-12 sm:h-14 lg:h-7 xl:h-8 bg-[#F9C823] -skew-y-6 lg:-skew-y-3 origin-bottom-left shadow-md pointer-events-none z-10"
+              aria-hidden="true"
+            />
+
+            {/* Hero Slide Prev / Next Arrows */}
+            {heroSlides.length > 1 ? (
+              <>
+                <button
+                  type="button"
+                  data-testid="hero-prev"
+                  onClick={() =>
+                    setHeroSlideIdx((prev) => (prev - 1 + heroSlides.length) % heroSlides.length)
+                  }
+                  aria-label={lang === 'bn' ? 'আগের স্লাইড' : 'Previous hero slide'}
+                  className="hidden sm:flex absolute left-3 xl:left-4 top-1/2 -translate-y-1/2 z-30 w-9 h-9 xl:w-10 xl:h-10 rounded-full bg-white/20 hover:bg-white text-white hover:text-[#D70F64] backdrop-blur-xs items-center justify-center border border-white/30 shadow-md transition-colors cursor-pointer"
+                >
+                  <ChevronLeft className="w-5 h-5" />
+                </button>
+                <button
+                  type="button"
+                  data-testid="hero-next"
+                  onClick={() => setHeroSlideIdx((prev) => (prev + 1) % heroSlides.length)}
+                  aria-label={lang === 'bn' ? 'পরের স্লাইড' : 'Next hero slide'}
+                  className="hidden sm:flex absolute right-3 xl:right-4 top-1/2 -translate-y-1/2 z-30 w-9 h-9 xl:w-10 xl:h-10 rounded-full bg-white/20 hover:bg-white text-white hover:text-[#D70F64] backdrop-blur-xs items-center justify-center border border-white/30 shadow-md transition-colors cursor-pointer"
+                >
+                  <ChevronRight className="w-5 h-5" />
+                </button>
+              </>
+            ) : null}
+
+            {/* Hero Typography & Actions (Left) */}
+            <div className="relative z-20 mx-auto w-full max-w-[1440px] px-4 sm:px-14 lg:pl-14 lg:pr-6 xl:pl-16 xl:pr-10 pt-7 pb-24 sm:pb-28 lg:py-9">
+              <div
+                key={heroSlideIdx}
+                className="max-w-2xl lg:max-w-[330px] xl:max-w-[495px] space-y-3.5 lg:space-y-3 xl:space-y-3.5 animate-hero-enter"
+              >
+                <div className="select-none">
+                  <p className="font-script text-4xl sm:text-5xl lg:text-[38px] xl:text-[54px] text-white leading-[1.04] drop-shadow-sm">
+                    {heroLine1}
+                  </p>
+                  <h1 className="font-script text-4xl sm:text-6xl lg:text-[42px] xl:text-[60px] text-[#F9C823] leading-[1.08] mt-0.5 drop-shadow-sm">
+                    {heroLine2}
+                  </h1>
+                </div>
+
+                {/* Tilted Jagged Brushstroke Ribbon */}
+                <div className="pt-1 relative inline-block -rotate-2 transition-transform duration-300 hover:rotate-0">
+                  <svg
+                    viewBox="0 0 380 56"
+                    className="w-72 sm:w-96 lg:w-[290px] xl:w-[360px] h-12 sm:h-14 lg:h-11 xl:h-13 text-[#111827] fill-current drop-shadow-md"
+                    preserveAspectRatio="none"
+                    aria-hidden="true"
+                  >
+                    <path d="M8,12 C90,4 260,6 372,10 L364,22 L375,34 L360,46 C240,51 95,48 12,50 L2,36 L14,24 Z" />
+                  </svg>
+                  <span className="absolute inset-0 flex items-center justify-center font-editorial italic uppercase tracking-[0.05em] text-sm sm:text-lg lg:text-sm xl:text-base text-[#F9C823] px-5 text-center truncate">
+                    {heroRibbon}
+                  </span>
+                </div>
+
+                <div className="pt-2.5 lg:pt-1.5 flex flex-wrap items-center gap-3.5 xl:gap-4">
+                  <Link
+                    href={heroCtaHref}
+                    className="group inline-flex items-center gap-2.5 bg-white text-[#111827] hover:bg-[#F9C823] px-7 lg:px-6 xl:px-7 py-3 rounded-full text-xs font-extrabold uppercase tracking-wider shadow-lg transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98]"
+                  >
+                    <span>{heroCtaLabel}</span>
+                    <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
+                  </Link>
+
+                  <button
+                    type="button"
+                    onClick={() => setStoryOpen(true)}
+                    className="inline-flex items-center gap-2.5 text-white hover:text-[#F9C823] transition-colors cursor-pointer group"
+                  >
+                    <span className="w-10 h-10 rounded-full bg-[#F9C823] text-[#111827] flex items-center justify-center shadow-lg group-hover:scale-105 transition-transform">
+                      <Play className="w-4 h-4 fill-current ml-0.5" />
+                    </span>
+                    <span className="text-xs font-extrabold uppercase tracking-wider drop-shadow-xs">
+                      {lang === 'bn' ? 'লুকবুক দেখুন' : 'SEE THE STORY'}
+                    </span>
+                  </button>
+                </div>
+
+                {/* Interactive Foodora-style Delivery Location & GPS Trigger */}
+                <div className="pt-1 flex flex-wrap items-center justify-between gap-4">
+                  <button
+                    type="button"
+                    data-testid="hero-location-trigger"
+                    onClick={openLocationPicker}
+                    className="inline-flex items-center gap-2 rounded-full bg-white/15 hover:bg-white/25 border border-white/30 px-3.5 py-1.5 text-xs font-semibold text-white transition-colors cursor-pointer backdrop-blur-xs max-w-full"
+                  >
+                    {showLocatingSpinner ? (
+                      <Loader2 className="w-3.5 h-3.5 text-[#F9C823] shrink-0 animate-spin" />
+                    ) : (
+                      <MapPin className="w-3.5 h-3.5 text-[#F9C823] shrink-0" />
+                    )}
+                    <span className="truncate">
+                      {showLocatingSpinner
+                        ? lang === 'bn'
+                          ? 'আপনার এলাকা অটো-লোকেট হচ্ছে...'
+                          : 'Auto-locating your area...'
+                        : lang === 'bn'
+                        ? `${displayLocationLabel} — ২৪–৪৮ ঘণ্টায় এক্সপ্রেস ডেলিভারি`
+                        : `Delivering to ${displayLocationLabel} · 24–48H Express`}
+                    </span>
+                    <span className="rounded-full bg-[#F9C823] text-[#111827] px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide shrink-0">
+                      {lang === 'bn' ? 'পরিবর্তন / GPS' : 'Change / GPS'}
+                    </span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Mobile Hero Arch Image with Samsung Edge Glitter animated border */}
+              <div className="md:hidden mt-6 -mb-20 flex justify-center pointer-events-none">
+                <div className="relative w-[228px] h-[272px] rounded-t-[118px] p-[3.5px] pb-0 samsung-edge-glitter-hero">
+                  <div className="w-full h-full overflow-hidden rounded-t-[114px] bg-[#8E0840]">
+                    <img
+                      key={`mobile-${heroSlideIdx}-${heroImage}`}
+                      src={heroImage}
+                      alt={heroLine2}
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover object-[50%_12%] animate-hero-model"
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Hero Slider Pagination Controls */}
+            {heroSlides.length > 1 ? (
+              <div className="absolute bottom-9 sm:bottom-16 lg:bottom-5 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 rounded-full bg-[#111827]/55 backdrop-blur-xs px-3 py-1.5 border border-white/20">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setHeroSlideIdx((prev) => (prev - 1 + heroSlides.length) % heroSlides.length)
+                  }
+                  aria-label={lang === 'bn' ? 'আগের স্লাইড' : 'Previous'}
+                  className="sm:hidden text-white p-0.5 cursor-pointer"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                </button>
+                {heroSlides.map((slide, idx) => {
+                  const active = idx === heroSlideIdx;
+                  return (
+                    <button
+                      key={slide.id}
+                      type="button"
+                      data-testid={`hero-dot-${idx}`}
+                      onClick={() => setHeroSlideIdx(idx)}
+                      aria-label={
+                        lang === 'bn'
+                          ? `স্লাইড ${toBengaliDigits(idx + 1)}`
+                          : `Go to slide ${idx + 1}`
+                      }
+                      className={`h-2 rounded-full overflow-hidden transition-all duration-300 cursor-pointer ${
+                        active ? 'w-9 bg-white/30' : 'w-2 bg-white/60 hover:bg-white'
+                      }`}
+                    >
+                      {active ? (
+                        <span
+                          key={`progress-${heroSlideIdx}`}
+                          className="block h-full w-full rounded-full bg-[#F9C823] animate-hero-progress"
+                          style={heroPaused ? { animationPlayState: 'paused' } : undefined}
+                        />
+                      ) : null}
+                    </button>
+                  );
+                })}
+                <button
+                  type="button"
+                  onClick={() => setHeroSlideIdx((prev) => (prev + 1) % heroSlides.length)}
+                  aria-label={lang === 'bn' ? 'পরের স্লাইড' : 'Next'}
+                  className="sm:hidden text-white p-0.5 cursor-pointer"
+                >
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            ) : null}
+
+            {/* Crisp White Wave Divider on Mobile/Tablet only */}
+            <svg
+              viewBox="0 0 1440 60"
+              preserveAspectRatio="none"
+              className="lg:hidden absolute bottom-0 left-0 w-full h-9 sm:h-14 text-white fill-current pointer-events-none z-20"
+              aria-hidden="true"
+            >
+              <path d="M0,48 C340,14 920,54 1440,12 L1440,60 L0,60 Z" />
+            </svg>
           </div>
         </div>
-
-        {/* Hero Slider Pagination Controls */}
-        {heroSlides.length > 1 ? (
-          <div className="absolute bottom-9 sm:bottom-16 left-1/2 -translate-x-1/2 z-30 flex items-center gap-2 rounded-full bg-[#111827]/55 backdrop-blur-xs px-3 py-1.5 border border-white/20">
-            <button
-              type="button"
-              onClick={() =>
-                setHeroSlideIdx((prev) => (prev - 1 + heroSlides.length) % heroSlides.length)
-              }
-              aria-label={lang === 'bn' ? 'আগের স্লাইড' : 'Previous'}
-              className="sm:hidden text-white p-0.5 cursor-pointer"
-            >
-              <ChevronLeft className="w-3.5 h-3.5" />
-            </button>
-            {heroSlides.map((slide, idx) => {
-              const active = idx === heroSlideIdx;
-              return (
-                <button
-                  key={slide.id}
-                  type="button"
-                  data-testid={`hero-dot-${idx}`}
-                  onClick={() => setHeroSlideIdx(idx)}
-                  aria-label={
-                    lang === 'bn'
-                      ? `স্লাইড ${toBengaliDigits(idx + 1)}`
-                      : `Go to slide ${idx + 1}`
-                  }
-                  className={`h-2 rounded-full overflow-hidden transition-all duration-300 cursor-pointer ${
-                    active ? 'w-9 bg-white/30' : 'w-2 bg-white/60 hover:bg-white'
-                  }`}
-                >
-                  {active ? (
-                    <span
-                      key={`progress-${heroSlideIdx}`}
-                      className="block h-full w-full rounded-full bg-[#F9C823] animate-hero-progress"
-                      style={heroPaused ? { animationPlayState: 'paused' } : undefined}
-                    />
-                  ) : null}
-                </button>
-              );
-            })}
-            <button
-              type="button"
-              onClick={() => setHeroSlideIdx((prev) => (prev + 1) % heroSlides.length)}
-              aria-label={lang === 'bn' ? 'পরের স্লাইড' : 'Next'}
-              className="sm:hidden text-white p-0.5 cursor-pointer"
-            >
-              <ChevronRight className="w-3.5 h-3.5" />
-            </button>
-          </div>
-        ) : null}
-
-        {/* Crisp White Wave Divider sweeping seamlessly up left-to-right */}
-        <svg
-          viewBox="0 0 1440 60"
-          preserveAspectRatio="none"
-          className="absolute bottom-0 left-0 w-full h-9 sm:h-14 text-white fill-current pointer-events-none z-20"
-          aria-hidden="true"
-        >
-          <path d="M0,48 C340,14 920,54 1440,12 L1440,60 L0,60 Z" />
-        </svg>
       </section>
 
       {/* 2. EXPANDED QUICK-ORDER CATALOG GRID (Right below Hero Banner) */}
@@ -797,15 +815,15 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
           ) : null}
         </div>
 
-        {/* 5-col desktop grid; interactive horizontal slider (or grid toggle) on mobile & tablet */}
+        {/* Full-Width Responsive Product Catalog (4-col desktop; slider/grid toggle on mobile & tablet) */}
         <div
           key={`${activeTab}-${mobileCatalogMode}`}
           ref={productSliderRef}
           data-testid="home-catalog-track"
           className={
             mobileCatalogMode === 'slider'
-              ? 'flex overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar gap-3.5 pb-2 lg:grid lg:grid-cols-5 lg:gap-4 lg:overflow-visible lg:pb-0'
-              : 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4'
+              ? 'flex overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar gap-3.5 pb-2 lg:grid lg:grid-cols-4 lg:gap-4 lg:overflow-visible lg:pb-0'
+              : 'grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-4 gap-4'
           }
         >
           {filteredCatalog.map((product, idx) =>

@@ -1,0 +1,662 @@
+'use client';
+
+import React, { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import {
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Copy,
+  ShoppingBag,
+  Sparkles,
+  Tag,
+} from 'lucide-react';
+import type { Product } from '@/types/fashion';
+import { useStore } from '@/components/StoreProvider';
+import { formatBdt, toBengaliDigits } from '@/lib/bangladesh';
+
+interface PublicCoupon {
+  id: number;
+  code: string;
+  title: string;
+  titleBn: string;
+  discountType: 'percentage' | 'fixed' | 'free_shipping';
+  discountValue: number;
+  minPurchaseBdt: number;
+  maxDiscountBdt?: number | null;
+}
+
+type OfferSlide =
+  | {
+      kind: 'voucher';
+      id: string;
+      coupon: PublicCoupon;
+      imageUrl: string;
+      exampleBill: number;
+      exampleDiscount: number;
+      exampleAfter: number;
+    }
+  | {
+      kind: 'product';
+      id: string;
+      product: Product;
+      originalPrice: number;
+      salePrice: number;
+      savingsBdt: number;
+      discountPct: number;
+      availableStock: number;
+    };
+
+const FALLBACK_COUPONS: PublicCoupon[] = [
+  {
+    id: 1,
+    code: 'STYLE15',
+    title: '15% off on orders above ৳2,000',
+    titleBn: '২,০০০৳+ অর্ডারে ১৫% ছাড়',
+    discountType: 'percentage',
+    discountValue: 15,
+    minPurchaseBdt: 2000,
+    maxDiscountBdt: 800,
+  },
+  {
+    id: 2,
+    code: 'WELCOME500',
+    title: '৳500 off on your first STYLEORA order',
+    titleBn: 'প্রথম অর্ডারে ৫০০৳ ছাড়',
+    discountType: 'fixed',
+    discountValue: 500,
+    minPurchaseBdt: 2500,
+    maxDiscountBdt: 500,
+  },
+  {
+    id: 3,
+    code: 'DHAKAFREE',
+    title: 'Free delivery on orders above ৳1,500',
+    titleBn: '১,৫০০৳+ অর্ডারে ফ্রি ডেলিভারি',
+    discountType: 'free_shipping',
+    discountValue: 0,
+    minPurchaseBdt: 1500,
+    maxDiscountBdt: 150,
+  },
+];
+
+const VOUCHER_BACKDROPS = [
+  '/images/hero_cartoon_women.jpg',
+  '/images/hero_panjabi_editorial.jpg',
+  '/images/hero_cartoon_streetwear.jpg',
+];
+
+function computeExampleBill(coupon: PublicCoupon): {
+  bill: number;
+  discount: number;
+  after: number;
+} {
+  const bill = Math.max(coupon.minPurchaseBdt || 1500, 1500);
+  if (coupon.discountType === 'percentage') {
+    const raw = Math.round((bill * coupon.discountValue) / 100);
+    const capped =
+      typeof coupon.maxDiscountBdt === 'number' && coupon.maxDiscountBdt > 0
+        ? Math.min(raw, coupon.maxDiscountBdt)
+        : raw;
+    return { bill, discount: capped, after: Math.max(0, bill - capped) };
+  }
+  if (coupon.discountType === 'fixed') {
+    const capped =
+      typeof coupon.maxDiscountBdt === 'number' && coupon.maxDiscountBdt > 0
+        ? Math.min(coupon.discountValue, coupon.maxDiscountBdt)
+        : coupon.discountValue;
+    return { bill, discount: capped, after: Math.max(0, bill - capped) };
+  }
+  const deliverySaving =
+    typeof coupon.maxDiscountBdt === 'number' && coupon.maxDiscountBdt > 0
+      ? coupon.maxDiscountBdt
+      : 120;
+  return { bill, discount: deliverySaving, after: bill };
+}
+
+export function OffersSidebar({ products }: { products: Product[] }) {
+  const { lang, addToCart, showToast } = useStore();
+  const [coupons, setCoupons] = useState<PublicCoupon[]>(FALLBACK_COUPONS);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [copiedCode, setCopiedCode] = useState<string | null>(null);
+  const [addedId, setAddedId] = useState<number | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/store', { cache: 'no-store' })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (!cancelled && Array.isArray(data?.coupons) && data.coupons.length > 0) {
+          setCoupons(data.coupons);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const slides = useMemo<OfferSlide[]>(() => {
+    const voucherSlides: OfferSlide[] = coupons.slice(0, 3).map((coupon, idx) => {
+      const { bill, discount, after } = computeExampleBill(coupon);
+      return {
+        kind: 'voucher',
+        id: `voucher-${coupon.code}`,
+        coupon,
+        imageUrl: VOUCHER_BACKDROPS[idx % VOUCHER_BACKDROPS.length],
+        exampleBill: bill,
+        exampleDiscount: discount,
+        exampleAfter: after,
+      };
+    });
+
+    const dealCandidates = products
+      .filter((p) => {
+        const hasStock = p.variants.some((v) => v.isActive && v.stockQuantity > 0);
+        return hasStock && p.originalPrice > 0;
+      })
+      .map((p) => {
+        const sale = p.discountedPrice ?? p.originalPrice;
+        const savings = Math.max(0, p.originalPrice - sale);
+        const pct = savings > 0 ? Math.round((savings / p.originalPrice) * 100) : 0;
+        const stock = p.variants
+          .filter((v) => v.isActive)
+          .reduce((sum, v) => sum + Math.max(0, v.stockQuantity), 0);
+        return { product: p, sale, savings, pct, stock };
+      })
+      .sort((a, b) => b.pct - a.pct || (b.product.isTrending ? 1 : 0) - (a.product.isTrending ? 1 : 0));
+
+    const seenImages = new Set<string>();
+    const pickedProducts: typeof dealCandidates = [];
+    for (const item of dealCandidates) {
+      if (pickedProducts.length >= 5) break;
+      const imgKey = item.product.mainImageUrl || String(item.product.id);
+      if (seenImages.has(imgKey)) continue;
+      seenImages.add(imgKey);
+      pickedProducts.push(item);
+    }
+
+    const productSlides: OfferSlide[] = pickedProducts.map((item) => ({
+      kind: 'product',
+      id: `deal-${item.product.id}`,
+      product: item.product,
+      originalPrice: item.product.originalPrice,
+      salePrice: item.sale,
+      savingsBdt: item.savings,
+      discountPct: item.pct,
+      availableStock: item.stock,
+    }));
+
+    // Interleave vouchers and product deals just like the rotating offer sidebar
+    const interleaved: OfferSlide[] = [];
+    const maxLen = Math.max(voucherSlides.length, productSlides.length);
+    for (let i = 0; i < maxLen; i += 1) {
+      if (voucherSlides[i]) interleaved.push(voucherSlides[i]);
+      if (productSlides[i]) interleaved.push(productSlides[i]);
+    }
+    return interleaved.slice(0, 8);
+  }, [coupons, products]);
+
+  useEffect(() => {
+    if (activeIndex >= slides.length) {
+      setActiveIndex(0);
+    }
+  }, [activeIndex, slides.length]);
+
+  useEffect(() => {
+    if (paused || slides.length <= 1) return;
+    if (
+      typeof window !== 'undefined' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return;
+    }
+    const timer = window.setInterval(() => {
+      setActiveIndex((prev) => (prev + 1) % slides.length);
+    }, 4500);
+    return () => window.clearInterval(timer);
+  }, [paused, slides.length]);
+
+  if (slides.length === 0) return null;
+
+  const current = slides[activeIndex] || slides[0];
+  const countLabel =
+    lang === 'bn'
+      ? `(${toBengaliDigits(activeIndex + 1)}/${toBengaliDigits(slides.length)})`
+      : `(${activeIndex + 1}/${slides.length})`;
+
+  const goPrev = () => {
+    setActiveIndex((prev) => (prev - 1 + slides.length) % slides.length);
+  };
+
+  const goNext = () => {
+    setActiveIndex((prev) => (prev + 1) % slides.length);
+  };
+
+  const handleCopyCode = async (code: string) => {
+    let copied = false;
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(code);
+        copied = true;
+      }
+    } catch {
+      copied = false;
+    }
+    if (!copied && typeof document !== 'undefined') {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = code;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        copied = document.execCommand('copy');
+        ta.remove();
+      } catch {
+        copied = false;
+      }
+    }
+    setCopiedCode(code);
+    window.setTimeout(() => setCopiedCode((prev) => (prev === code ? null : prev)), 2000);
+    showToast(
+      copied
+        ? lang === 'bn'
+          ? `কুপন কোড ${code} কপি হয়েছে!`
+          : `Coupon code ${code} copied!`
+        : lang === 'bn'
+        ? `চেকআউটে কোড ${code} ব্যবহার করুন`
+        : `Use code ${code} at checkout`
+    );
+  };
+
+  return (
+    <aside
+      data-testid="offers-sidebar"
+      aria-label={lang === 'bn' ? 'চলমান অফার সাইডবার' : 'Running offers sidebar'}
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onFocusCapture={() => setPaused(true)}
+      onBlurCapture={() => setPaused(false)}
+      className="offers-sidebar-wrap w-full max-w-[350px] mx-auto lg:max-w-none lg:mx-0"
+    >
+      {/* Silky breathing pearl-prism outer halo */}
+      <div className="offers-sidebar-halo" aria-hidden="true" />
+
+      {/* Diamond-prism orbiting rim */}
+      <div className="offers-sidebar-glitter">
+        <div className="offers-sidebar-inner">
+          {/* 1. Luxury Header Row */}
+          <div className="relative z-10 flex items-center justify-between gap-2 px-3.5 pt-3.5 pb-2.5">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="relative w-7 h-7 rounded-xl bg-gradient-to-br from-[#FFF0F6] to-[#FFDCEB] border border-[#F8C9DF] text-[#D70F64] flex items-center justify-center shrink-0 shadow-2xs">
+                <Sparkles className="w-3.5 h-3.5" />
+                <span
+                  className="offers-live-dot absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-[#10B981] text-[#10B981] ring-2 ring-white"
+                  aria-hidden="true"
+                />
+              </span>
+              <div className="min-w-0 flex items-baseline gap-1.5">
+                <h3 className="text-[13px] font-extrabold text-[#111827] tracking-[-0.01em] truncate">
+                  {lang === 'bn' ? 'চলমান অফার' : 'Live Offers'}
+                </h3>
+                <span
+                  data-testid="offers-sidebar-counter"
+                  className="text-[11.5px] font-extrabold text-[#D70F64] tabular-nums shrink-0"
+                >
+                  {countLabel}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1 shrink-0">
+              <button
+                type="button"
+                data-testid="offers-sidebar-prev"
+                onClick={goPrev}
+                aria-label={lang === 'bn' ? 'আগের অফার' : 'Previous offer'}
+                className="w-7 h-7 rounded-full border border-[#F1DCE6] bg-white hover:bg-[#FFF5F9] hover:border-[#D70F64] hover:text-[#D70F64] text-[#475569] flex items-center justify-center transition-all shadow-2xs cursor-pointer active:scale-95"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                data-testid="offers-sidebar-next"
+                onClick={goNext}
+                aria-label={lang === 'bn' ? 'পরের অফার' : 'Next offer'}
+                className="w-7 h-7 rounded-full border border-[#F1DCE6] bg-white hover:bg-[#FFF5F9] hover:border-[#D70F64] hover:text-[#D70F64] text-[#475569] flex items-center justify-center transition-all shadow-2xs cursor-pointer active:scale-95"
+              >
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+
+          {/* Synced Auto-Slide Progress Rail */}
+          <div className="relative z-10 mx-3.5 mb-2.5 h-[2px] rounded-full bg-[#F3E6EE] overflow-hidden">
+            <div
+              key={`bar-${current.id}`}
+              className="h-full w-full rounded-full bg-gradient-to-r from-[#D70F64] via-[#F9C823] to-[#06B6D4] offers-progress-bar"
+              style={paused ? { animationPlayState: 'paused' } : undefined}
+            />
+          </div>
+
+          {/* Animated Slide Body */}
+          <div key={current.id} className="relative z-10 animate-fade-up">
+            {current.kind === 'voucher' ? (
+              <>
+                {/* 2A. Glowing Promo Voucher Media Banner */}
+                <div className="mx-3 offers-media-glow-wrap">
+                  <div className="offers-media-halo" aria-hidden="true" />
+                  <div className="offers-media-frame">
+                    <div className="relative h-[180px] rounded-[14px] overflow-hidden bg-[#1F2937]">
+                      <img
+                        src={current.imageUrl}
+                        alt={current.coupon.code}
+                        referrerPolicy="no-referrer"
+                        className="absolute inset-0 w-full h-full object-cover object-top scale-[1.02]"
+                      />
+                      <div
+                        className="absolute inset-0 bg-gradient-to-br from-[#D70F64]/84 via-[#881349]/58 to-[#0F172A]/88"
+                        aria-hidden="true"
+                      />
+
+                      {/* Subtle top glass shine */}
+                      <div
+                        className="absolute -top-10 -left-10 w-36 h-36 rounded-full bg-white/15 blur-2xl pointer-events-none"
+                        aria-hidden="true"
+                      />
+
+                      {/* Top tags */}
+                      <div className="relative z-10 flex items-center justify-between gap-2 p-2.5">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-white/20 backdrop-blur-sm border border-white/30 px-2.5 py-0.5 text-[10px] font-bold text-white shadow-2xs">
+                          <Tag className="w-3 h-3 text-[#FFE066]" />
+                          <span>{lang === 'bn' ? 'প্রোমো ভাউচার' : 'Promo Voucher'}</span>
+                        </span>
+                        <span className="rounded-full bg-[#F9C823] px-2.5 py-0.5 text-[10px] font-extrabold text-[#111827] tabular-nums shadow-sm">
+                          {current.coupon.discountType === 'percentage'
+                            ? `-${lang === 'bn' ? toBengaliDigits(current.coupon.discountValue) : current.coupon.discountValue}%`
+                            : current.coupon.discountType === 'fixed'
+                            ? `-${formatBdt(current.coupon.discountValue, lang)}`
+                            : lang === 'bn'
+                            ? 'ফ্রি ডেলিভারি'
+                            : 'FREE SHIP'}
+                        </span>
+                      </div>
+
+                      {/* Title + Dashed Ticket Coupon Bar */}
+                      <div className="absolute inset-x-0 bottom-0 z-10 p-3 space-y-2">
+                        <div>
+                          <p className="text-[22px] font-extrabold text-white leading-tight tracking-[-0.02em] drop-shadow-sm">
+                            {current.coupon.discountType === 'percentage'
+                              ? lang === 'bn'
+                                ? `${toBengaliDigits(current.coupon.discountValue)}% ছাড়`
+                                : `${current.coupon.discountValue}% OFF`
+                              : current.coupon.discountType === 'fixed'
+                              ? lang === 'bn'
+                                ? `${formatBdt(current.coupon.discountValue, lang)} ছাড়`
+                                : `${formatBdt(current.coupon.discountValue, lang)} OFF`
+                              : lang === 'bn'
+                              ? 'ফ্রি ডেলিভারি'
+                              : 'Free Delivery'}
+                          </p>
+                          <p className="text-[11px] font-medium text-white/92 line-clamp-1 mt-0.5">
+                            {lang === 'bn' ? current.coupon.titleBn : current.coupon.title}
+                          </p>
+                        </div>
+
+                        <div className="flex items-center justify-between gap-2 rounded-xl bg-white/98 backdrop-blur-xs border border-dashed border-[#E8B3CC] px-2.5 py-1.5 shadow-md">
+                          <span className="font-mono text-[12px] font-extrabold tracking-[0.06em] text-[#111827] truncate">
+                            {current.coupon.code}
+                          </span>
+                          <button
+                            type="button"
+                            data-testid={`offers-copy-${current.coupon.code}`}
+                            onClick={() => void handleCopyCode(current.coupon.code)}
+                            className={`shrink-0 inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-extrabold transition-all cursor-pointer active:scale-95 ${
+                              copiedCode === current.coupon.code
+                                ? 'bg-[#DCFCE7] text-[#15803D] shadow-2xs'
+                                : 'bg-[#FFF0F6] hover:bg-[#D70F64] text-[#D70F64] hover:text-white'
+                            }`}
+                          >
+                            {copiedCode === current.coupon.code ? (
+                              <>
+                                <Check className="w-3 h-3" />
+                                <span>{lang === 'bn' ? 'কপি হয়েছে' : 'Copied'}</span>
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="w-3 h-3" />
+                                <span>{lang === 'bn' ? 'কপি' : 'Copy'}</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 3A. Summary Breakdown Box */}
+                <div className="mx-3 mt-3 rounded-2xl bg-gradient-to-br from-[#FFF9FC] via-white to-[#F8FAFC] border border-[#EFE2EA] p-3 space-y-2 text-[12px] shadow-2xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[#475569] font-medium">
+                      {lang === 'bn' ? 'সর্বনিম্ন অর্ডার' : 'Min. order'}
+                    </span>
+                    <span className="font-bold text-[#111827] tabular-nums">
+                      {formatBdt(current.coupon.minPurchaseBdt, lang)}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[#475569] font-medium">
+                      {lang === 'bn' ? 'সর্বোচ্চ ছাড়' : 'Max. saving'}
+                    </span>
+                    <span className="rounded-full bg-[#ECFDF5] border border-[#A7F3D0] px-2 py-0.5 text-[11px] font-extrabold text-[#047857] tabular-nums">
+                      {formatBdt(
+                        current.coupon.maxDiscountBdt || current.exampleDiscount,
+                        lang
+                      )}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-dashed border-[#E8D8E2]">
+                    <span className="text-[#475569] font-medium">
+                      {lang === 'bn' ? 'উদাহরণ বিল' : 'Example bill'}
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 tabular-nums">
+                      {current.coupon.discountType !== 'free_shipping' ? (
+                        <span className="text-[11px] text-[#94A3B8] line-through">
+                          {formatBdt(current.exampleBill, lang)}
+                        </span>
+                      ) : null}
+                      <span className="text-[13px] font-extrabold text-[#D70F64]">
+                        {current.coupon.discountType === 'free_shipping'
+                          ? lang === 'bn'
+                            ? `${formatBdt(current.exampleBill, lang)} + ফ্রি`
+                            : `${formatBdt(current.exampleBill, lang)} + Free`
+                          : formatBdt(current.exampleAfter, lang)}
+                      </span>
+                    </span>
+                  </div>
+                </div>
+
+                {/* 4A. CTA Row */}
+                <div className="mx-3 mt-2.5">
+                  <Link
+                    href="/shop?discounted=true"
+                    className="offers-sheen-btn w-full h-9.5 rounded-xl border border-[#F5C6DB] bg-gradient-to-r from-[#FFF0F6] via-[#FFF5F9] to-[#FFF0F6] hover:from-[#E21B70] hover:to-[#C20D5A] hover:border-transparent text-[#D70F64] hover:text-white text-[12px] font-extrabold flex items-center justify-center shadow-2xs transition-all"
+                  >
+                    {lang === 'bn' ? 'সব অফার দেখুন' : 'View All Offers'}
+                  </Link>
+                </div>
+              </>
+            ) : (
+              <>
+                {/* 2B. Glowing Product Deal Media Banner */}
+                <div className="mx-3 offers-media-glow-wrap">
+                  <div className="offers-media-halo" aria-hidden="true" />
+                  <div className="offers-media-frame">
+                    <Link
+                      href={`/products/${current.product.slug}`}
+                      className="group relative block h-[180px] rounded-[14px] overflow-hidden bg-[#FFF5F9]"
+                    >
+                      <img
+                        src={current.product.mainImageUrl}
+                        alt={
+                          lang === 'bn' && current.product.nameBn
+                            ? current.product.nameBn
+                            : current.product.name
+                        }
+                        referrerPolicy="no-referrer"
+                        className="absolute inset-0 w-full h-full object-cover object-top transition-transform duration-500 ease-out group-hover:scale-105"
+                      />
+                      <div
+                        className="absolute inset-0 bg-gradient-to-t from-[#0F172A]/88 via-[#0F172A]/22 to-black/10"
+                        aria-hidden="true"
+                      />
+
+                      {/* Top tags */}
+                      <div className="relative z-10 flex items-center justify-between gap-2 p-2.5">
+                        <span className="rounded-full bg-gradient-to-r from-[#E21B70] to-[#B80B54] px-2.5 py-0.5 text-[10px] font-extrabold text-white tabular-nums shadow-sm">
+                          {current.discountPct > 0
+                            ? `-${lang === 'bn' ? toBengaliDigits(current.discountPct) : current.discountPct}%`
+                            : lang === 'bn'
+                            ? 'স্পেশাল'
+                            : 'FEATURED'}
+                        </span>
+                        <span className="rounded-full bg-[#111827]/68 backdrop-blur-sm border border-white/20 px-2.5 py-0.5 text-[10px] font-bold text-white">
+                          {lang === 'bn' ? 'পোশাক অফার' : 'Style Deal'}
+                        </span>
+                      </div>
+
+                      {/* Bottom product title */}
+                      <div className="absolute inset-x-0 bottom-0 z-10 p-3">
+                        <p className="text-[15px] font-extrabold text-white leading-snug line-clamp-1 drop-shadow-sm">
+                          {lang === 'bn' && current.product.nameBn
+                            ? current.product.nameBn
+                            : current.product.name}
+                        </p>
+                        <p className="text-[11px] font-medium text-white/88 line-clamp-1 mt-0.5">
+                          {lang === 'bn'
+                            ? `${current.product.brand || 'STYLEORA'} · ২৪–৪৮ ঘণ্টা ডেলিভারি`
+                            : `${current.product.brand || 'STYLEORA'} · 24–48H Express`}
+                        </p>
+                      </div>
+                    </Link>
+                  </div>
+                </div>
+
+                {/* 3B. Product Summary Box */}
+                <div className="mx-3 mt-3 rounded-2xl bg-gradient-to-br from-[#FFF9FC] via-white to-[#F8FAFC] border border-[#EFE2EA] p-3 space-y-2 text-[12px] shadow-2xs">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[#475569] font-medium">
+                      {lang === 'bn' ? 'অফার মূল্য' : 'Offer price'}
+                    </span>
+                    <span className="inline-flex items-center gap-1.5 tabular-nums">
+                      {current.savingsBdt > 0 ? (
+                        <span className="text-[11px] text-[#94A3B8] line-through">
+                          {formatBdt(current.originalPrice, lang)}
+                        </span>
+                      ) : null}
+                      <span className="text-[13px] font-extrabold text-[#D70F64]">
+                        {formatBdt(current.salePrice, lang)}
+                      </span>
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[#475569] font-medium">
+                      {lang === 'bn' ? 'সাশ্রয়' : 'You save'}
+                    </span>
+                    <span className="rounded-full bg-[#ECFDF5] border border-[#A7F3D0] px-2 py-0.5 text-[11px] font-extrabold text-[#047857] tabular-nums">
+                      {current.savingsBdt > 0
+                        ? `${formatBdt(current.savingsBdt, lang)} (${lang === 'bn' ? toBengaliDigits(current.discountPct) : current.discountPct}%)`
+                        : lang === 'bn'
+                        ? 'সেরা মূল্য'
+                        : 'Best price'}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-dashed border-[#E8D8E2]">
+                    <span className="text-[#475569] font-medium">
+                      {lang === 'bn' ? 'স্টক অবস্থা' : 'Availability'}
+                    </span>
+                    <span className="font-bold text-[#111827] tabular-nums">
+                      {lang === 'bn'
+                        ? `রেডি স্টক (${toBengaliDigits(current.availableStock)}টি)`
+                        : `In stock (${current.availableStock})`}
+                    </span>
+                  </div>
+                </div>
+
+                {/* 4B. CTA Buttons Row */}
+                <div className="mx-3 mt-2.5 flex items-center gap-2">
+                  <button
+                    type="button"
+                    data-testid="offers-sidebar-add-to-cart"
+                    onClick={() => {
+                      const variant = current.product.variants.find(
+                        (v) => v.isActive && v.stockQuantity > 0
+                      );
+                      if (!variant) {
+                        showToast(lang === 'bn' ? 'এই পণ্যটি স্টকে নেই।' : 'Out of stock.');
+                        return;
+                      }
+                      addToCart(current.product, variant, 1);
+                      setAddedId(current.product.id);
+                      window.setTimeout(
+                        () => setAddedId((prev) => (prev === current.product.id ? null : prev)),
+                        1600
+                      );
+                    }}
+                    className="offers-sheen-btn flex-1 h-9.5 rounded-xl bg-gradient-to-r from-[#E21B70] to-[#B80B54] hover:from-[#D70F64] hover:to-[#9C0A47] text-white text-[12px] font-extrabold flex items-center justify-center gap-1.5 shadow-[0_6px_14px_-6px_rgba(215,15,100,0.55)] transition-all cursor-pointer active:scale-[0.98]"
+                  >
+                    {addedId === current.product.id ? (
+                      <>
+                        <Check className="w-3.5 h-3.5" />
+                        <span>{lang === 'bn' ? 'যোগ হয়েছে' : 'Added'}</span>
+                      </>
+                    ) : (
+                      <>
+                        <ShoppingBag className="w-3.5 h-3.5" />
+                        <span>{lang === 'bn' ? 'কার্টে যোগ করুন' : 'Add to Cart'}</span>
+                      </>
+                    )}
+                  </button>
+                  <Link
+                    href={`/products/${current.product.slug}`}
+                    className="shrink-0 h-9.5 px-3.5 rounded-xl border border-[#E5D6DF] hover:border-[#D70F64] hover:bg-[#FFF5F9] hover:text-[#D70F64] bg-white text-[#111827] text-[12px] font-bold flex items-center justify-center transition-colors shadow-2xs"
+                  >
+                    {lang === 'bn' ? 'দেখুন' : 'View'}
+                  </Link>
+                </div>
+              </>
+            )}
+          </div>
+
+          {/* 5. Pagination Dots with Glowing Active Pill */}
+          <div className="relative z-10 pt-3 pb-3.5 flex items-center justify-center gap-1.5">
+            {slides.map((slide, idx) => {
+              const active = idx === activeIndex;
+              return (
+                <button
+                  key={slide.id}
+                  type="button"
+                  data-testid={`offers-sidebar-dot-${idx}`}
+                  onClick={() => setActiveIndex(idx)}
+                  aria-label={
+                    lang === 'bn'
+                      ? `অফার ${toBengaliDigits(idx + 1)} দেখুন`
+                      : `Go to offer ${idx + 1}`
+                  }
+                  className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
+                    active
+                      ? 'w-6 bg-gradient-to-r from-[#E21B70] to-[#B80B54] shadow-[0_0_8px_rgba(215,15,100,0.48)]'
+                      : 'w-1.5 bg-[#D8CFD6] hover:bg-[#B8A6B4]'
+                  }`}
+                />
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </aside>
+  );
+}
