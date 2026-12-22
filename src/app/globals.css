@@ -194,6 +194,141 @@ body {
   }
 }
 
+@keyframes styleora-header-beam-travel {
+  0% {
+    transform: translate3d(-110%, 0, 0);
+    opacity: 0;
+  }
+  6% {
+    opacity: 1;
+  }
+  84% {
+    transform: translate3d(102vw, 0, 0);
+    opacity: 1;
+  }
+  92%,
+  100% {
+    transform: translate3d(108vw, 0, 0);
+    opacity: 0;
+  }
+}
+
+.header-glow-track {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.header-glow-track::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 30%;
+  min-width: 200px;
+  max-width: 460px;
+  height: 42%;
+  background: radial-gradient(
+    ellipse 48% 90% at 60% 108%,
+    rgba(255, 255, 255, 0.82) 0%,
+    rgba(255, 232, 128, 0.48) 24%,
+    rgba(249, 200, 35, 0.22) 48%,
+    rgba(255, 102, 178, 0.1) 66%,
+    transparent 80%
+  );
+  will-change: transform, opacity;
+  animation: styleora-header-beam-travel 2.8s cubic-bezier(0.32, 0.04, 0.68, 0.96) infinite;
+}
+
+.header-glow-track::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 30%;
+  min-width: 200px;
+  max-width: 460px;
+  height: 2px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 130, 190, 0.28) 16%,
+    rgba(249, 200, 35, 0.82) 38%,
+    #fffdf5 58%,
+    #ffffff 62%,
+    rgba(249, 200, 35, 0.85) 74%,
+    rgba(255, 232, 128, 0.28) 88%,
+    transparent 100%
+  );
+  will-change: transform, opacity;
+  animation: styleora-header-beam-travel 2.8s cubic-bezier(0.32, 0.04, 0.68, 0.96) infinite;
+}
+
+.header-glow-track-dark {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.header-glow-track-dark::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 32%;
+  min-width: 200px;
+  max-width: 480px;
+  height: 58%;
+  background: radial-gradient(
+    ellipse 48% 90% at 60% 108%,
+    rgba(255, 255, 255, 0.78) 0%,
+    rgba(163, 230, 53, 0.44) 24%,
+    rgba(16, 185, 129, 0.22) 48%,
+    rgba(6, 182, 212, 0.1) 66%,
+    transparent 80%
+  );
+  will-change: transform, opacity;
+  animation: styleora-header-beam-travel 2.8s cubic-bezier(0.32, 0.04, 0.68, 0.96) infinite;
+}
+
+.header-glow-track-dark::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 32%;
+  min-width: 200px;
+  max-width: 480px;
+  height: 1.5px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(6, 182, 212, 0.28) 16%,
+    rgba(16, 185, 129, 0.82) 38%,
+    #a3e635 50%,
+    #ffffff 60%,
+    rgba(163, 230, 53, 0.88) 74%,
+    rgba(6, 182, 212, 0.28) 88%,
+    transparent 100%
+  );
+  will-change: transform, opacity;
+  animation: styleora-header-beam-travel 2.8s cubic-bezier(0.32, 0.04, 0.68, 0.96) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .header-glow-track::before,
+  .header-glow-track::after,
+  .header-glow-track-dark::before,
+  .header-glow-track-dark::after {
+    animation: none !important;
+    opacity: 0 !important;
+  }
+}
+
 @keyframes samsung-edge-orbit {
   0% {
     transform: translate3d(-50%, -50%, 0) rotate(0deg);

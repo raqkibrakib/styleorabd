@@ -872,6 +872,59 @@ export interface DetectedBangladeshLocation {
   isApproximate?: boolean;
 }
 
+const BANGLADESH_POSTAL_AREAS: Record<
+  string,
+  { district: string; area: string; lat: number; lng: number }
+> = {
+  '1000': { district: 'Dhaka', area: 'Motijheel', lat: 23.733, lng: 90.4172 },
+  '1100': { district: 'Dhaka', area: 'Old Dhaka', lat: 23.7109, lng: 90.4074 },
+  '1200': { district: 'Dhaka', area: 'Paltan', lat: 23.7362, lng: 90.4119 },
+  '1203': { district: 'Dhaka', area: 'Wari', lat: 23.7191, lng: 90.4192 },
+  '1204': { district: 'Dhaka', area: 'Jatrabari', lat: 23.7104, lng: 90.4352 },
+  '1205': { district: 'Dhaka', area: 'Dhanmondi', lat: 23.7461, lng: 90.3742 },
+  '1206': { district: 'Dhaka', area: 'Mirpur 10', lat: 23.8069, lng: 90.3687 },
+  '1207': { district: 'Dhaka', area: 'Mohammadpur', lat: 23.7655, lng: 90.3584 },
+  '1208': { district: 'Dhaka', area: 'Tejgaon', lat: 23.7603, lng: 90.3932 },
+  '1209': { district: 'Dhaka', area: 'Dhanmondi', lat: 23.7461, lng: 90.3742 },
+  '1210': { district: 'Dhaka', area: 'Jatrabari', lat: 23.7024, lng: 90.4278 },
+  '1211': { district: 'Dhaka', area: 'Lalbagh', lat: 23.7189, lng: 90.3881 },
+  '1212': { district: 'Dhaka', area: 'Gulshan 2', lat: 23.7925, lng: 90.4175 },
+  '1213': { district: 'Dhaka', area: 'Banani', lat: 23.7937, lng: 90.4066 },
+  '1214': { district: 'Dhaka', area: 'Mugda', lat: 23.7297, lng: 90.4328 },
+  '1215': { district: 'Dhaka', area: 'Farmgate', lat: 23.7561, lng: 90.3872 },
+  '1216': { district: 'Dhaka', area: 'Mirpur 10', lat: 23.8069, lng: 90.3687 },
+  '1217': { district: 'Dhaka', area: 'Moghbazar', lat: 23.7493, lng: 90.4036 },
+  '1218': { district: 'Dhaka', area: 'Mirpur 1', lat: 23.7956, lng: 90.3537 },
+  '1219': { district: 'Dhaka', area: 'Khilgaon', lat: 23.7519, lng: 90.4262 },
+  '1221': { district: 'Dhaka', area: 'Badda', lat: 23.7805, lng: 90.4267 },
+  '1222': { district: 'Dhaka', area: 'Rampura', lat: 23.7614, lng: 90.4209 },
+  '1225': { district: 'Dhaka', area: 'Khilkhet', lat: 23.8492, lng: 90.4214 },
+  '1229': { district: 'Dhaka', area: 'Kuril', lat: 23.8194, lng: 90.4206 },
+  '1230': { district: 'Dhaka', area: 'Uttara', lat: 23.8759, lng: 90.3795 },
+  '1231': { district: 'Dhaka', area: 'Uttara', lat: 23.8794, lng: 90.4066 },
+  '1232': { district: 'Dhaka', area: 'Nikunja', lat: 23.8318, lng: 90.4178 },
+  '1310': { district: 'Dhaka', area: 'Keraniganj', lat: 23.694, lng: 90.354 },
+  '1340': { district: 'Savar', area: 'Savar', lat: 23.8583, lng: 90.2667 },
+  '1400': { district: 'Narayanganj', area: 'Chashara', lat: 23.6238, lng: 90.5 },
+  '1700': { district: 'Gazipur', area: 'Sadar', lat: 23.9999, lng: 90.4203 },
+  '1710': { district: 'Gazipur', area: 'Tongi', lat: 23.8975, lng: 90.4027 },
+  '2200': { district: 'Mymensingh', area: 'Sadar', lat: 24.7471, lng: 90.4203 },
+  '3100': { district: 'Sylhet', area: 'Zindabazar', lat: 24.8949, lng: 91.8687 },
+  '3500': { district: 'Cumilla', area: 'Sadar', lat: 23.4607, lng: 91.1809 },
+  '4000': { district: 'Chattogram', area: 'GEC Circle', lat: 22.3592, lng: 91.8215 },
+  '4100': { district: 'Chattogram', area: 'Agrabad', lat: 22.3249, lng: 91.8123 },
+  '4202': { district: 'Chattogram', area: 'Nasirabad', lat: 22.3627, lng: 91.8235 },
+  '4203': { district: 'Chattogram', area: 'GEC Circle', lat: 22.3569, lng: 91.7832 },
+  '4700': { district: 'Cox’s Bazar', area: 'Sadar', lat: 21.4272, lng: 92.0058 },
+  '5400': { district: 'Rangpur', area: 'Sadar', lat: 25.7439, lng: 89.2752 },
+  '5800': { district: 'Bogura', area: 'Sadar', lat: 24.8465, lng: 89.3773 },
+  '6000': { district: 'Rajshahi', area: 'Sadar', lat: 24.3745, lng: 88.6042 },
+  '7400': { district: 'Jashore', area: 'Sadar', lat: 23.1634, lng: 89.2182 },
+  '8200': { district: 'Barishal', area: 'Sadar', lat: 22.701, lng: 90.3535 },
+  '9000': { district: 'Khulna', area: 'Sadar', lat: 22.8456, lng: 89.5403 },
+  '9100': { district: 'Khulna', area: 'Sadar', lat: 22.8456, lng: 89.5403 },
+};
+
 export function findNearestBangladeshLocation(
   lat: number,
   lng: number,
@@ -880,6 +933,7 @@ export function findNearestBangladeshLocation(
     area?: string;
     town?: string;
     county?: string;
+    postal?: string;
     formattedAddress?: string;
     precision?: 'gps' | 'coarse' | 'ip';
   }
@@ -975,13 +1029,39 @@ export function findNearestBangladeshLocation(
   let finalLng = lng;
   let finalNearestHub = nearestHub;
   let finalHubDist = minHubDist;
+  const rawPostal = (reverseGeo?.postal || '').trim();
+  const postalKey = rawPostal.match(/\b(\d{4})\b/)?.[1] || rawPostal;
+  const postalMatch = postalKey ? BANGLADESH_POSTAL_AREAS[postalKey] : undefined;
+
   if (isIpPrecision) {
-    // IP geolocation identifies the user's ISP PoP server rather than their neighborhood.
-    // Never pretend a Dhaka ISP gateway district (e.g. Tejgaon/Motijheel/Banani) is the user's home.
-    if (resolvedDistrict === 'Dhaka') {
+    // IP geolocation identifies the user's ISP PoP or postal zone rather than exact doorstep.
+    // When a known Bangladesh postal code (e.g. 1229 Kuril) is available, resolve that neighborhood cleanly.
+    if (postalMatch) {
+      resolvedDistrict = postalMatch.district;
+      resolvedArea = postalMatch.area;
+      finalLat = postalMatch.lat;
+      finalLng = postalMatch.lng;
+      let bestPostalHub = BANGLADESH_DELIVERY_HUBS[0];
+      let bestPostalDist = Number.POSITIVE_INFINITY;
+      for (const hub of BANGLADESH_DELIVERY_HUBS) {
+        const d = haversineDistanceKm(finalLat, finalLng, hub.lat, hub.lng);
+        if (d < bestPostalDist) {
+          bestPostalDist = d;
+          bestPostalHub = hub;
+        }
+      }
+      finalNearestHub = bestPostalHub;
+      finalHubDist = bestPostalDist;
+    } else if (resolvedDistrict === 'Dhaka') {
       resolvedArea = 'Dhaka City';
-      finalLat = 23.7805;
-      finalLng = 90.4075;
+      const isGenericOldDhakaCentroid = haversineDistanceKm(lat, lng, 23.7104, 90.4074) <= 2.5;
+      if (isGenericOldDhakaCentroid) {
+        finalLat = 23.7805;
+        finalLng = 90.4075;
+      } else {
+        finalLat = lat;
+        finalLng = lng;
+      }
       let bestDhakaHub = BANGLADESH_DELIVERY_HUBS[0];
       let bestDhakaDist = Number.POSITIVE_INFINITY;
       for (const hub of BANGLADESH_DELIVERY_HUBS) {
@@ -1019,13 +1099,17 @@ export function findNearestBangladeshLocation(
     resolvedDistrict === 'Dhaka' ? '২৪–৪৮ ঘণ্টায় এক্সপ্রেস ডেলিভারি' : '২–৪ দিনে সারাদেশে কুরিয়ার';
 
   const defaultFormatted = isIpPrecision
-    ? resolvedDistrict === 'Dhaka'
+    ? postalMatch
+      ? `${resolvedArea}, ${resolvedDistrict} (Approx.)`
+      : resolvedDistrict === 'Dhaka'
       ? 'Dhaka City, Dhaka (ISP Estimate)'
       : `${resolvedArea}, ${resolvedDistrict} (ISP Estimate)`
     : `${resolvedArea}, ${resolvedDistrict}, Bangladesh`;
 
   const formattedAddress =
-    isIpPrecision && resolvedDistrict === 'Dhaka'
+    isIpPrecision && postalMatch
+      ? `${resolvedArea}, ${resolvedDistrict}`
+      : isIpPrecision && resolvedDistrict === 'Dhaka'
       ? 'Dhaka City, Dhaka (ISP Estimate)'
       : reverseGeo?.formattedAddress?.trim() || defaultFormatted;
 

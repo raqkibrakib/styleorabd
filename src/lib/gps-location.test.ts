@@ -3,12 +3,14 @@ import assert from 'node:assert/strict';
 import {
   buildGoogleMapsEmbedUrl,
   classifyPositioningMechanism,
+  formatDeliveryDisplayLabel,
   getPositioningMechanismLabel,
   isCellularCarrierIsp,
   normalizeIpGeoPayload,
   parseGeoProxyHeaders,
   parseGoogleMapsInput,
   selectBestIpConsensus,
+  shouldAutoLocateOnMount,
   shouldPreservePreciseLocation,
   shouldUpdateTrackedPosition,
 } from './gps-location';
@@ -58,7 +60,7 @@ test('buildGoogleMapsEmbedUrl uses exact rounded coordinates, satellite layer, a
   });
   assert.equal(
     areaEn,
-    'https://maps.google.com/maps?q=Banani%2C%20Dhaka%2C%20Bangladesh&hl=en&z=14&output=embed'
+    'https://maps.google.com/maps?q=Banani%2C%20Dhaka%2C%20Bangladesh&hl=en&z=15&output=embed'
   );
 
   const ipDhaka = buildGoogleMapsEmbedUrl({
@@ -74,7 +76,23 @@ test('buildGoogleMapsEmbedUrl uses exact rounded coordinates, satellite layer, a
   });
   assert.equal(
     ipDhaka,
-    'https://maps.google.com/maps?q=Dhaka%2C%20Bangladesh&hl=bn&z=12&output=embed'
+    'https://maps.google.com/maps?q=Dhaka%2C%20Bangladesh&hl=bn&z=13&output=embed'
+  );
+
+  const ipKuril = buildGoogleMapsEmbedUrl({
+    lat: 23.8194,
+    lng: 90.4206,
+    targetDistrict: 'Dhaka',
+    targetArea: 'Kuril',
+    useExactCoords: false,
+    lang: 'bn',
+    hasLiveUserCoords: true,
+    explicitHubPick: false,
+    isApproximate: true,
+  });
+  assert.equal(
+    ipKuril,
+    'https://maps.google.com/maps?q=Kuril%2C%20Dhaka%2C%20Bangladesh&hl=bn&z=15&output=embed'
   );
 });
 
@@ -138,14 +156,18 @@ test('normalizeIpGeoPayload handles ipwho.is, geojs.io, ip-api.com, and rejects 
     country: 'Bangladesh',
     city: 'Dhaka',
     region: 'Dhaka Division',
+    postal: '1229',
     latitude: 23.8103,
     longitude: 90.4125,
+    connection: { isp: 'Amber IT Limited' },
   });
   assert.deepEqual(ipwho, {
     lat: 23.8103,
     lng: 90.4125,
     city: 'Dhaka',
     region: 'Dhaka Division',
+    postal: '1229',
+    isp: 'Amber IT Limited',
     countryCode: 'BD',
     countryName: 'Bangladesh',
   });
@@ -239,6 +261,23 @@ test('selectBestIpConsensus prefers dense cluster and retains district/postal me
   assert.equal(best?.district, 'Gulshan');
   assert.equal(best?.postal, '1212');
   assert.ok(best!.lat > 23.78 && best!.lat < 23.82);
+
+  // Client provider without postal merged with server provider containing postal 1229
+  const mergedKuril = selectBestIpConsensus([
+    { lat: 23.8103, lng: 90.4125, city: 'Dhaka', countryName: 'Bangladesh', source: 'ipinfo' },
+    {
+      lat: 23.8194,
+      lng: 90.4206,
+      city: 'Dhaka',
+      district: 'Khilkhet',
+      postal: '1229',
+      isp: 'Amber IT',
+      countryName: 'Bangladesh',
+      source: 'ip-api',
+    },
+  ]);
+  assert.equal(mergedKuril?.postal, '1229');
+  assert.equal(mergedKuril?.district, 'Khilkhet');
 });
 
 test('classifyPositioningMechanism classifies all 5 location technologies accurately', () => {
@@ -303,6 +342,10 @@ test('shouldPreservePreciseLocation protects searched/pinned/exact-GPS addresses
   assert.equal(shouldPreservePreciseLocation(searchedSaadMusa, 'coarse', 1200), true);
   assert.equal(shouldPreservePreciseLocation(searchedSaadMusa, 'gps', 18), false);
 
+  // Explicit 1-click Locate Me (userInitiated = true) ALWAYS replaces any existing pin
+  assert.equal(shouldPreservePreciseLocation(searchedSaadMusa, 'ip', undefined, true), false);
+  assert.equal(shouldPreservePreciseLocation(searchedSaadMusa, 'coarse', 50000, true), false);
+
   const ipApprox = {
     source: 'ip' as const,
     isApproximate: true,
@@ -312,5 +355,51 @@ test('shouldPreservePreciseLocation protects searched/pinned/exact-GPS addresses
   assert.equal(shouldPreservePreciseLocation(ipApprox, 'coarse', 900), false);
 });
 
+test('formatDeliveryDisplayLabel displays real detected city when outside Bangladesh and area/district inside BD', () => {
+  assert.equal(
+    formatDeliveryDisplayLabel({
+      area: 'Banani',
+      district: 'Dhaka',
+      detectedAddress: 'Taipei, Taiwan',
+      insideBangladesh: false,
+    }),
+    'Taipei, Taiwan'
+  );
+  assert.equal(
+    formatDeliveryDisplayLabel({
+      area: 'Kuril',
+      district: 'Dhaka',
+      detectedAddress: 'Pragati Sarani, Kuril, Dhaka',
+      insideBangladesh: true,
+    }),
+    'Kuril, Dhaka'
+  );
+  assert.equal(
+    formatDeliveryDisplayLabel({
+      area: 'Banani',
+      district: 'Dhaka',
+    }),
+    'Banani, Dhaka'
+  );
+});
 
-
+test('shouldAutoLocateOnMount auto-locates fresh/stale/auto/default entries while preserving explicit map pins and searches', () => {
+  assert.equal(shouldAutoLocateOnMount(null), true);
+  assert.equal(shouldAutoLocateOnMount({ district: 'Dhaka', area: 'Banani', source: 'manual' }), true);
+  assert.equal(shouldAutoLocateOnMount({ district: 'Dhaka', area: 'Kuril', source: 'ip', isApproximate: true }), true);
+  assert.equal(shouldAutoLocateOnMount({ district: 'Dhaka', area: 'Kuril', source: 'gps', autoDetected: true }), true);
+  assert.equal(
+    shouldAutoLocateOnMount({
+      district: 'Dhaka',
+      area: 'Kuril',
+      lat: 23.82,
+      source: 'gps',
+      autoDetected: false,
+      isApproximate: false,
+    }),
+    false
+  );
+  assert.equal(shouldAutoLocateOnMount({ district: 'Dhaka', area: 'Dhanmondi', source: 'manual', isApproximate: false, autoDetected: false }), false);
+  assert.equal(shouldAutoLocateOnMount({ district: 'Dhaka', area: 'Uttara', source: 'map-pin', isApproximate: false, autoDetected: false }), false);
+  assert.equal(shouldAutoLocateOnMount({ district: 'Chattogram', area: 'GEC Circle', source: 'search', isApproximate: false, autoDetected: false }), false);
+});

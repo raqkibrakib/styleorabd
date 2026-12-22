@@ -5,6 +5,7 @@ import Link from 'next/link';
 import {
   ChevronDown,
   Heart,
+  Loader2,
   MapPin,
   Menu,
   Search,
@@ -18,12 +19,14 @@ import { useStore } from '@/components/StoreProvider';
 import { BrandLogo } from '@/components/BrandLogo';
 import { HeaderSearchOverlay } from '@/components/HeaderSearchOverlay';
 import { UI_COPY } from '@/lib/bangladesh';
+import { formatDeliveryDisplayLabel } from '@/lib/gps-location';
 
 export function Header() {
   const {
     lang,
     setLang,
     deliveryLocation,
+    detectingLocation,
     openLocationPicker,
     user,
     settings,
@@ -31,6 +34,8 @@ export function Header() {
     setIsCartOpen,
     wishlistIds,
   } = useStore();
+  const displayLocationLabel = formatDeliveryDisplayLabel(deliveryLocation);
+  const showLocatingSpinner = detectingLocation && !deliveryLocation.source;
 
   const [searchOpen, setSearchOpen] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -74,12 +79,17 @@ export function Header() {
     >
       <div className="relative z-40 bg-[#D70F64]">
         {showAnnouncement ? (
-          <div className="bg-[#111827] text-white text-[11px] font-semibold py-1.5 px-4 text-center tracking-wide border-b border-white/10">
-            <span className="text-[#F9C823] mr-1.5 font-extrabold">★</span>
-            <span>{announcementMsg}</span>
+          <div className="relative bg-[#0B1D2E] text-white text-[11px] font-semibold py-1.5 px-4 text-center tracking-wide border-b border-white/10 overflow-hidden">
+            <div aria-hidden="true" className="header-glow-track-dark" />
+            <div className="relative z-10">
+              <span className="text-[#F9C823] mr-1.5 font-extrabold">★</span>
+              <span>{announcementMsg}</span>
+            </div>
           </div>
         ) : null}
-        <div className="mx-auto max-w-[1440px] px-2.5 sm:px-8 h-16 flex items-center justify-between gap-1.5 sm:gap-3">
+        <div className="relative border-b border-black/15">
+          <div aria-hidden="true" className="header-glow-track" />
+          <div className="relative z-10 mx-auto max-w-[1440px] px-2.5 sm:px-8 h-16 flex items-center justify-between gap-1.5 sm:gap-3">
         {/* Left: Hamburger Icon + Brand Wordmark + Foodora-style Delivery Area Trigger */}
         <div className="flex items-center gap-1 sm:gap-3.5 shrink-0">
           <button
@@ -105,9 +115,17 @@ export function Header() {
             className="hidden md:inline-flex items-center gap-1.5 bg-white/15 hover:bg-white/25 text-white px-3 py-1.5 rounded-full text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer border border-white/20"
             title={lang === 'bn' ? 'GPS ও ম্যাপ দিয়ে ডেলিভারি এলাকা বাছাই করুন' : 'Pick Delivery Area & GPS'}
           >
-            <MapPin className="w-3.5 h-3.5 text-[#F9C823] shrink-0" />
-            <span className="max-w-[160px] truncate">
-              {deliveryLocation.area}, {deliveryLocation.district}
+            {showLocatingSpinner ? (
+              <Loader2 className="w-3.5 h-3.5 text-[#F9C823] shrink-0 animate-spin" />
+            ) : (
+              <MapPin className="w-3.5 h-3.5 text-[#F9C823] shrink-0" />
+            )}
+            <span className="max-w-[175px] truncate">
+              {showLocatingSpinner
+                ? lang === 'bn'
+                  ? 'এলাকা খোঁজা হচ্ছে...'
+                  : 'Locating area...'
+                : displayLocationLabel}
             </span>
             <ChevronDown className="w-3 h-3 text-white/80 shrink-0" />
             <span className="hidden 2xl:inline text-[#F9C823] font-bold">
@@ -264,7 +282,8 @@ export function Header() {
             </span>
           </button>
         </div>
-      </div>
+        </div>
+        </div>
 
         {/* Mobile Quick Location & GPS Selector Strip */}
         <div className="md:hidden border-t border-white/15 bg-[#C00C58] px-3 py-1.5">
@@ -275,12 +294,20 @@ export function Header() {
             className="w-full flex items-center justify-between gap-2 text-[11px] font-semibold text-white cursor-pointer"
           >
             <span className="inline-flex items-center gap-1.5 truncate">
-              <MapPin className="w-3.5 h-3.5 text-[#F9C823] shrink-0" />
+              {showLocatingSpinner ? (
+                <Loader2 className="w-3.5 h-3.5 text-[#F9C823] shrink-0 animate-spin" />
+              ) : (
+                <MapPin className="w-3.5 h-3.5 text-[#F9C823] shrink-0" />
+              )}
               <span className="text-white/80">
                 {lang === 'bn' ? 'ডেলিভারি:' : 'Deliver to:'}
               </span>
               <strong className="font-bold truncate">
-                {deliveryLocation.area}, {deliveryLocation.district}
+                {showLocatingSpinner
+                  ? lang === 'bn'
+                    ? 'খোঁজা হচ্ছে...'
+                    : 'Locating...'
+                  : displayLocationLabel}
               </strong>
             </span>
             <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-bold text-[#F9C823] shrink-0">
@@ -364,7 +391,11 @@ export function Header() {
                   <span className="inline-flex items-center gap-1.5 truncate">
                     <MapPin className="w-3.5 h-3.5 text-[#D70F64] shrink-0" />
                     <span className="truncate">
-                      {deliveryLocation.area}, {deliveryLocation.district}
+                      {showLocatingSpinner
+                        ? lang === 'bn'
+                          ? 'এলাকা খোঁজা হচ্ছে...'
+                          : 'Locating...'
+                        : displayLocationLabel}
                     </span>
                   </span>
                   <span className="text-[10px] font-bold text-[#D70F64] shrink-0">

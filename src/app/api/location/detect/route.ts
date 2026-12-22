@@ -117,19 +117,34 @@ function pickCleanLabel(...candidates: Array<string | undefined>): string {
 }
 
 function extractClientIp(req: NextRequest): string | null {
-  const fwd = req.headers.get('x-forwarded-for');
-  const candidate = fwd ? fwd.split(',')[0].trim() : req.headers.get('x-real-ip')?.trim();
-  if (!candidate) return null;
-  if (
-    candidate === '127.0.0.1' ||
-    candidate === '::1' ||
-    candidate.startsWith('10.') ||
-    candidate.startsWith('192.168.') ||
-    /^172\.(1[6-9]|2\d|3[01])\./.test(candidate)
-  ) {
-    return null;
+  const rawCandidates = [
+    req.headers.get('cf-connecting-ip'),
+    req.headers.get('true-client-ip'),
+    req.headers.get('fastly-client-ip'),
+    req.headers.get('x-client-ip'),
+    req.headers.get('x-real-ip'),
+    ...(req.headers.get('x-forwarded-for')?.split(',') || []),
+  ];
+  for (const item of rawCandidates) {
+    const candidate = item?.trim();
+    if (!candidate) continue;
+    const low = candidate.toLowerCase();
+    if (
+      low === '127.0.0.1' ||
+      low === '::1' ||
+      low.startsWith('10.') ||
+      low.startsWith('192.168.') ||
+      low.startsWith('fc') ||
+      low.startsWith('fd') ||
+      low.startsWith('fe80:') ||
+      /^172\.(1[6-9]|2\d|3[01])\./.test(low) ||
+      /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./.test(low)
+    ) {
+      continue;
+    }
+    return candidate;
   }
-  return candidate;
+  return null;
 }
 
 async function reverseGeocodePhoton(lat: number, lng: number): Promise<ReverseGeoResult> {
@@ -336,10 +351,15 @@ export async function POST(req: NextRequest) {
         }).then(async (r) =>
           r.ok ? normalizeIpGeoPayload((await r.json()) as Record<string, unknown>, 'geojs') : null
         ),
-        fetch(`https://ipapi.co/${encodedIp}/json/`, {
+        fetch(`https://ipinfo.io/${encodedIp}/json`, {
           signal: AbortSignal.timeout(3000),
         }).then(async (r) =>
-          r.ok ? normalizeIpGeoPayload((await r.json()) as Record<string, unknown>, 'ipapi') : null
+          r.ok ? normalizeIpGeoPayload((await r.json()) as Record<string, unknown>, 'ipinfo') : null
+        ),
+        fetch(`https://api.ip.sb/geoip/${encodedIp}`, {
+          signal: AbortSignal.timeout(3000),
+        }).then(async (r) =>
+          r.ok ? normalizeIpGeoPayload((await r.json()) as Record<string, unknown>, 'ipsb') : null
         ),
       ]);
 
@@ -363,6 +383,7 @@ export async function POST(req: NextRequest) {
         district: consensus.city || consensus.region,
         area: consensus.district || consensus.city,
         town: consensus.city,
+        postal: consensus.postal,
         formattedAddress: formatted || undefined,
         precision: 'ip',
       });
@@ -373,6 +394,13 @@ export async function POST(req: NextRequest) {
           consensusCount: candidates.length,
           isp: consensus.isp,
           postal: consensus.postal,
+          city: consensus.city,
+          district: consensus.district,
+          region: consensus.region,
+          countryCode: consensus.countryCode,
+          countryName: consensus.countryName,
+          lat: consensus.lat,
+          lng: consensus.lng,
           source: consensus.source,
         },
         geocoder: 'multi-node-network-ensemble',
@@ -615,7 +643,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Valid latitude and longitude required.' }, { status: 400 });
   }
 
-  const { lat, lng, precision, cityHint, districtHint, countryHint } = parsed.data;
+  const { lat, lng, precision, cityHint, districtHint, postalHint, countryHint } = parsed.data;
 
   // For coarse network/IP coordinates, do not reverse-geocode a misleading ISP server street
   if (precision === 'ip') {
@@ -630,6 +658,7 @@ export async function POST(req: NextRequest) {
       district: cityHint || districtHint,
       area: districtHint || cityHint,
       town: cityHint,
+      postal: postalHint,
       formattedAddress: formattedIp || undefined,
       precision: 'ip',
     });

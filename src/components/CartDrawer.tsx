@@ -19,6 +19,7 @@ import {
 import { useStore } from '@/components/StoreProvider';
 import { CartUpsellSlider } from '@/components/CartUpsellSlider';
 import { buildWhatsAppCartMessage, formatBdt, toBengaliDigits } from '@/lib/bangladesh';
+import { formatDeliveryDisplayLabel } from '@/lib/gps-location';
 import type { CartItem } from '@/types/fashion';
 
 export function CartDrawer() {
@@ -249,7 +250,7 @@ export function CartDrawer() {
           <div className="mt-3 flex items-center justify-between text-[11px] bg-white/15 rounded-xl px-3 py-1.5">
             <span className="inline-flex items-center gap-1.5 font-semibold truncate">
               <MapPin className="w-3.5 h-3.5 text-[#F9C823] shrink-0" />
-              {deliveryLocation.area}, {deliveryLocation.district}
+              {formatDeliveryDisplayLabel(deliveryLocation)}
             </span>
             <span className="inline-flex items-center gap-1 font-bold text-[#F9C823] shrink-0">
               <Truck className="w-3.5 h-3.5" />

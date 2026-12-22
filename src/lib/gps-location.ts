@@ -44,7 +44,13 @@ export function buildGoogleMapsEmbedUrl({
     : encodeURIComponent(cleanAreaQuery);
 
   const zoom =
-    hasLiveUserCoords && !explicitHubPick ? (isApproximate ? 12 : 17) : 14;
+    hasLiveUserCoords && !explicitHubPick
+      ? isApproximate && (!targetArea || targetArea.toLowerCase() === 'dhaka city')
+        ? 13
+        : isApproximate
+        ? 15
+        : 17
+      : 15;
 
   const hl = lang === 'bn' ? 'bn' : 'en';
   const layerParam = mapLayer === 'k' ? '&t=k' : '';
@@ -55,6 +61,9 @@ export function shouldPreservePreciseLocation(
   current:
     | {
         source?: 'gps' | 'ip' | 'map-pin' | 'search' | 'manual';
+        district?: string;
+        area?: string;
+        lat?: number;
         isApproximate?: boolean;
         accuracyMeters?: number;
         insideBangladesh?: boolean;
@@ -62,13 +71,22 @@ export function shouldPreservePreciseLocation(
     | null
     | undefined,
   incomingPrecision: 'gps' | 'coarse' | 'ip',
-  incomingAccuracyMeters?: number
+  incomingAccuracyMeters?: number,
+  userInitiated = false
 ): boolean {
+  if (userInitiated) return false;
   if (!current) return false;
   if (current.insideBangladesh === false) return false;
 
+  const isDefaultBananiManual =
+    current.source === 'manual' &&
+    current.district?.toLowerCase() === 'dhaka' &&
+    current.area?.toLowerCase() === 'banani' &&
+    typeof current.lat !== 'number';
+
   const currentIsPrecise =
     !current.isApproximate &&
+    !isDefaultBananiManual &&
     (current.source === 'map-pin' ||
       current.source === 'search' ||
       current.source === 'manual' ||
@@ -230,7 +248,17 @@ export function normalizeIpGeoPayload(
   const district = pickStr('district');
   const region = pickStr('region', 'regionName');
   const postal = pickStr('postal', 'zip', 'zipCode');
-  const isp = pickStr('isp', 'org');
+  const connObj =
+    raw.connection && typeof raw.connection === 'object'
+      ? (raw.connection as Record<string, unknown>)
+      : undefined;
+  const connIsp =
+    typeof connObj?.isp === 'string' && connObj.isp.trim()
+      ? connObj.isp.trim()
+      : typeof connObj?.org === 'string' && connObj.org.trim()
+      ? connObj.org.trim()
+      : undefined;
+  const isp = pickStr('isp', 'org') || connIsp;
 
   const rawCode = pickStr('country_code', 'countryCode');
   const countryCode = rawCode ? rawCode.toUpperCase() : undefined;
@@ -460,4 +488,51 @@ export function getPositioningMechanismLabel(
   }
 }
 
+export function formatDeliveryDisplayLabel(loc: {
+  area: string;
+  district: string;
+  detectedAddress?: string;
+  insideBangladesh?: boolean;
+}): string {
+  if (loc.insideBangladesh === false && loc.detectedAddress?.trim()) {
+    return loc.detectedAddress.trim();
+  }
+  return `${loc.area}, ${loc.district}`;
+}
 
+export function shouldAutoLocateOnMount(
+  saved:
+    | {
+        district?: string;
+        area?: string;
+        lat?: number;
+        source?: 'gps' | 'ip' | 'map-pin' | 'search' | 'manual';
+        isApproximate?: boolean;
+        autoDetected?: boolean;
+      }
+    | null
+    | undefined
+): boolean {
+  if (!saved || !saved.district || !saved.area) return true;
+  if (saved.isApproximate) return true;
+  if (saved.autoDetected) return true;
+  if (
+    saved.source === 'gps' &&
+    saved.autoDetected === false &&
+    typeof saved.lat === 'number' &&
+    !saved.isApproximate
+  ) {
+    return false;
+  }
+  if (!saved.source || saved.source === 'ip' || saved.source === 'gps') return true;
+  // Unblock old default "Banani, Dhaka" entries saved without explicit coordinates/pin
+  if (
+    saved.source === 'manual' &&
+    saved.district.toLowerCase() === 'dhaka' &&
+    saved.area.toLowerCase() === 'banani' &&
+    typeof saved.lat !== 'number'
+  ) {
+    return true;
+  }
+  return false;
+}

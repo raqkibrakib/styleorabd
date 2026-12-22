@@ -3,10 +3,9 @@
 import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { Check, AlertCircle, CheckCircle2, Copy, Crosshair, ExternalLink, Loader2, Lock, MapPin, QrCode, ShieldCheck, Smartphone, Truck } from 'lucide-react';
+import { Check, AlertCircle, CheckCircle2, Copy, Crosshair, Loader2, Lock, MapPin, ShieldCheck, Smartphone, Truck } from 'lucide-react';
 import { useStore } from '@/components/StoreProvider';
 import { FreeBangladeshMap } from '@/components/FreeBangladeshMap';
-import { QrCodeCard } from '@/components/QrCodeCard';
 import { authFetch } from '@/lib/auth-client';
 import {
   BANGLADESH_DISTRICTS,
@@ -33,10 +32,6 @@ function CheckoutInner() {
     deliveryLocation,
     detectingLocation,
     gpsStatus,
-    wifiSyncWaiting,
-    startWifiSyncSession,
-    getWifiSyncUrl,
-    copyWifiSyncUrl,
     detectMyLocation,
     openLocationPicker,
     cart,
@@ -47,12 +42,6 @@ function CheckoutInner() {
     clearCart,
     showToast,
   } = useStore();
-  const [inIframe, setInIframe] = useState(false);
-  const [showCheckoutQr, setShowCheckoutQr] = useState(false);
-
-  useEffect(() => {
-    setInIframe(typeof window !== 'undefined' && window.self !== window.top);
-  }, []);
 
   const [savedAddresses, setSavedAddresses] = useState<Address[]>([]);
   const [customerName, setCustomerName] = useState('');
@@ -403,14 +392,9 @@ function CheckoutInner() {
                     const detected = await detectMyLocation(false);
                     if (detected) {
                       setDistrict(detected.district);
-                      if (
-                        detected.source !== 'ip' &&
-                        (!detected.isApproximate ||
-                          (typeof detected.accuracyMeters === 'number' &&
-                            detected.accuracyMeters <= 250))
-                      ) {
+                      if (detected.area) {
                         setArea(detected.area);
-                        if (!deliveryAddress.trim() && detected.detectedAddress) {
+                        if (!deliveryAddress.trim() && detected.detectedAddress && detected.area !== 'Dhaka City') {
                           setDeliveryAddress(detected.detectedAddress);
                         }
                       }
@@ -445,73 +429,17 @@ function CheckoutInner() {
               </div>
             </div>
             {(gpsStatus.state === 'approximate' ||
-              gpsStatus.state === 'denied' ||
               gpsStatus.state === 'unavailable') ? (
               <div
                 data-testid="checkout-gps-guidance"
-                className="rounded-xl bg-[#FFFBEB] border border-[#FDE68A] px-3 py-2 space-y-2 text-[11px] text-[#78350F]"
+                className="rounded-xl bg-[#FFFBEB] border border-[#FDE68A] px-3 py-2 text-[11px] text-[#78350F]"
               >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="flex-1 min-w-[200px] leading-snug">
-                    {gpsStatus.message ||
-                      (lang === 'bn'
-                        ? 'সঠিক বাসার জন্য নিচে এলাকা লিখুন, ম্যাপ পিকার খুলুন, অথবা ফোনের GPS QR স্ক্যান করুন।'
-                        : 'Enter your area below, open Map Picker, or scan Phone GPS QR.')}
-                  </span>
-                  <div className="flex flex-wrap items-center gap-1.5 shrink-0">
-                    <button
-                      type="button"
-                      data-testid="checkout-toggle-phone-qr-btn"
-                      onClick={() => {
-                        const next = !showCheckoutQr;
-                        setShowCheckoutQr(next);
-                        if (next) startWifiSyncSession();
-                      }}
-                      className={`rounded-lg border px-2.5 py-1 font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap ${
-                        showCheckoutQr
-                          ? 'border-[#D70F64] bg-[#D70F64] text-white'
-                          : 'border-[#E2E8F0] bg-white hover:bg-[#FFF5F9] text-[#111827]'
-                      }`}
-                    >
-                      <QrCode className="w-3 h-3" />
-                      <span>{lang === 'bn' ? 'ফোনের QR' : 'Phone QR'}</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => void copyWifiSyncUrl()}
-                      className="rounded-lg border border-[#E2E8F0] bg-white hover:bg-[#FFF5F9] text-[#111827] px-2.5 py-1 font-bold inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
-                    >
-                      <Copy className="w-3 h-3 text-[#D70F64]" />
-                      <span>{lang === 'bn' ? 'লিংক কপি' : 'Copy Link'}</span>
-                    </button>
-                    {inIframe ? (
-                      <a
-                        href={getWifiSyncUrl()}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={() => startWifiSyncSession()}
-                        className="rounded-full bg-[#111827] hover:bg-[#D70F64] text-white px-2.5 py-1 font-bold inline-flex items-center gap-1 whitespace-nowrap"
-                      >
-                        {wifiSyncWaiting ? (
-                          <Loader2 className="w-3 h-3 animate-spin text-[#F9C823]" />
-                        ) : (
-                          <ExternalLink className="w-3 h-3 text-[#F9C823]" />
-                        )}
-                        <span>{lang === 'bn' ? 'ফুল ট্যাবে আসল GPS নিন' : 'Full-Tab GPS'}</span>
-                      </a>
-                    ) : null}
-                  </div>
-                </div>
-                {showCheckoutQr ? (
-                  <QrCodeCard
-                    compact
-                    value={getWifiSyncUrl()}
-                    title="Scan on Phone for Exact GPS"
-                    titleBn="ফোনের ক্যামেরায় স্ক্যান করে আসল GPS নিন"
-                    subtitle="Open on your phone and allow Location to auto-fill your doorstep."
-                    subtitleBn="ফোনে খুলে Location Allow দিলে এখানে আপনার সঠিক বাসার ঠিকানা সেট হবে।"
-                  />
-                ) : null}
+                <span className="leading-snug">
+                  {gpsStatus.message ||
+                    (lang === 'bn'
+                      ? 'সঠিক বাসার জন্য নিচে এলাকা লিখুন অথবা ম্যাপ পিকার ব্যবহার করুন।'
+                      : 'Enter your area below or use Map Picker for your exact house address.')}
+                </span>
               </div>
             ) : null}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

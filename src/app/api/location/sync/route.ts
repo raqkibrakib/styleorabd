@@ -8,6 +8,10 @@ interface SyncedLocationEntry {
   lng: number;
   accuracyMeters?: number;
   method: string;
+  area?: string;
+  district?: string;
+  formattedAddress?: string;
+  source?: 'gps' | 'search' | 'map-pin';
   createdAt: number;
 }
 
@@ -40,6 +44,10 @@ const syncPostSchema = z.object({
   lng: z.number().min(-180).max(180),
   accuracyMeters: z.number().min(0).max(100000).optional(),
   method: z.string().trim().max(40).optional(),
+  area: z.string().trim().max(120).optional(),
+  district: z.string().trim().max(80).optional(),
+  formattedAddress: z.string().trim().max(240).optional(),
+  source: z.enum(['gps', 'search', 'map-pin']).optional(),
 });
 
 export async function POST(req: NextRequest) {
@@ -61,6 +69,10 @@ export async function POST(req: NextRequest) {
     lng: parsed.data.lng,
     accuracyMeters: parsed.data.accuracyMeters,
     method: parsed.data.method || 'tab-wifi-gps',
+    area: parsed.data.area,
+    district: parsed.data.district,
+    formattedAddress: parsed.data.formattedAddress,
+    source: parsed.data.source,
     createdAt: Date.now(),
   };
   syncStore.set(parsed.data.token, entry);
@@ -88,6 +100,10 @@ export async function GET(req: NextRequest) {
       lng: entry.lng,
       accuracyMeters: entry.accuracyMeters,
       method: entry.method,
+      area: entry.area,
+      district: entry.district,
+      formattedAddress: entry.formattedAddress,
+      source: entry.source,
     },
   });
 }

@@ -168,6 +168,35 @@ test('searchBangladeshPlaces returns instant English and Bengali neighborhood ma
   assert.equal(coarseKuril.district, 'Dhaka');
   assert.equal(coarseKuril.area, 'Kuril');
   assert.equal(coarseKuril.isApproximate, true);
+
+  // Postal code 1229 on IP signal should map directly to Kuril, Dhaka instead of Banani/Dhaka City
+  const postalKuril = findNearestBangladeshLocation(23.7805, 90.4075, {
+    district: 'Dhaka',
+    postal: '1229',
+    precision: 'ip',
+  });
+  assert.equal(postalKuril.district, 'Dhaka');
+  assert.equal(postalKuril.area, 'Kuril');
+  assert.equal(postalKuril.isApproximate, true);
+
+  // Prefixed postal code ("BD-1221") should extract digits and map to Badda
+  const prefixedPostal = findNearestBangladeshLocation(23.7805, 90.4075, {
+    district: 'Dhaka',
+    postal: 'BD-1221',
+    precision: 'ip',
+  });
+  assert.equal(prefixedPostal.district, 'Dhaka');
+  assert.equal(prefixedPostal.area, 'Badda');
+
+  // Non-centroid Dhaka North IP coordinates (e.g. Kuril area) without postal should keep detected coords
+  const dhakaNorthIp = findNearestBangladeshLocation(23.8194, 90.4206, {
+    district: 'Dhaka',
+    precision: 'ip',
+  });
+  assert.equal(dhakaNorthIp.area, 'Dhaka City');
+  assert.equal(dhakaNorthIp.lat, 23.8194);
+  assert.equal(dhakaNorthIp.lng, 90.4206);
 });
+
 
 

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   AlertCircle,
@@ -11,8 +11,11 @@ import {
   Loader2,
   MapPin,
   RefreshCw,
+  Search,
 } from 'lucide-react';
+import { QrCodeCard } from '@/components/QrCodeCard';
 import { useStore } from '@/components/StoreProvider';
+import { searchBangladeshPlaces, type BangladeshPlaceSuggestion } from '@/lib/bangladesh';
 
 interface LockedCoords {
   lat: number;
@@ -22,16 +25,25 @@ interface LockedCoords {
   area: string;
   district: string;
   synced: boolean;
+  isManual?: boolean;
 }
 
 export default function LiveGpsPage() {
   const { lang, setDeliveryLocation } = useStore();
   const [token, setToken] = useState('');
-  const [status, setStatus] = useState<'idle' | 'locating' | 'locked' | 'denied' | 'error'>('idle');
+  const [status, setStatus] = useState<'idle' | 'locating' | 'locked' | 'coarse' | 'denied' | 'error'>('idle');
   const [errorMsg, setErrorMsg] = useState('');
+  const [coarseAccuracyMeters, setCoarseAccuracyMeters] = useState<number | undefined>();
   const [locked, setLocked] = useState<LockedCoords | null>(null);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [searching, setSearching] = useState(false);
   const watchRef = useRef<number | null>(null);
   const bestAccRef = useRef<number>(Number.POSITIVE_INFINITY);
+
+  const suggestions = useMemo(
+    () => searchBangladeshPlaces(searchQuery, 6),
+    [searchQuery]
+  );
 
   const stopWatch = useCallback(() => {
     if (
@@ -48,6 +60,149 @@ export default function LiveGpsPage() {
     }
   }, []);
 
+  const formatRadius = (meters?: number) => {
+    if (typeof meters !== 'number' || !Number.isFinite(meters)) return '';
+    return meters >= 1000 ? `${Math.round(meters / 1000)} km` : `${Math.round(meters)}m`;
+  };
+
+  const broadcastAndSync = useCallback(
+    async (
+      activeToken: string,
+      payload: {
+        lat: number;
+        lng: number;
+        accuracyMeters?: number;
+        area?: string;
+        district?: string;
+        formattedAddress?: string;
+        source?: 'gps' | 'search' | 'map-pin';
+        method: string;
+      }
+    ): Promise<boolean> => {
+      let synced = false;
+      if (activeToken && /^[a-zA-Z0-9_-]{8,48}$/.test(activeToken)) {
+        try {
+          const res = await fetch('/api/location/sync', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              token: activeToken,
+              ...payload,
+            }),
+          });
+          synced = res.ok;
+        } catch {
+          synced = false;
+        }
+      }
+
+      if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
+        try {
+          const ch = new BroadcastChannel('styleora-location-sync');
+          ch.postMessage({
+            type: 'live-gps-coords',
+            token: activeToken || undefined,
+            ...payload,
+          });
+          ch.close();
+          synced = true;
+        } catch {
+          // ignore
+        }
+      }
+      return synced;
+    },
+    []
+  );
+
+  const syncConfirmedPlace = useCallback(
+    async (place: {
+      lat: number;
+      lng: number;
+      area: string;
+      district: string;
+      formattedAddress: string;
+      source?: 'search' | 'map-pin';
+    }) => {
+      stopWatch();
+      const source = place.source || 'search';
+      const synced = await broadcastAndSync(token, {
+        lat: place.lat,
+        lng: place.lng,
+        area: place.area,
+        district: place.district,
+        formattedAddress: place.formattedAddress,
+        source,
+        method: source === 'map-pin' ? 'live-gps-pin' : 'live-gps-search',
+      });
+
+      setDeliveryLocation({
+        district: place.district,
+        area: place.area,
+        lat: place.lat,
+        lng: place.lng,
+        detectedAddress: place.formattedAddress,
+        autoDetected: false,
+        source,
+        positioningMethod: source === 'map-pin' ? 'map-pin' : 'google-maps',
+        isApproximate: false,
+        insideBangladesh: true,
+      });
+
+      setLocked({
+        lat: place.lat,
+        lng: place.lng,
+        address: place.formattedAddress,
+        area: place.area,
+        district: place.district,
+        synced,
+        isManual: true,
+      });
+      setStatus('locked');
+    },
+    [broadcastAndSync, setDeliveryLocation, stopWatch, token]
+  );
+
+  const handleSelectSuggestion = async (item: BangladeshPlaceSuggestion) => {
+    setSearchQuery(item.area);
+    await syncConfirmedPlace({
+      lat: item.lat,
+      lng: item.lng,
+      area: item.area,
+      district: item.district,
+      formattedAddress: `${item.area}, ${item.district}`,
+      source: 'search',
+    });
+  };
+
+  const handleSearchSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleaned = searchQuery.trim();
+    if (cleaned.length < 2) return;
+    setSearching(true);
+    try {
+      const res = await fetch('/api/location/detect', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ searchQuery: cleaned }),
+      });
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.location) {
+        const loc = data.location;
+        await syncConfirmedPlace({
+          lat: loc.lat,
+          lng: loc.lng,
+          area: loc.area || cleaned,
+          district: loc.district || 'Dhaka',
+          formattedAddress: loc.formattedAddress || `${loc.area || cleaned}, ${loc.district || 'Dhaka'}`,
+          source: 'search',
+        });
+      }
+    } finally {
+      setSearching(false);
+    }
+  };
+
   const syncCoords = useCallback(
     async (
       activeToken: string,
@@ -60,7 +215,7 @@ export default function LiveGpsPage() {
           ? Math.round(accuracyMeters)
           : undefined;
 
-      // Keep refining when a better satellite lock arrives
+      // Ignore worse readings after a better fix
       if (
         safeAcc !== undefined &&
         bestAccRef.current !== Number.POSITIVE_INFINITY &&
@@ -72,40 +227,19 @@ export default function LiveGpsPage() {
         bestAccRef.current = safeAcc;
       }
 
-      let synced = false;
-      if (activeToken && /^[a-zA-Z0-9_-]{8,48}$/.test(activeToken)) {
-        try {
-          const res = await fetch('/api/location/sync', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              token: activeToken,
-              lat,
-              lng,
-              accuracyMeters: safeAcc,
-              method: 'live-gps-tab',
-            }),
-          });
-          synced = res.ok;
-        } catch {
-          synced = false;
-        }
-
-        if (typeof window !== 'undefined' && 'BroadcastChannel' in window) {
+      const effectiveToken =
+        activeToken ||
+        (() => {
           try {
-            const ch = new BroadcastChannel('styleora-location-sync');
-            ch.postMessage({
-              token: activeToken,
-              lat,
-              lng,
-              accuracyMeters: safeAcc,
-            });
-            ch.close();
+            return localStorage.getItem('styleora_active_sync_token') || '';
           } catch {
-            // ignore
+            return '';
           }
-        }
-      }
+        })();
+
+      // Use reverse-geocoding ('coarse' for >100m, 'gps' for <=100m) so browser coordinates
+      // like 23.82, 90.42 resolve to the real neighborhood (e.g. Kuril, Dhaka) instead of generic "Dhaka City".
+      const precision = safeAcc !== undefined && safeAcc > 100 ? 'coarse' : 'gps';
 
       if (safeAcc !== undefined && safeAcc <= 100) {
         try {
@@ -118,8 +252,6 @@ export default function LiveGpsPage() {
         }
       }
 
-      const precision =
-        safeAcc !== undefined && safeAcc > 100 ? 'coarse' : 'gps';
       let area = '';
       let district = 'Dhaka';
       let address = `${lat.toFixed(5)}, ${lng.toFixed(5)}`;
@@ -151,19 +283,36 @@ export default function LiveGpsPage() {
         // Keep raw coordinates if reverse lookup fails
       }
 
+      const resolvedArea = area || district;
+      const isGenericCity = resolvedArea.trim().toLowerCase() === 'dhaka city';
+
+      const synced = await broadcastAndSync(effectiveToken, {
+        lat,
+        lng,
+        accuracyMeters: safeAcc,
+        area: resolvedArea,
+        district,
+        formattedAddress: address,
+        source: 'gps',
+        method: 'live-gps-tab',
+      });
+
+      // Mark autoDetected: false because the user explicitly clicked "লাইভ GPS নিন".
+      // This ensures the captured location is permanently saved and never overwritten by IP fallback on reload.
       setDeliveryLocation({
         district,
-        area: area || district,
+        area: resolvedArea,
         lat,
         lng,
         accuracyMeters: safeAcc,
         detectedAddress: address,
         nearestHub,
         distanceKm,
-        autoDetected: true,
+        autoDetected: false,
         source: 'gps',
-        positioningMethod: safeAcc !== undefined && safeAcc > 80 ? 'wifi' : 'gnss',
-        isApproximate: safeAcc !== undefined && safeAcc > 100,
+        positioningMethod:
+          safeAcc !== undefined && safeAcc > 80 ? 'wifi' : 'gnss',
+        isApproximate: isGenericCity,
         insideBangladesh,
       });
 
@@ -182,7 +331,7 @@ export default function LiveGpsPage() {
         stopWatch();
       }
     },
-    [setDeliveryLocation, stopWatch]
+    [broadcastAndSync, setDeliveryLocation, stopWatch]
   );
 
   const startCapture = useCallback(
@@ -191,14 +340,15 @@ export default function LiveGpsPage() {
         setStatus('error');
         setErrorMsg(
           lang === 'bn'
-            ? 'এই ব্রাউজারে GPS সাপোর্ট নেই। অন্য ব্রাউজার বা ফোনে চেষ্টা করুন।'
-            : 'Geolocation is not supported in this browser.'
+            ? 'এই ব্রাউজারে GPS সাপোর্ট নেই। নিচে এলাকার নাম লিখে খুঁজুন বা ফোনের QR স্ক্যান করুন।'
+            : 'Geolocation is not supported in this browser. Search your area or scan Phone QR below.'
         );
         return;
       }
 
       stopWatch();
       bestAccRef.current = Number.POSITIVE_INFINITY;
+      setCoarseAccuracyMeters(undefined);
       setStatus('locating');
       setErrorMsg('');
 
@@ -217,8 +367,8 @@ export default function LiveGpsPage() {
           setStatus('denied');
           setErrorMsg(
             lang === 'bn'
-              ? 'ব্রাউজারে লোকেশন পারমিশন ব্লক করা আছে। ঠিকানা বারের তালা আইকনে ক্লিক করে Location → Allow দিন, তারপর নিচে "আবার চেষ্টা করুন" চাপুন।'
-              : 'Location permission is blocked. Click the lock icon in the address bar, set Location to Allow, then tap Retry.'
+              ? 'ব্রাউজারে লোকেশন পারমিশন ব্লক করা আছে। Allow দিন অথবা নিচে এলাকার নাম লিখে সেট করুন।'
+              : 'Location permission is blocked. Enable Location or search your area below.'
           );
           return;
         }
@@ -229,11 +379,11 @@ export default function LiveGpsPage() {
               setStatus('error');
               setErrorMsg(
                 lang === 'bn'
-                  ? 'GPS সিগন্যাল পাওয়া যায়নি। ঘরের বাইরে বা ফোনের Location চালু করে আবার চেষ্টা করুন।'
-                  : 'Could not get a GPS signal. Enable device Location and try again.'
+                  ? 'GPS সিগন্যাল পাওয়া যায়নি। নিচে এলাকার নাম লিখে সেট করুন বা ফোনে QR স্ক্যান করুন।'
+                  : 'Could not get a GPS signal. Search your area or scan Phone QR below.'
               );
             },
-            { enableHighAccuracy: false, timeout: 8000, maximumAge: 0 }
+            { enableHighAccuracy: false, timeout: 7000, maximumAge: 0 }
           );
           return;
         }
@@ -241,8 +391,8 @@ export default function LiveGpsPage() {
           setStatus('error');
           setErrorMsg(
             lang === 'bn'
-              ? 'লোকেশন পাওয়া যায়নি — আবার চেষ্টা করুন।'
-              : 'Unable to determine your location right now — please retry.'
+              ? 'লোকেশন পাওয়া যায়নি — নিচে এলাকার নাম লিখুন বা আবার চেষ্টা করুন।'
+              : 'Unable to determine your location right now — search your area or retry.'
           );
         }
       };
@@ -251,13 +401,13 @@ export default function LiveGpsPage() {
         watchRef.current = navigator.geolocation.watchPosition(
           handleSuccess,
           handleError,
-          { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 }
+          { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
         );
-        window.setTimeout(() => stopWatch(), 20000);
+        window.setTimeout(() => stopWatch(), 15000);
       } catch {
         navigator.geolocation.getCurrentPosition(handleSuccess, handleError, {
           enableHighAccuracy: true,
-          timeout: 12000,
+          timeout: 10000,
           maximumAge: 0,
         });
       }
@@ -274,13 +424,20 @@ export default function LiveGpsPage() {
     return () => stopWatch();
   }, [startCapture, stopWatch]);
 
+  const phoneQrUrl =
+    typeof window !== 'undefined'
+      ? `${window.location.origin}/live-gps${token ? `?token=${encodeURIComponent(token)}` : ''}`
+      : `/live-gps${token ? `?token=${encodeURIComponent(token)}` : ''}`;
+
   const mapEmbedUrl = locked
     ? `https://maps.google.com/maps?q=${locked.lat.toFixed(5)},${locked.lng.toFixed(5)}&hl=${lang === 'bn' ? 'bn' : 'en'}&z=16&output=embed`
     : '';
 
+  const showQuickPicker = status === 'coarse' || status === 'denied' || status === 'error';
+
   return (
     <section className="min-h-[75vh] bg-[#FFF8FB] px-4 py-10 flex items-center justify-center">
-      <div className="w-full max-w-lg rounded-3xl border border-[#F1DCE6] bg-white shadow-xl p-6 sm:p-8 space-y-5">
+      <div className="w-full max-w-xl rounded-3xl border border-[#F1DCE6] bg-white shadow-xl p-6 sm:p-8 space-y-5">
         <div className="flex items-center justify-between gap-3">
           <div className="inline-flex items-center gap-2 text-[#D70F64] font-extrabold text-xs uppercase tracking-wider">
             <Crosshair className="w-4 h-4" />
@@ -298,9 +455,17 @@ export default function LiveGpsPage() {
         <div className="space-y-1">
           <h1 className="font-editorial text-2xl text-[#111827] leading-tight">
             {status === 'locked'
-              ? lang === 'bn'
+              ? locked?.isManual
+                ? lang === 'bn'
+                  ? 'আপনার সঠিক এলাকা সেট হয়েছে'
+                  : 'Your Exact Area Is Set'
+                : lang === 'bn'
                 ? 'আপনার লাইভ লোকেশন পাওয়া গেছে'
-                : 'Your Live Location is Locked'
+                : 'Your Live Location Is Locked'
+              : status === 'coarse'
+              ? lang === 'bn'
+                ? `এই ডিভাইসে আসল GPS নেই (±${formatRadius(coarseAccuracyMeters)})`
+                : `No Hardware GPS on This Device (±${formatRadius(coarseAccuracyMeters)})`
               : status === 'denied' || status === 'error'
               ? lang === 'bn'
                 ? 'লোকেশন অ্যাক্সেস প্রয়োজন'
@@ -309,7 +474,7 @@ export default function LiveGpsPage() {
               ? 'আপনার আসল GPS লোকেশন নেওয়া হচ্ছে...'
               : 'Getting Your Live GPS Location...'}
           </h1>
-          <p className="text-xs sm:text-sm text-[#475569]">
+          <p className="text-xs sm:text-sm text-[#475569] leading-relaxed">
             {status === 'locating'
               ? lang === 'bn'
                 ? 'অনুগ্রহ করে ব্রাউজারের লোকেশন পপআপে "Allow" ক্লিক করুন।'
@@ -317,11 +482,15 @@ export default function LiveGpsPage() {
               : status === 'locked'
               ? locked?.synced
                 ? lang === 'bn'
-                  ? 'আগের ট্যাবের ম্যাপে লোকেশনটি স্বয়ংক্রিয়ভাবে আপডেট হয়েছে।'
-                  : 'Your location has been synced back to your previous tab automatically.'
+                  ? 'আপনার ঠিকানা অটো-সেভ হয়েছে এবং আগের ট্যাবের ম্যাপেও আপডেট হয়েছে।'
+                  : 'Auto-saved and synced back to your previous tab.'
                 : lang === 'bn'
-                ? 'আপনার ডেলিভারি ঠিকানা সেভ হয়েছে।'
-                : 'Your delivery location has been saved.'
+                ? 'আপনার ডেলিভারি ঠিকানা অটো-সেভ হয়েছে।'
+                : 'Your delivery location has been auto-saved.'
+              : status === 'coarse'
+              ? lang === 'bn'
+                ? 'কম্পিউটার বা Wi-Fi নেটওয়ার্কে GPS চিপ না থাকায় ব্রাউজার শুধু বিশাল আনুমানিক এরিয়া দেয় — তাই ভুল জায়গা দেখানো হয়নি। নিচে এলাকার নাম লিখে দিন অথবা স্মার্টফোনে QR স্ক্যান করুন।'
+                : 'Desktop browsers without a GPS chip only return a wide network radius, so we avoided jumping to a wrong place. Search your area below or scan the QR on your phone.'
               : errorMsg}
           </p>
         </div>
@@ -341,18 +510,23 @@ export default function LiveGpsPage() {
               <div className="flex items-center justify-between gap-2 text-[#15803D] text-xs font-bold">
                 <span className="inline-flex items-center gap-1.5">
                   <CheckCircle2 className="w-4 h-4 shrink-0" />
-                  <span>{locked.synced ? (lang === 'bn' ? 'প্রিভিউ ম্যাপে সিঙ্ক সম্পন্ন' : 'Synced to preview tab') : (lang === 'bn' ? 'লোকেশন সেভ হয়েছে' : 'Location saved')}</span>
+                  <span>
+                    {locked.synced
+                      ? lang === 'bn'
+                        ? 'অটো-সেভ ও সিঙ্ক সম্পন্ন'
+                        : 'Auto-saved & synced'
+                      : lang === 'bn'
+                      ? 'লোকেশন অটো-সেভ হয়েছে'
+                      : 'Location auto-saved'}
+                  </span>
                 </span>
-                {typeof locked.accuracyMeters === 'number' ? (
+                {typeof locked.accuracyMeters === 'number' && locked.accuracyMeters <= 500 ? (
                   <span className="font-mono text-[11px]">±{locked.accuracyMeters}m</span>
                 ) : null}
               </div>
               <p className="text-base font-extrabold text-[#111827] flex items-center gap-1.5">
                 <MapPin className="w-4 h-4 text-[#D70F64] shrink-0" />
                 <span>{locked.address}</span>
-              </p>
-              <p className="text-[11px] font-mono text-[#475569]">
-                {locked.lat.toFixed(5)}, {locked.lng.toFixed(5)}
               </p>
             </div>
 
@@ -388,19 +562,92 @@ export default function LiveGpsPage() {
           </div>
         ) : null}
 
-        {status === 'denied' || status === 'error' ? (
-          <div className="space-y-3">
-            <div className="rounded-2xl bg-[#FFFBEB] border border-[#FDE68A] p-4 flex items-start gap-2.5 text-xs text-[#92400E]">
-              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#D97706]" />
-              <span>{errorMsg}</span>
+        {showQuickPicker ? (
+          <div className="space-y-4">
+            {status === 'coarse' ? (
+              <div className="rounded-2xl bg-[#FFFBEB] border border-[#FDE68A] px-4 py-3 flex items-start gap-2.5 text-xs text-[#92400E]">
+                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-[#D97706]" />
+                <span>
+                  {lang === 'bn'
+                    ? `ব্রাউজার আনুমানিক ±${formatRadius(coarseAccuracyMeters)} ব্যাসার্ধ দিয়েছে (শুধু শহর/ISP)। ফোনে GPS চালু থাকলে নিচের QR স্ক্যান করলে ১০–২৫ মিটার সঠিক পিন পাবেন।`
+                    : `Browser reported ±${formatRadius(coarseAccuracyMeters)} (ISP radius only). Scan the QR below on your phone for true 10–25m GPS accuracy.`}
+                </span>
+              </div>
+            ) : null}
+
+            {/* 1. Instant Area Search synced straight back to preview */}
+            <div className="space-y-2">
+              <label className="text-xs font-bold text-[#111827] block">
+                {lang === 'bn' ? '১. সরাসরি আপনার এলাকার নাম লিখে সেট করুন' : '1. Set your exact area instantly'}
+              </label>
+              <form onSubmit={handleSearchSubmit} className="flex gap-2">
+                <div className="relative flex-1 flex items-center">
+                  <Search className="w-4 h-4 text-[#64748B] absolute left-3 pointer-events-none" />
+                  <input
+                    type="text"
+                    data-testid="live-gps-search-input"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder={
+                      lang === 'bn'
+                        ? 'যেমন: কুড়িল, বনানী, মিরপুর ১০, উত্তরা...'
+                        : 'e.g. Kuril, Banani, Mirpur 10, Uttara...'
+                    }
+                    className="w-full h-11 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] focus:bg-white focus:border-[#D70F64] pl-9 pr-3 text-sm outline-none"
+                  />
+                </div>
+                <button
+                  type="submit"
+                  data-testid="live-gps-search-submit"
+                  disabled={searching || searchQuery.trim().length < 2}
+                  className="h-11 px-4 rounded-xl bg-[#D70F64] hover:bg-[#B80B54] disabled:opacity-60 text-white text-xs font-extrabold cursor-pointer shrink-0"
+                >
+                  {searching ? <Loader2 className="w-4 h-4 animate-spin" /> : lang === 'bn' ? 'সেট করুন' : 'Set'}
+                </button>
+              </form>
+
+              {suggestions.length > 0 ? (
+                <div className="rounded-2xl border border-[#E2E8F0] bg-white divide-y divide-[#F1F5F9] overflow-hidden">
+                  {suggestions.map((item) => (
+                    <button
+                      key={`${item.district}-${item.area}`}
+                      type="button"
+                      onClick={() => void handleSelectSuggestion(item)}
+                      className="w-full text-left px-3.5 py-2.5 hover:bg-[#FFF5F9] flex items-center justify-between gap-2 text-xs cursor-pointer"
+                    >
+                      <span className="font-bold text-[#111827] inline-flex items-center gap-2">
+                        <MapPin className="w-3.5 h-3.5 text-[#D70F64] shrink-0" />
+                        <span>{item.label}</span>
+                      </span>
+                      <span className="text-[11px] text-[#64748B]">{item.bnHint || item.district}</span>
+                    </button>
+                  ))}
+                </div>
+              ) : null}
             </div>
+
+            {/* 2. Phone GPS QR */}
+            <div className="space-y-2">
+              <p className="text-xs font-bold text-[#111827]">
+                {lang === 'bn' ? '২. ফোনে আসল GPS নিতে QR স্ক্যান করুন' : '2. Scan on your phone for real hardware GPS'}
+              </p>
+              <QrCodeCard
+                compact
+                value={phoneQrUrl}
+                title="Scan on Phone for Exact GPS"
+                titleBn="ফোনের ক্যামেরায় স্ক্যান করুন"
+                subtitle="Open on your smartphone and tap Allow Location to sync exact street GPS here."
+                subtitleBn="স্মার্টফোনে খুলে Location Allow দিলেই উভয় ট্যাবে আসল GPS বসে যাবে।"
+              />
+            </div>
+
             <button
               type="button"
               onClick={() => startCapture(token)}
               className="w-full h-11 rounded-xl bg-[#111827] hover:bg-[#D70F64] text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer"
             >
               <Crosshair className="w-4 h-4 text-[#F9C823]" />
-              <span>{lang === 'bn' ? 'আবার চেষ্টা করুন' : 'Retry Live GPS'}</span>
+              <span>{lang === 'bn' ? 'আবার GPS চেষ্টা করুন' : 'Retry GPS Lock'}</span>
             </button>
           </div>
         ) : null}
