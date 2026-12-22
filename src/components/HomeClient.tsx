@@ -458,23 +458,26 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
             <OffersSidebar products={products} />
           </div>
 
-          {/* Right Main Area: Interactive Multi-Slide Hero Banner */}
-          <div
-            data-testid="hero-banner"
-            aria-roledescription="carousel"
-            aria-label={lang === 'bn' ? 'হিরো স্লাইডার' : 'Featured Fashion Campaigns'}
-            onMouseEnter={() => setHeroPaused(true)}
-            onMouseLeave={() => setHeroPaused(false)}
-            onKeyDown={(e) => {
-              if (e.key === 'ArrowRight') {
-                setHeroSlideIdx((prev) => (prev + 1) % heroSlides.length);
-              } else if (e.key === 'ArrowLeft') {
-                setHeroSlideIdx((prev) => (prev - 1 + heroSlides.length) % heroSlides.length);
-              }
-            }}
-            tabIndex={0}
-            className="order-1 lg:order-2 flex-1 min-w-0 relative bg-gradient-to-br from-[#E21B70] via-[#D70F64] to-[#B80B54] text-white overflow-hidden min-h-[450px] sm:min-h-[520px] lg:min-h-[456px] xl:min-h-[464px] flex items-center outline-none lg:rounded-[28px] lg:shadow-[0_18px_40px_-18px_rgba(184,11,84,0.45)]"
-          >
+          {/* Right Main Area: Interactive Multi-Slide Hero Banner with matched Aurora Glow */}
+          <div className="order-1 lg:order-2 flex-1 min-w-0 hero-aurora-wrap">
+            <div className="hero-aurora-halo" aria-hidden="true" />
+            <div className="hero-aurora-glitter">
+              <div
+                data-testid="hero-banner"
+                aria-roledescription="carousel"
+                aria-label={lang === 'bn' ? 'হিরো স্লাইডার' : 'Featured Fashion Campaigns'}
+                onMouseEnter={() => setHeroPaused(true)}
+                onMouseLeave={() => setHeroPaused(false)}
+                onKeyDown={(e) => {
+                  if (e.key === 'ArrowRight') {
+                    setHeroSlideIdx((prev) => (prev + 1) % heroSlides.length);
+                  } else if (e.key === 'ArrowLeft') {
+                    setHeroSlideIdx((prev) => (prev - 1 + heroSlides.length) % heroSlides.length);
+                  }
+                }}
+                tabIndex={0}
+                className="relative bg-gradient-to-br from-[#E21B70] via-[#D70F64] to-[#B80B54] text-white overflow-hidden min-h-[450px] sm:min-h-[520px] lg:min-h-[450px] xl:min-h-[454px] flex items-center outline-none lg:rounded-[27px]"
+              >
             {/* Right-side Architectural Blocks & Seamless Model Showcase */}
             <div
               className="hidden lg:block absolute top-8 right-0 w-20 xl:w-28 h-64 bg-[#8E0840] rounded-l-3xl shadow-xl pointer-events-none z-0"
@@ -697,6 +700,8 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
             >
               <path d="M0,48 C340,14 920,54 1440,12 L1440,60 L0,60 Z" />
             </svg>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -933,7 +938,7 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
               <Link
                 key={label}
                 href={href}
-                className="group flex flex-col justify-between rounded-2xl border border-[#F1DCE6] bg-white p-4 shadow-2xs hover:shadow-md hover:-translate-y-0.5 transition-all duration-200 min-h-[120px] samsung-edge-glitter"
+                className="group flex flex-col justify-between rounded-2xl bg-white p-4 hover:-translate-y-0.5 transition-all duration-200 min-h-[120px] samsung-edge-glitter"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div
@@ -1111,7 +1116,7 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
               <form
                 onSubmit={handleSaveAddress}
                 data-testid="online-address-form"
-                className="bg-white rounded-2xl border border-[#F1DCE6] p-5 shadow-xs space-y-4 samsung-edge-glitter"
+                className="bg-white rounded-2xl p-5 space-y-4 samsung-edge-glitter"
               >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div>
@@ -1284,7 +1289,7 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <Link
                   href="/track-order"
-                  className="group rounded-2xl bg-white border border-[#F1DCE6] p-4 transition-all hover:shadow-sm samsung-edge-glitter"
+                  className="group rounded-2xl bg-white p-4 transition-all hover:-translate-y-0.5 samsung-edge-glitter"
                 >
                   <div className="w-9 h-9 rounded-xl bg-[#FCE7F1] text-[#D70F64] flex items-center justify-center mb-2.5">
                     <Truck className="w-4 h-4" />
@@ -1299,7 +1304,7 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
 
                 <Link
                   href="/return-policy"
-                  className="group rounded-2xl bg-white border border-[#F1DCE6] p-4 transition-all hover:shadow-sm samsung-edge-glitter"
+                  className="group rounded-2xl bg-white p-4 transition-all hover:-translate-y-0.5 samsung-edge-glitter"
                 >
                   <div className="w-9 h-9 rounded-xl bg-[#FEF3C7] text-[#B45309] flex items-center justify-center mb-2.5">
                     <RotateCcw className="w-4 h-4" />
@@ -1314,7 +1319,7 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
 
                 <Link
                   href="/shipping-policy"
-                  className="group rounded-2xl bg-white border border-[#F1DCE6] p-4 transition-all hover:shadow-sm samsung-edge-glitter"
+                  className="group rounded-2xl bg-white p-4 transition-all hover:-translate-y-0.5 samsung-edge-glitter"
                 >
                   <div className="w-9 h-9 rounded-xl bg-[#DCFCE7] text-[#15803D] flex items-center justify-center mb-2.5">
                     <ShieldCheck className="w-4 h-4" />
@@ -1329,7 +1334,7 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
 
                 <Link
                   href="/shop"
-                  className="group rounded-2xl bg-white border border-[#F1DCE6] p-4 transition-all hover:shadow-sm samsung-edge-glitter"
+                  className="group rounded-2xl bg-white p-4 transition-all hover:-translate-y-0.5 samsung-edge-glitter"
                 >
                   <div className="w-9 h-9 rounded-xl bg-[#E0E7FF] text-[#4338CA] flex items-center justify-center mb-2.5">
                     <ShoppingBag className="w-4 h-4" />
@@ -1345,7 +1350,7 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
             </div>
 
             {/* RIGHT: Direct Customer Message Box + WhatsApp / Messenger / Call */}
-            <div className="lg:col-span-5 bg-white rounded-2xl border border-[#F1DCE6] p-5 shadow-xs space-y-4 samsung-edge-glitter">
+            <div className="lg:col-span-5 bg-white rounded-2xl p-5 space-y-4 samsung-edge-glitter">
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <h3 className="text-base font-extrabold text-[#111827] flex items-center gap-2">
@@ -1566,7 +1571,7 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
                 return (
                   <div
                     key={item.id}
-                    className="w-[58%] sm:w-[38%] md:w-auto shrink-0 snap-start relative bg-white text-[#111827] rounded-2xl p-2 flex flex-col justify-between shadow-sm group transition-transform duration-200 hover:-translate-y-1 samsung-edge-glitter"
+                    className="w-[58%] sm:w-[38%] md:w-auto shrink-0 snap-start relative bg-white text-[#111827] rounded-2xl p-2 flex flex-col justify-between group transition-transform duration-200 hover:-translate-y-1 samsung-edge-glitter"
                   >
                     <span className="absolute top-3 left-3 z-10 px-1.5 h-6 rounded-full bg-[#111827] text-[#F9C823] text-[9px] font-extrabold uppercase flex items-center justify-center shadow-xs">
                       {lang === 'bn' ? 'নতুন' : 'NEW'}
@@ -1638,8 +1643,8 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
                 href={limitedEditionItem ? `/products/${limitedEditionItem.slug}` : '/panjabi'}
                 className="block w-full max-w-[200px] relative z-10"
               >
-                <div className="aspect-square rounded-2xl p-[3px] samsung-edge-glitter-frame shadow-xl mx-auto w-[86%] relative z-10 -mb-3 transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-2">
-                  <div className="w-full h-full rounded-[13px] overflow-hidden bg-white">
+                <div className="aspect-square rounded-2xl p-[2px] samsung-edge-glitter-frame mx-auto w-[86%] relative z-10 -mb-3 transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-2">
+                  <div className="w-full h-full rounded-[14px] overflow-hidden bg-white">
                     <img
                       src={limitedEditionItem?.mainImageUrl || '/images/fashion_panjabi_festive.jpg'}
                       alt={

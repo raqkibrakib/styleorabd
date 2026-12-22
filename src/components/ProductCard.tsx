@@ -87,13 +87,15 @@ export function ProductCard({
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
       >
-        {/* Colorful border strictly around the product image only */}
+        {/* Luminous pearl-prism border strictly around the product image */}
         <div
-          className={`rounded-2xl p-[3px] ${
-            edgeGlitter ? 'samsung-edge-glitter-frame' : theme.frameGradient
-          } shadow-xs group-hover:shadow-lg transition-shadow duration-300`}
+          className={`rounded-2xl p-[2px] ${
+            edgeGlitter
+              ? 'samsung-edge-glitter-frame'
+              : `${theme.frameGradient} shadow-xs group-hover:shadow-lg`
+          } transition-shadow duration-300`}
         >
-          <div className={`relative aspect-square w-full overflow-hidden rounded-[13px] ${theme.softTint}`}>
+          <div className={`relative aspect-square w-full overflow-hidden rounded-[14px] ${theme.softTint}`}>
             <Link href={`/products/${product.slug}`} className="block relative w-full h-full">
               <img
                 src={product.mainImageUrl}

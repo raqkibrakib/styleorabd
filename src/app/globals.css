@@ -338,15 +338,16 @@ body {
   }
 }
 
+/* Unified pearl-prism card border (collection tiles, service cards, studio cards) */
 .samsung-edge-glitter {
   position: relative;
   overflow: hidden;
   isolation: isolate;
-  border-color: transparent !important;
+  border: 0 !important;
   box-shadow:
-    0 0 14px -3px rgba(255, 31, 143, 0.28),
-    0 0 22px -4px rgba(0, 229, 255, 0.24),
-    0 6px 18px -8px rgba(168, 85, 247, 0.24);
+    0 0 12px -3px rgba(255, 46, 151, 0.22),
+    0 0 18px -5px rgba(6, 182, 212, 0.2),
+    0 8px 22px -12px rgba(17, 24, 39, 0.22);
   transition:
     box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1),
     transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
@@ -354,9 +355,10 @@ body {
 
 .samsung-edge-glitter:hover {
   box-shadow:
-    0 0 22px -1px rgba(255, 31, 143, 0.44),
-    0 0 28px -2px rgba(0, 229, 255, 0.38),
-    0 10px 24px -6px rgba(249, 200, 35, 0.34);
+    0 0 18px -1px rgba(255, 46, 151, 0.38),
+    0 0 26px -3px rgba(6, 182, 212, 0.34),
+    0 0 32px -6px rgba(253, 224, 71, 0.28),
+    0 14px 28px -10px rgba(17, 24, 39, 0.24);
 }
 
 .samsung-edge-glitter::before {
@@ -364,56 +366,51 @@ body {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: max(185%, 480px);
+  width: max(225%, 760px);
   aspect-ratio: 1 / 1;
   z-index: -2;
   pointer-events: none;
-  background:
-    radial-gradient(circle at 16% 18%, rgba(255, 255, 255, 1) 0%, transparent 2.8%),
-    radial-gradient(circle at 84% 20%, rgba(255, 244, 179, 0.98) 0%, transparent 2.6%),
-    radial-gradient(circle at 82% 84%, rgba(255, 255, 255, 1) 0%, transparent 2.8%),
-    radial-gradient(circle at 18% 82%, rgba(165, 243, 252, 0.98) 0%, transparent 2.6%),
-    radial-gradient(circle at 50% 6%, rgba(255, 255, 255, 0.96) 0%, transparent 2.2%),
-    radial-gradient(circle at 94% 52%, rgba(255, 255, 255, 0.96) 0%, transparent 2.2%),
-    radial-gradient(circle at 6% 48%, rgba(255, 232, 160, 0.96) 0%, transparent 2.2%),
-    radial-gradient(circle at 48% 94%, rgba(255, 255, 255, 0.96) 0%, transparent 2.2%),
-    conic-gradient(
-      from 0deg,
-      rgba(255, 31, 143, 0.28) 0deg,
-      rgba(168, 85, 247, 0.45) 38deg,
-      #00e5ff 74deg,
-      #ffffff 90deg,
-      #ffe066 106deg,
-      #ff1f8f 136deg,
-      rgba(255, 31, 143, 0.25) 175deg,
-      rgba(52, 211, 153, 0.45) 218deg,
-      #22d3ee 254deg,
-      #ffffff 270deg,
-      #ffe066 286deg,
-      #ff1f8f 316deg,
-      rgba(255, 31, 143, 0.28) 360deg
-    );
-  animation: samsung-edge-orbit 3.2s linear infinite;
+  will-change: transform;
+  background: conic-gradient(
+    from 0deg,
+    #ff2e97 0deg,
+    #ff7a59 44deg,
+    #fde047 88deg,
+    #ffffff 110deg,
+    #34d399 160deg,
+    #06b6d4 214deg,
+    #ffffff 236deg,
+    #818cf8 278deg,
+    #e879f9 318deg,
+    #ff2e97 360deg
+  );
+  animation: samsung-edge-orbit 6.4s linear infinite;
 }
 
 .samsung-edge-glitter::after {
   content: '';
   position: absolute;
-  inset: 2.5px;
+  inset: 2px;
   z-index: -1;
-  border-radius: 13.5px;
+  border-radius: 14px;
   background: var(--edge-surface, #ffffff);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.96),
+    inset 0 0 14px -7px rgba(255, 46, 151, 0.16),
+    inset 6px 0 14px -10px rgba(6, 182, 212, 0.22),
+    inset -6px 0 14px -10px rgba(253, 224, 71, 0.2);
   pointer-events: none;
 }
 
+/* Unified pearl-prism product image frame */
 .samsung-edge-glitter-frame {
   position: relative;
   overflow: hidden;
   isolation: isolate;
   box-shadow:
-    0 0 14px -3px rgba(255, 31, 143, 0.28),
-    0 0 22px -4px rgba(0, 229, 255, 0.24),
-    0 6px 18px -6px rgba(168, 85, 247, 0.24);
+    0 0 12px -3px rgba(255, 46, 151, 0.24),
+    0 0 18px -5px rgba(6, 182, 212, 0.22),
+    0 10px 24px -14px rgba(17, 24, 39, 0.28);
   transition:
     box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1),
     transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
@@ -424,34 +421,25 @@ body {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 150%;
+  width: max(210%, 540px);
   aspect-ratio: 1 / 1;
   z-index: 0;
   pointer-events: none;
-  background:
-    radial-gradient(circle at 18% 18%, rgba(255, 255, 255, 1) 0%, transparent 3.2%),
-    radial-gradient(circle at 82% 20%, rgba(255, 244, 179, 0.98) 0%, transparent 2.8%),
-    radial-gradient(circle at 80% 82%, rgba(255, 255, 255, 1) 0%, transparent 3.2%),
-    radial-gradient(circle at 20% 80%, rgba(165, 243, 252, 0.98) 0%, transparent 2.8%),
-    radial-gradient(circle at 50% 8%, rgba(255, 255, 255, 0.96) 0%, transparent 2.4%),
-    radial-gradient(circle at 92% 52%, rgba(255, 255, 255, 0.96) 0%, transparent 2.4%),
-    conic-gradient(
-      from 0deg,
-      rgba(255, 31, 143, 0.32) 0deg,
-      rgba(168, 85, 247, 0.5) 38deg,
-      #00e5ff 74deg,
-      #ffffff 90deg,
-      #ffe066 106deg,
-      #ff1f8f 136deg,
-      rgba(255, 31, 143, 0.28) 175deg,
-      rgba(52, 211, 153, 0.5) 218deg,
-      #22d3ee 254deg,
-      #ffffff 270deg,
-      #ffe066 286deg,
-      #ff1f8f 316deg,
-      rgba(255, 31, 143, 0.32) 360deg
-    );
-  animation: samsung-edge-orbit 3.2s linear infinite;
+  will-change: transform;
+  background: conic-gradient(
+    from 0deg,
+    #ff2e97 0deg,
+    #ff7a59 44deg,
+    #fde047 88deg,
+    #ffffff 110deg,
+    #34d399 160deg,
+    #06b6d4 214deg,
+    #ffffff 236deg,
+    #818cf8 278deg,
+    #e879f9 318deg,
+    #ff2e97 360deg
+  );
+  animation: samsung-edge-orbit 5.8s linear infinite;
 }
 
 .samsung-edge-glitter-frame > * {
@@ -461,20 +449,41 @@ body {
 
 .group:hover .samsung-edge-glitter-frame {
   box-shadow:
-    0 0 22px -1px rgba(255, 31, 143, 0.42),
-    0 0 28px -2px rgba(0, 229, 255, 0.36),
-    0 10px 24px -6px rgba(249, 200, 35, 0.34);
+    0 0 20px -2px rgba(255, 46, 151, 0.4),
+    0 0 28px -3px rgba(6, 182, 212, 0.35),
+    0 0 34px -6px rgba(253, 224, 71, 0.28),
+    0 16px 30px -12px rgba(17, 24, 39, 0.28);
 }
 
+/* Staggered aurora shimmer wave across multi-column card grids */
+[data-testid='home-catalog-track'] > *:nth-child(4n + 2) .samsung-edge-glitter-frame::before,
+.grid > *:nth-child(4n + 2) .samsung-edge-glitter-frame::before,
+.grid > *:nth-child(4n + 2).samsung-edge-glitter::before {
+  animation-delay: -1.45s;
+}
+
+[data-testid='home-catalog-track'] > *:nth-child(4n + 3) .samsung-edge-glitter-frame::before,
+.grid > *:nth-child(4n + 3) .samsung-edge-glitter-frame::before,
+.grid > *:nth-child(4n + 3).samsung-edge-glitter::before {
+  animation-delay: -2.9s;
+}
+
+[data-testid='home-catalog-track'] > *:nth-child(4n + 4) .samsung-edge-glitter-frame::before,
+.grid > *:nth-child(4n + 4) .samsung-edge-glitter-frame::before,
+.grid > *:nth-child(4n + 4).samsung-edge-glitter::before {
+  animation-delay: -4.35s;
+}
+
+/* Unified pearl-prism editorial model arch inside Hero Banner */
 .samsung-edge-glitter-hero {
   position: relative;
   overflow: hidden;
   isolation: isolate;
   box-shadow:
-    0 0 26px -4px rgba(0, 229, 255, 0.5),
-    0 0 42px -8px rgba(255, 224, 102, 0.44),
-    0 0 58px -10px rgba(255, 31, 143, 0.48),
-    0 22px 44px -16px rgba(17, 24, 39, 0.48);
+    0 0 24px -4px rgba(6, 182, 212, 0.48),
+    0 0 38px -8px rgba(253, 224, 71, 0.4),
+    0 0 54px -10px rgba(255, 46, 151, 0.44),
+    0 22px 44px -16px rgba(17, 24, 39, 0.46);
   transition:
     box-shadow 0.35s cubic-bezier(0.22, 1, 0.36, 1),
     transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
@@ -489,32 +498,21 @@ body {
   aspect-ratio: 1 / 1;
   z-index: 0;
   pointer-events: none;
-  background:
-    radial-gradient(circle at 18% 18%, rgba(255, 255, 255, 1) 0%, transparent 2.8%),
-    radial-gradient(circle at 82% 20%, rgba(255, 244, 179, 1) 0%, transparent 2.6%),
-    radial-gradient(circle at 80% 82%, rgba(255, 255, 255, 1) 0%, transparent 2.8%),
-    radial-gradient(circle at 20% 80%, rgba(165, 243, 252, 1) 0%, transparent 2.6%),
-    radial-gradient(circle at 50% 6%, rgba(255, 255, 255, 0.98) 0%, transparent 2.2%),
-    radial-gradient(circle at 94% 52%, rgba(255, 255, 255, 0.98) 0%, transparent 2.2%),
-    radial-gradient(circle at 6% 48%, rgba(255, 232, 160, 0.98) 0%, transparent 2.2%),
-    radial-gradient(circle at 48% 94%, rgba(255, 255, 255, 0.98) 0%, transparent 2.2%),
-    conic-gradient(
-      from 0deg,
-      rgba(255, 31, 143, 0.4) 0deg,
-      #a855f7 36deg,
-      #00e5ff 74deg,
-      #ffffff 90deg,
-      #ffe066 106deg,
-      #ff1f8f 140deg,
-      rgba(255, 31, 143, 0.35) 178deg,
-      #34d399 216deg,
-      #22d3ee 254deg,
-      #ffffff 270deg,
-      #ffe066 286deg,
-      #ff1f8f 320deg,
-      rgba(255, 31, 143, 0.4) 360deg
-    );
-  animation: samsung-edge-orbit 4.2s linear infinite;
+  will-change: transform;
+  background: conic-gradient(
+    from 0deg,
+    #ff2e97 0deg,
+    #ff7a59 44deg,
+    #fde047 88deg,
+    #ffffff 110deg,
+    #34d399 160deg,
+    #06b6d4 214deg,
+    #ffffff 236deg,
+    #818cf8 278deg,
+    #e879f9 318deg,
+    #ff2e97 360deg
+  );
+  animation: samsung-edge-orbit 4.8s linear infinite;
 }
 
 .samsung-edge-glitter-hero > * {
@@ -811,6 +809,112 @@ body {
   animation: offers-btn-sheen 0.72s ease;
 }
 
+/* 4. Matched silky pearl-prism aurora glow for the Hero Banner (desktop lg+) */
+.hero-aurora-wrap {
+  position: relative;
+  isolation: isolate;
+}
+
+.hero-aurora-halo {
+  display: none;
+}
+
+.hero-aurora-glitter {
+  position: relative;
+}
+
+@media (min-width: 1024px) {
+  .hero-aurora-wrap {
+    border-radius: 30px;
+  }
+
+  .hero-aurora-halo {
+    display: block;
+    position: absolute;
+    inset: -5px;
+    border-radius: 34px;
+    overflow: hidden;
+    z-index: -1;
+    pointer-events: none;
+    filter: blur(16px);
+    animation: offers-halo-breathe 3.8s ease-in-out infinite;
+    transition: filter 0.35s ease;
+  }
+
+  .hero-aurora-wrap:hover .hero-aurora-halo {
+    filter: blur(20px);
+  }
+
+  .hero-aurora-halo::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(185%, 1260px);
+    aspect-ratio: 1 / 1;
+    background: conic-gradient(
+      from 40deg,
+      #ff2e97 0deg,
+      #ff7a59 44deg,
+      #fde047 88deg,
+      #fff7d6 112deg,
+      #34d399 160deg,
+      #06b6d4 214deg,
+      #e0f7ff 236deg,
+      #818cf8 278deg,
+      #e879f9 318deg,
+      #ff2e97 360deg
+    );
+    animation: offers-rainbow-spin-reverse 6.4s linear infinite;
+  }
+
+  .hero-aurora-glitter {
+    border-radius: 30px;
+    padding: 3px;
+    overflow: hidden;
+    isolation: isolate;
+    background: #d70f64;
+    box-shadow:
+      0 18px 42px -18px rgba(184, 11, 84, 0.42),
+      0 4px 16px -6px rgba(215, 15, 100, 0.22);
+  }
+
+  .hero-aurora-glitter::before {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(185%, 1260px);
+    aspect-ratio: 1 / 1;
+    z-index: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 18% 18%, rgba(255, 255, 255, 0.98) 0%, transparent 2.8%),
+      radial-gradient(circle at 82% 20%, rgba(255, 248, 196, 0.96) 0%, transparent 2.6%),
+      radial-gradient(circle at 80% 82%, rgba(255, 255, 255, 0.98) 0%, transparent 2.8%),
+      radial-gradient(circle at 20% 80%, rgba(186, 230, 253, 0.96) 0%, transparent 2.6%),
+      conic-gradient(
+        from 40deg,
+        #ff2e97 0deg,
+        #ff7a59 44deg,
+        #fde047 88deg,
+        #ffffff 110deg,
+        #34d399 160deg,
+        #06b6d4 214deg,
+        #ffffff 236deg,
+        #818cf8 278deg,
+        #e879f9 318deg,
+        #ff2e97 360deg
+      );
+    animation: offers-rainbow-spin-reverse 6.4s linear infinite;
+  }
+
+  .hero-aurora-glitter > * {
+    position: relative;
+    z-index: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .samsung-edge-glitter::before,
   .samsung-edge-glitter-frame::before,
@@ -820,6 +924,9 @@ body {
   .offers-sidebar-glitter::before,
   .offers-media-halo::before,
   .offers-media-frame::before,
+  .hero-aurora-halo,
+  .hero-aurora-halo::before,
+  .hero-aurora-glitter::before,
   .offers-progress-bar,
   .offers-live-dot::after,
   .offers-sheen-btn:hover::after {
