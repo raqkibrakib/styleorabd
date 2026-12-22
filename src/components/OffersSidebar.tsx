@@ -6,7 +6,9 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  Clock,
   Copy,
+  List,
   ShoppingBag,
   Sparkles,
   Tag,
@@ -14,6 +16,13 @@ import {
 import type { Product } from '@/types/fashion';
 import { useStore } from '@/components/StoreProvider';
 import { formatBdt, toBengaliDigits } from '@/lib/bangladesh';
+import {
+  computeOfferCountdown,
+  formatCompactCountdown,
+  formatCountdownUnit,
+  type OfferCycleWindow,
+  resolveOfferDeadlineMs,
+} from '@/lib/offer-countdown';
 
 interface PublicCoupon {
   id: number;
@@ -24,6 +33,7 @@ interface PublicCoupon {
   discountValue: number;
   minPurchaseBdt: number;
   maxDiscountBdt?: number | null;
+  expiresAt?: string | null;
 }
 
 type OfferSlide =
@@ -35,6 +45,7 @@ type OfferSlide =
       exampleBill: number;
       exampleDiscount: number;
       exampleAfter: number;
+      cycle: OfferCycleWindow;
     }
   | {
       kind: 'product';
@@ -45,7 +56,17 @@ type OfferSlide =
       savingsBdt: number;
       discountPct: number;
       availableStock: number;
+      cycle: OfferCycleWindow;
     };
+
+const VOUCHER_CYCLES: OfferCycleWindow[] = ['dhaka_today', 'dhaka_2days', 'dhaka_tomorrow'];
+const PRODUCT_CYCLES: OfferCycleWindow[] = [
+  'dhaka_next_morning',
+  'dhaka_next_noon',
+  'dhaka_tomorrow_noon',
+  'dhaka_3days',
+  'dhaka_today',
+];
 
 const FALLBACK_COUPONS: PublicCoupon[] = [
   {
@@ -121,6 +142,16 @@ export function OffersSidebar({ products }: { products: Product[] }) {
   const [paused, setPaused] = useState(false);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const [addedId, setAddedId] = useState<number | null>(null);
+  const [showSchedule, setShowSchedule] = useState(false);
+  const [nowMs, setNowMs] = useState<number | null>(null);
+
+  useEffect(() => {
+    setNowMs(Date.now());
+    const timer = window.setInterval(() => {
+      setNowMs(Date.now());
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -140,6 +171,15 @@ export function OffersSidebar({ products }: { products: Product[] }) {
   const slides = useMemo<OfferSlide[]>(() => {
     const voucherSlides: OfferSlide[] = coupons.slice(0, 3).map((coupon, idx) => {
       const { bill, discount, after } = computeExampleBill(coupon);
+      const codeUpper = coupon.code.toUpperCase();
+      const cycle: OfferCycleWindow =
+        codeUpper === 'STYLE15'
+          ? 'dhaka_today'
+          : codeUpper === 'WELCOME500'
+          ? 'dhaka_2days'
+          : codeUpper === 'DHAKAFREE'
+          ? 'dhaka_tomorrow'
+          : VOUCHER_CYCLES[idx % VOUCHER_CYCLES.length];
       return {
         kind: 'voucher',
         id: `voucher-${coupon.code}`,
@@ -148,6 +188,7 @@ export function OffersSidebar({ products }: { products: Product[] }) {
         exampleBill: bill,
         exampleDiscount: discount,
         exampleAfter: after,
+        cycle,
       };
     });
 
@@ -177,7 +218,7 @@ export function OffersSidebar({ products }: { products: Product[] }) {
       pickedProducts.push(item);
     }
 
-    const productSlides: OfferSlide[] = pickedProducts.map((item) => ({
+    const productSlides: OfferSlide[] = pickedProducts.map((item, idx) => ({
       kind: 'product',
       id: `deal-${item.product.id}`,
       product: item.product,
@@ -186,6 +227,7 @@ export function OffersSidebar({ products }: { products: Product[] }) {
       savingsBdt: item.savings,
       discountPct: item.pct,
       availableStock: item.stock,
+      cycle: PRODUCT_CYCLES[idx % PRODUCT_CYCLES.length],
     }));
 
     // Interleave vouchers and product deals just like the rotating offer sidebar
@@ -205,7 +247,7 @@ export function OffersSidebar({ products }: { products: Product[] }) {
   }, [activeIndex, slides.length]);
 
   useEffect(() => {
-    if (paused || slides.length <= 1) return;
+    if (paused || showSchedule || slides.length <= 1) return;
     if (
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -216,11 +258,22 @@ export function OffersSidebar({ products }: { products: Product[] }) {
       setActiveIndex((prev) => (prev + 1) % slides.length);
     }, 4500);
     return () => window.clearInterval(timer);
-  }, [paused, slides.length]);
+  }, [paused, showSchedule, slides.length]);
 
   if (slides.length === 0) return null;
 
   const current = slides[activeIndex] || slides[0];
+  const currentExpiresAt = current.kind === 'voucher' ? current.coupon.expiresAt ?? null : null;
+  const countdown =
+    nowMs !== null
+      ? computeOfferCountdown(resolveOfferDeadlineMs(currentExpiresAt, nowMs, current.cycle), nowMs)
+      : null;
+  const currentTimerTag =
+    current.kind === 'voucher'
+      ? current.coupon.code
+      : lang === 'bn'
+      ? 'ডিল'
+      : 'Deal';
   const countLabel =
     lang === 'bn'
       ? `(${toBengaliDigits(activeIndex + 1)}/${toBengaliDigits(slides.length)})`
@@ -288,7 +341,7 @@ export function OffersSidebar({ products }: { products: Product[] }) {
       <div className="offers-sidebar-glitter">
         <div className="offers-sidebar-inner">
           {/* 1. Luxury Header Row */}
-          <div className="relative z-10 flex items-center justify-between gap-2 px-3.5 pt-3.5 pb-2.5">
+          <div className="relative z-10 flex items-center justify-between gap-2 px-3.5 pt-3 pb-2">
             <div className="flex items-center gap-2 min-w-0">
               <span className="relative w-7 h-7 rounded-xl bg-gradient-to-br from-[#FFF0F6] to-[#FFDCEB] border border-[#F8C9DF] text-[#D70F64] flex items-center justify-center shrink-0 shadow-2xs">
                 <Sparkles className="w-3.5 h-3.5" />
@@ -333,15 +386,195 @@ export function OffersSidebar({ products }: { products: Product[] }) {
           </div>
 
           {/* Synced Auto-Slide Progress Rail */}
-          <div className="relative z-10 mx-3.5 mb-2.5 h-[2px] rounded-full bg-[#F3E6EE] overflow-hidden">
+          <div className="relative z-10 mx-3.5 mb-2 h-[2px] rounded-full bg-[#F3E6EE] overflow-hidden">
             <div
-              key={`bar-${current.id}`}
+              key={`bar-${current.id}-${showSchedule}`}
               className="h-full w-full rounded-full bg-gradient-to-r from-[#D70F64] via-[#F9C823] to-[#06B6D4] offers-progress-bar"
-              style={paused ? { animationPlayState: 'paused' } : undefined}
+              style={paused || showSchedule ? { animationPlayState: 'paused' } : undefined}
             />
           </div>
 
-          {/* Animated Slide Body */}
+          {/* Live Offer Remaining Time Countdown Strip + Schedule Toggle */}
+          <div
+            data-testid="offers-live-countdown"
+            aria-label={lang === 'bn' ? 'অফারের বাকি সময়' : 'Offer time left'}
+            className="relative z-10 mx-3 mb-2 flex items-center justify-between gap-1.5 rounded-xl bg-gradient-to-r from-[#FFF0F6] via-[#FFF9FC] to-[#F0FDFA] border border-[#F5D0E2] px-2 py-1.5"
+          >
+            <span className="inline-flex items-center gap-1 text-[10px] font-extrabold text-[#B80B54] min-w-0 truncate">
+              <Clock className="w-3 h-3 text-[#D70F64] shrink-0" />
+              <span className="truncate">
+                {showSchedule
+                  ? lang === 'bn'
+                    ? 'কোন অফারে কত সময়'
+                    : 'All offer timers'
+                  : countdown?.isExpired
+                  ? lang === 'bn'
+                    ? 'অফার শেষ'
+                    : 'Ended'
+                  : `${currentTimerTag}`}
+              </span>
+            </span>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              {!showSchedule && !countdown?.isExpired ? (
+                <div
+                  data-testid="offers-countdown-clock"
+                  className="flex items-center gap-0.5 font-mono tabular-nums"
+                  dir="ltr"
+                >
+                  {countdown && countdown.days > 0 ? (
+                    <>
+                      <span className="rounded-md bg-[#111827] text-white px-1 py-0.5 text-[10px] font-extrabold leading-none">
+                        {formatCountdownUnit(countdown.days, lang)}
+                        {lang === 'bn' ? 'দি' : 'd'}
+                      </span>
+                      <span className="text-[10px] font-extrabold text-[#D70F64]">:</span>
+                    </>
+                  ) : null}
+                  <span className="rounded-md bg-[#111827] text-white px-1 py-0.5 text-[10px] font-extrabold leading-none">
+                    {countdown ? formatCountdownUnit(countdown.hours, lang) : '--'}
+                  </span>
+                  <span className="text-[10px] font-extrabold text-[#D70F64] animate-pulse">:</span>
+                  <span className="rounded-md bg-[#111827] text-white px-1 py-0.5 text-[10px] font-extrabold leading-none">
+                    {countdown ? formatCountdownUnit(countdown.minutes, lang) : '--'}
+                  </span>
+                  <span className="text-[10px] font-extrabold text-[#D70F64] animate-pulse">:</span>
+                  <span
+                    data-testid="offers-countdown-seconds"
+                    className="rounded-md bg-[#D70F64] text-white px-1 py-0.5 text-[10px] font-extrabold leading-none shadow-2xs"
+                  >
+                    {countdown ? formatCountdownUnit(countdown.seconds, lang) : '--'}
+                  </span>
+                </div>
+              ) : null}
+
+              <button
+                type="button"
+                data-testid="offers-schedule-toggle"
+                onClick={() => setShowSchedule((prev) => !prev)}
+                aria-expanded={showSchedule}
+                aria-label={
+                  showSchedule
+                    ? lang === 'bn'
+                      ? 'কার্ড ভিউতে ফিরুন'
+                      : 'Back to offer card'
+                    : lang === 'bn'
+                    ? 'সব অফারের বাকি সময় দেখুন'
+                    : 'View all offer remaining times'
+                }
+                className={`inline-flex items-center gap-0.5 rounded-lg px-1.5 py-0.5 text-[9.5px] font-extrabold border transition-colors cursor-pointer whitespace-nowrap ${
+                  showSchedule
+                    ? 'bg-[#D70F64] border-[#D70F64] text-white'
+                    : 'bg-white border-[#F0C8DA] text-[#B80B54] hover:bg-[#FFF0F6]'
+                }`}
+              >
+                <List className="w-2.5 h-2.5 shrink-0" />
+                <span>{showSchedule ? (lang === 'bn' ? 'কার্ড' : 'Card') : lang === 'bn' ? 'সব' : 'All'}</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Animated Body: Either Per-Offer Countdown Schedule List OR Active Slide Card */}
+          {showSchedule ? (
+            <div
+              data-testid="offers-schedule-list"
+              className="relative z-10 mx-3 h-[310px] overflow-y-auto no-scrollbar space-y-1.5 pr-0.5 animate-fade-up"
+            >
+              {slides.map((slide, idx) => {
+                const isActive = idx === activeIndex;
+                const slideExpiresAt =
+                  slide.kind === 'voucher' ? slide.coupon.expiresAt ?? null : null;
+                const sc =
+                  nowMs !== null
+                    ? computeOfferCountdown(
+                        resolveOfferDeadlineMs(slideExpiresAt, nowMs, slide.cycle),
+                        nowMs
+                      )
+                    : null;
+                const urgent = Boolean(sc && !sc.isExpired && sc.totalSeconds < 6 * 3600);
+                const endingSoon = Boolean(
+                  sc && !sc.isExpired && sc.totalSeconds >= 6 * 3600 && sc.totalSeconds < 24 * 3600
+                );
+                const label =
+                  slide.kind === 'voucher'
+                    ? `${slide.coupon.code} · ${
+                        slide.coupon.discountType === 'percentage'
+                          ? `-${lang === 'bn' ? toBengaliDigits(slide.coupon.discountValue) : slide.coupon.discountValue}%`
+                          : slide.coupon.discountType === 'fixed'
+                          ? `-${formatBdt(slide.coupon.discountValue, lang)}`
+                          : lang === 'bn'
+                          ? 'ফ্রি ডেলি.'
+                          : 'Free ship'
+                      }`
+                    : lang === 'bn' && slide.product.nameBn
+                    ? slide.product.nameBn
+                    : slide.product.name;
+
+                return (
+                  <button
+                    key={`sched-${slide.id}`}
+                    type="button"
+                    data-testid={`offers-schedule-row-${idx}`}
+                    onClick={() => {
+                      setActiveIndex(idx);
+                      setShowSchedule(false);
+                    }}
+                    className={`w-full flex items-center justify-between gap-2 rounded-xl border px-2.5 py-2 text-left transition-all cursor-pointer ${
+                      isActive
+                        ? 'bg-[#FFF0F6] border-[#F0A8C8] shadow-2xs'
+                        : 'bg-white hover:bg-[#FFF9FC] border-[#EFE2EA]'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span
+                        className={`w-5 h-5 rounded-md text-[9.5px] font-extrabold flex items-center justify-center shrink-0 tabular-nums ${
+                          slide.kind === 'voucher'
+                            ? 'bg-[#FFF0F6] text-[#D70F64] border border-[#F5C6DB]'
+                            : 'bg-[#F1F5F9] text-[#334155]'
+                        }`}
+                      >
+                        {slide.kind === 'voucher' ? (
+                          <Tag className="w-2.5 h-2.5" />
+                        ) : (
+                          lang === 'bn' ? toBengaliDigits(idx + 1) : idx + 1
+                        )}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-[11px] font-bold text-[#111827] truncate leading-tight">
+                          {label}
+                        </p>
+                        <p className="text-[9.5px] text-[#64748B] truncate leading-tight mt-0.5">
+                          {slide.kind === 'voucher'
+                            ? lang === 'bn'
+                              ? 'প্রোমো ভাউচার'
+                              : 'Promo voucher'
+                            : lang === 'bn'
+                            ? `পোশাক ডিল · -${toBengaliDigits(slide.discountPct)}%`
+                            : `Style deal · -${slide.discountPct}%`}
+                        </p>
+                      </div>
+                    </div>
+
+                    <span
+                      dir="ltr"
+                      data-testid={`offers-schedule-time-${idx}`}
+                      className={`shrink-0 rounded-lg px-1.5 py-0.5 text-[10px] font-mono font-extrabold tabular-nums border ${
+                        sc?.isExpired
+                          ? 'bg-[#FEE2E2] text-[#B91C1C] border-[#FECACA]'
+                          : urgent
+                          ? 'bg-[#FFF0F6] text-[#D70F64] border-[#F5C6DB]'
+                          : endingSoon
+                          ? 'bg-[#FFFBEB] text-[#B45309] border-[#FDE68A]'
+                          : 'bg-[#ECFDF5] text-[#047857] border-[#A7F3D0]'
+                      }`}
+                    >
+                      {sc ? formatCompactCountdown(sc, lang) : '--:--:--'}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
           <div key={current.id} className="relative z-10 animate-fade-up">
             {current.kind === 'voucher' ? (
               <>
@@ -349,7 +582,7 @@ export function OffersSidebar({ products }: { products: Product[] }) {
                 <div className="mx-3 offers-media-glow-wrap">
                   <div className="offers-media-halo" aria-hidden="true" />
                   <div className="offers-media-frame">
-                    <div className="relative h-[180px] rounded-[14px] overflow-hidden bg-[#1F2937]">
+                    <div className="relative h-[156px] rounded-[14px] overflow-hidden bg-[#1F2937]">
                       <img
                         src={current.imageUrl}
                         alt={current.coupon.code}
@@ -438,7 +671,7 @@ export function OffersSidebar({ products }: { products: Product[] }) {
                 </div>
 
                 {/* 3A. Summary Breakdown Box */}
-                <div className="mx-3 mt-3 rounded-2xl bg-gradient-to-br from-[#FFF9FC] via-white to-[#F8FAFC] border border-[#EFE2EA] p-3 space-y-2 text-[12px] shadow-2xs">
+                <div className="mx-3 mt-2.5 rounded-2xl bg-gradient-to-br from-[#FFF9FC] via-white to-[#F8FAFC] border border-[#EFE2EA] p-2.5 space-y-1.5 text-[12px] shadow-2xs">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[#475569] font-medium">
                       {lang === 'bn' ? 'সর্বনিম্ন অর্ডার' : 'Min. order'}
@@ -497,7 +730,7 @@ export function OffersSidebar({ products }: { products: Product[] }) {
                   <div className="offers-media-frame">
                     <Link
                       href={`/products/${current.product.slug}`}
-                      className="group relative block h-[180px] rounded-[14px] overflow-hidden bg-[#FFF5F9]"
+                      className="group relative block h-[156px] rounded-[14px] overflow-hidden bg-[#FFF5F9]"
                     >
                       <img
                         src={current.product.mainImageUrl}
@@ -546,7 +779,7 @@ export function OffersSidebar({ products }: { products: Product[] }) {
                 </div>
 
                 {/* 3B. Product Summary Box */}
-                <div className="mx-3 mt-3 rounded-2xl bg-gradient-to-br from-[#FFF9FC] via-white to-[#F8FAFC] border border-[#EFE2EA] p-3 space-y-2 text-[12px] shadow-2xs">
+                <div className="mx-3 mt-2.5 rounded-2xl bg-gradient-to-br from-[#FFF9FC] via-white to-[#F8FAFC] border border-[#EFE2EA] p-2.5 space-y-1.5 text-[12px] shadow-2xs">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[#475569] font-medium">
                       {lang === 'bn' ? 'অফার মূল্য' : 'Offer price'}
@@ -630,9 +863,10 @@ export function OffersSidebar({ products }: { products: Product[] }) {
               </>
             )}
           </div>
+          )}
 
           {/* 5. Pagination Dots with Glowing Active Pill */}
-          <div className="relative z-10 pt-3 pb-3.5 flex items-center justify-center gap-1.5">
+          <div className="relative z-10 pt-2.5 pb-3 flex items-center justify-center gap-1.5">
             {slides.map((slide, idx) => {
               const active = idx === activeIndex;
               return (

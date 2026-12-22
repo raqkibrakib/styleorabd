@@ -22,6 +22,7 @@ export async function GET() {
         discountValue: c.discountValue,
         minPurchaseBdt: c.minPurchaseBdt,
         maxDiscountBdt: c.maxDiscountBdt,
+        expiresAt: c.expiresAt ?? null,
       })),
     shippingZones: db.shippingZones.filter((z) => z.isActive),
     paymentGateways: getPaymentGatewayCapabilities(),
