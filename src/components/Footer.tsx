@@ -215,10 +215,10 @@ export function Footer() {
           target="_blank"
           rel="noreferrer"
           aria-label="Chat on WhatsApp"
-          className="fixed bottom-3.5 right-3 sm:bottom-5 sm:right-5 z-30 inline-flex items-center justify-center gap-2 rounded-full bg-[#D70F64] text-white w-11 h-11 sm:w-auto sm:h-auto sm:px-4 sm:py-2.5 text-xs font-bold shadow-lg hover:bg-[#B80B54] transition-colors"
+          className="fixed bottom-3.5 right-3 lg:bottom-5 lg:right-5 z-30 inline-flex items-center justify-center gap-2 rounded-full bg-[#D70F64] text-white w-11 h-11 lg:w-auto lg:h-auto lg:px-4 lg:py-2.5 text-xs font-bold shadow-lg hover:bg-[#B80B54] transition-colors"
         >
           <MessageCircle className="w-4 h-4 text-[#F9C823]" />
-          <span className="hidden sm:inline">
+          <span className="hidden lg:inline">
             {lang === 'bn' ? 'হোয়াটসঅ্যাপ হেল্প' : 'WhatsApp Help'}
           </span>
         </a>

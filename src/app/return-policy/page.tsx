@@ -1,7 +1,22 @@
 import React from 'react';
 
-export const metadata = {
+import type { Metadata } from 'next';
+
+export const metadata: Metadata = {
   title: 'Return & Refund Policy | STYLEORA Bangladesh',
+  description: 'Easy 7-day size exchange and refund policy across Bangladesh for unworn STYLEORA garments.',
+  alternates: { canonical: '/return-policy' },
+  openGraph: {
+    title: 'Return & Refund Policy | STYLEORA Bangladesh',
+    description: 'Easy 7-day size exchange and refund policy across Bangladesh for unworn STYLEORA garments.',
+    url: '/return-policy',
+    type: 'website',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Return & Refund Policy | STYLEORA Bangladesh',
+    description: 'Easy 7-day size exchange and refund policy across Bangladesh.',
+  },
 };
 
 export default function ReturnPolicyPage() {

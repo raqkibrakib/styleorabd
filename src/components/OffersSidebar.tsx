@@ -332,7 +332,7 @@ export function OffersSidebar({ products }: { products: Product[] }) {
       onMouseLeave={() => setPaused(false)}
       onFocusCapture={() => setPaused(true)}
       onBlurCapture={() => setPaused(false)}
-      className="offers-sidebar-wrap w-full max-w-[380px] sm:max-w-[460px] md:max-w-[540px] mx-auto lg:max-w-none lg:mx-0"
+      className="offers-sidebar-wrap w-full max-w-[390px] sm:max-w-none mx-auto lg:mx-0"
     >
       {/* Silky breathing pearl-prism outer halo */}
       <div className="offers-sidebar-halo" aria-hidden="true" />
@@ -478,7 +478,7 @@ export function OffersSidebar({ products }: { products: Product[] }) {
           {showSchedule ? (
             <div
               data-testid="offers-schedule-list"
-              className="relative z-10 mx-3 h-[310px] overflow-y-auto no-scrollbar space-y-1.5 pr-0.5 animate-fade-up"
+              className="relative z-10 mx-3 h-[310px] sm:h-auto sm:max-h-[250px] lg:h-[310px] lg:max-h-none overflow-y-auto no-scrollbar space-y-1.5 sm:space-y-0 sm:grid sm:grid-cols-2 sm:gap-2 lg:block lg:space-y-1.5 pr-0.5 animate-fade-up"
             >
               {slides.map((slide, idx) => {
                 const isActive = idx === activeIndex;
@@ -577,12 +577,12 @@ export function OffersSidebar({ products }: { products: Product[] }) {
           ) : (
           <div key={current.id} className="relative z-10 animate-fade-up">
             {current.kind === 'voucher' ? (
-              <>
+              <div className="sm:grid sm:grid-cols-12 sm:gap-3.5 sm:items-stretch sm:px-3 lg:block lg:px-0">
                 {/* 2A. Glowing Promo Voucher Media Banner */}
-                <div className="mx-3 offers-media-glow-wrap">
+                <div className="mx-3 sm:mx-0 sm:col-span-6 lg:mx-3 offers-media-glow-wrap">
                   <div className="offers-media-halo" aria-hidden="true" />
-                  <div className="offers-media-frame">
-                    <div className="relative h-[156px] rounded-[14px] overflow-hidden bg-[#1F2937]">
+                  <div className="offers-media-frame sm:h-full lg:h-auto">
+                    <div className="relative h-[156px] sm:h-full sm:min-h-[172px] lg:h-[156px] lg:min-h-0 rounded-[14px] overflow-hidden bg-[#1F2937]">
                       <img
                         src={current.imageUrl}
                         alt={current.coupon.code}
@@ -670,8 +670,9 @@ export function OffersSidebar({ products }: { products: Product[] }) {
                   </div>
                 </div>
 
-                {/* 3A. Summary Breakdown Box */}
-                <div className="mx-3 mt-2.5 rounded-2xl bg-gradient-to-br from-[#FFF9FC] via-white to-[#F8FAFC] border border-[#EFE2EA] p-2.5 space-y-1.5 text-[12px] shadow-2xs">
+                {/* 3A. Summary Breakdown Box + 4A. CTA Row */}
+                <div className="sm:col-span-6 flex flex-col justify-between gap-2.5 lg:block lg:space-y-0">
+                <div className="mx-3 sm:mx-0 mt-2.5 sm:mt-0 lg:mx-3 lg:mt-2.5 flex-1 flex flex-col justify-center rounded-2xl bg-gradient-to-br from-[#FFF9FC] via-white to-[#F8FAFC] border border-[#EFE2EA] p-2.5 sm:p-3.5 lg:p-2.5 space-y-1.5 sm:space-y-2 lg:space-y-1.5 text-[12px] shadow-2xs">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[#475569] font-medium">
                       {lang === 'bn' ? 'সর্বনিম্ন অর্ডার' : 'Min. order'}
@@ -713,24 +714,25 @@ export function OffersSidebar({ products }: { products: Product[] }) {
                 </div>
 
                 {/* 4A. CTA Row */}
-                <div className="mx-3 mt-2.5">
+                <div className="mx-3 sm:mx-0 mt-2.5 sm:mt-0 lg:mx-3 lg:mt-2.5">
                   <Link
                     href="/shop?discounted=true"
-                    className="offers-sheen-btn w-full h-9.5 rounded-xl border border-[#F5C6DB] bg-gradient-to-r from-[#FFF0F6] via-[#FFF5F9] to-[#FFF0F6] hover:from-[#E21B70] hover:to-[#C20D5A] hover:border-transparent text-[#D70F64] hover:text-white text-[12px] font-extrabold flex items-center justify-center shadow-2xs transition-all"
+                    className="offers-sheen-btn w-full h-9.5 sm:h-10 lg:h-9.5 rounded-xl border border-[#F5C6DB] bg-gradient-to-r from-[#FFF0F6] via-[#FFF5F9] to-[#FFF0F6] hover:from-[#E21B70] hover:to-[#C20D5A] hover:border-transparent text-[#D70F64] hover:text-white text-[12px] font-extrabold flex items-center justify-center shadow-2xs transition-all"
                   >
                     {lang === 'bn' ? 'সব অফার দেখুন' : 'View All Offers'}
                   </Link>
                 </div>
-              </>
+                </div>
+              </div>
             ) : (
-              <>
+              <div className="sm:grid sm:grid-cols-12 sm:gap-3.5 sm:items-stretch sm:px-3 lg:block lg:px-0">
                 {/* 2B. Glowing Product Deal Media Banner */}
-                <div className="mx-3 offers-media-glow-wrap">
+                <div className="mx-3 sm:mx-0 sm:col-span-6 lg:mx-3 offers-media-glow-wrap">
                   <div className="offers-media-halo" aria-hidden="true" />
-                  <div className="offers-media-frame">
+                  <div className="offers-media-frame sm:h-full lg:h-auto">
                     <Link
                       href={`/products/${current.product.slug}`}
-                      className="group relative block h-[156px] rounded-[14px] overflow-hidden bg-[#FFF5F9]"
+                      className="group relative block h-[156px] sm:h-full sm:min-h-[172px] lg:h-[156px] lg:min-h-0 rounded-[14px] overflow-hidden bg-[#FFF5F9]"
                     >
                       <img
                         src={current.product.mainImageUrl}
@@ -778,8 +780,9 @@ export function OffersSidebar({ products }: { products: Product[] }) {
                   </div>
                 </div>
 
-                {/* 3B. Product Summary Box */}
-                <div className="mx-3 mt-2.5 rounded-2xl bg-gradient-to-br from-[#FFF9FC] via-white to-[#F8FAFC] border border-[#EFE2EA] p-2.5 space-y-1.5 text-[12px] shadow-2xs">
+                {/* 3B. Product Summary Box + 4B. CTA Buttons Row */}
+                <div className="sm:col-span-6 flex flex-col justify-between gap-2.5 lg:block lg:space-y-0">
+                <div className="mx-3 sm:mx-0 mt-2.5 sm:mt-0 lg:mx-3 lg:mt-2.5 flex-1 flex flex-col justify-center rounded-2xl bg-gradient-to-br from-[#FFF9FC] via-white to-[#F8FAFC] border border-[#EFE2EA] p-2.5 sm:p-3.5 lg:p-2.5 space-y-1.5 sm:space-y-2 lg:space-y-1.5 text-[12px] shadow-2xs">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-[#475569] font-medium">
                       {lang === 'bn' ? 'অফার মূল্য' : 'Offer price'}
@@ -820,7 +823,7 @@ export function OffersSidebar({ products }: { products: Product[] }) {
                 </div>
 
                 {/* 4B. CTA Buttons Row */}
-                <div className="mx-3 mt-2.5 flex items-center gap-2">
+                <div className="mx-3 sm:mx-0 mt-2.5 sm:mt-0 lg:mx-3 lg:mt-2.5 flex items-center gap-2">
                   <button
                     type="button"
                     data-testid="offers-sidebar-add-to-cart"
@@ -860,7 +863,8 @@ export function OffersSidebar({ products }: { products: Product[] }) {
                     {lang === 'bn' ? 'দেখুন' : 'View'}
                   </Link>
                 </div>
-              </>
+                </div>
+              </div>
             )}
           </div>
           )}

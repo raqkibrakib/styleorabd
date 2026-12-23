@@ -381,6 +381,13 @@ export interface StoreSettings {
   autoAssignDelivery: boolean;
   seoTitle: string;
   seoDescription: string;
+  googleVerificationCode?: string;
+  bingVerificationCode?: string;
+  yandexVerificationCode?: string;
+  gaMeasurementId?: string;
+  gtmId?: string;
+  metaPixelId?: string;
+  robotsIndexEnabled?: boolean;
 }
 
 export interface CustomerMessage {

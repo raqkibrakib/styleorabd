@@ -1,7 +1,22 @@
 import React from 'react';
 
-export const metadata = {
+import type { Metadata } from 'next';
+
+export const metadata: Metadata = {
   title: 'Privacy Policy | STYLEORA Bangladesh',
+  description: 'How STYLEORA protects your order, account, and payment privacy across Bangladesh.',
+  alternates: { canonical: '/privacy-policy' },
+  openGraph: {
+    title: 'Privacy Policy | STYLEORA Bangladesh',
+    description: 'How STYLEORA protects your order, account, and payment privacy across Bangladesh.',
+    url: '/privacy-policy',
+    type: 'website',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Privacy Policy | STYLEORA Bangladesh',
+    description: 'How STYLEORA protects your order and account privacy.',
+  },
 };
 
 export default function PrivacyPolicyPage() {

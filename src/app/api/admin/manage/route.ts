@@ -3,6 +3,12 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getStoreDb, persistStoreDb, slugify } from '@/lib/server/store';
 import { getAuthenticatedUser, hasRole, hashPassword } from '@/lib/server/auth';
 import { validateBangladeshPhone } from '@/lib/bangladesh';
+import {
+  sanitizeGa4Id,
+  sanitizeGtmId,
+  sanitizeMetaPixelId,
+  sanitizeVerificationToken,
+} from '@/lib/seo-integrations';
 import type { UserRole } from '@/types/fashion';
 
 export const dynamic = 'force-dynamic';
@@ -333,8 +339,59 @@ async function handleManagePost(req: NextRequest) {
       if (typeof s.rocketNumber === 'string') db.settings.rocketNumber = s.rocketNumber.trim().slice(0, 20);
       if (typeof s.upayNumber === 'string') db.settings.upayNumber = s.upayNumber.trim().slice(0, 20);
       if (typeof s.autoAssignDelivery === 'boolean') db.settings.autoAssignDelivery = s.autoAssignDelivery;
-      if (typeof s.seoTitle === 'string') db.settings.seoTitle = s.seoTitle;
-      if (typeof s.seoDescription === 'string') db.settings.seoDescription = s.seoDescription;
+      if (typeof s.seoTitle === 'string') db.settings.seoTitle = s.seoTitle.trim().slice(0, 120);
+      if (typeof s.seoDescription === 'string') db.settings.seoDescription = s.seoDescription.trim().slice(0, 320);
+      if (typeof s.googleVerificationCode === 'string') {
+        const raw = s.googleVerificationCode.trim();
+        const sanitized = sanitizeVerificationToken(raw);
+        if (raw && !sanitized) {
+          return NextResponse.json({ error: 'Invalid Google verification code or meta tag.' }, { status: 400 });
+        }
+        db.settings.googleVerificationCode = sanitized;
+      }
+      if (typeof s.bingVerificationCode === 'string') {
+        const raw = s.bingVerificationCode.trim();
+        const sanitized = sanitizeVerificationToken(raw);
+        if (raw && !sanitized) {
+          return NextResponse.json({ error: 'Invalid Bing verification code or meta tag.' }, { status: 400 });
+        }
+        db.settings.bingVerificationCode = sanitized;
+      }
+      if (typeof s.yandexVerificationCode === 'string') {
+        const raw = s.yandexVerificationCode.trim();
+        const sanitized = sanitizeVerificationToken(raw);
+        if (raw && !sanitized) {
+          return NextResponse.json({ error: 'Invalid Yandex verification code or meta tag.' }, { status: 400 });
+        }
+        db.settings.yandexVerificationCode = sanitized;
+      }
+      if (typeof s.gaMeasurementId === 'string') {
+        const raw = s.gaMeasurementId.trim();
+        const sanitized = sanitizeGa4Id(raw);
+        if (raw && !sanitized) {
+          return NextResponse.json({ error: 'Invalid GA4 Measurement ID (expected G-XXXXXXXXXX).' }, { status: 400 });
+        }
+        db.settings.gaMeasurementId = sanitized;
+      }
+      if (typeof s.gtmId === 'string') {
+        const raw = s.gtmId.trim();
+        const sanitized = sanitizeGtmId(raw);
+        if (raw && !sanitized) {
+          return NextResponse.json({ error: 'Invalid GTM ID (expected GTM-XXXXXX).' }, { status: 400 });
+        }
+        db.settings.gtmId = sanitized;
+      }
+      if (typeof s.metaPixelId === 'string') {
+        const raw = s.metaPixelId.trim();
+        const sanitized = sanitizeMetaPixelId(raw);
+        if (raw && !sanitized) {
+          return NextResponse.json({ error: 'Invalid Meta Pixel ID (expected 10–18 digits).' }, { status: 400 });
+        }
+        db.settings.metaPixelId = sanitized;
+      }
+      if (typeof s.robotsIndexEnabled === 'boolean') {
+        db.settings.robotsIndexEnabled = s.robotsIndexEnabled;
+      }
     }
     return NextResponse.json({ settings: db.settings });
   }

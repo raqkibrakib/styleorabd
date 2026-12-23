@@ -454,7 +454,7 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
       >
         <div className="flex flex-col lg:flex-row lg:items-center gap-5 lg:gap-5 xl:gap-6">
           {/* Left Rail: Live Offers Sidebar (shows below hero on mobile/tablet) */}
-          <div className="order-2 lg:order-1 w-full lg:w-[274px] xl:w-[290px] shrink-0 px-4 sm:px-6 lg:px-0 pt-1 pb-2 lg:py-0">
+          <div className="order-2 lg:order-1 w-full lg:w-[274px] xl:w-[290px] shrink-0 px-4 sm:px-6 md:px-8 lg:px-0 pt-2 pb-3 lg:py-0">
             <OffersSidebar products={products} />
           </div>
 

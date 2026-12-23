@@ -1495,6 +1495,13 @@ function buildInitialSeed(): StoreDatabase {
     autoAssignDelivery: true,
     seoTitle: 'STYLEORA — Modern Fashion Store in Bangladesh',
     seoDescription: 'Shop contemporary menswear, womenswear, kids outfits, and heritage Panjabi across Bangladesh with bKash, Nagad, SSLCommerz & Cash on Delivery.',
+    googleVerificationCode: '',
+    bingVerificationCode: '',
+    yandexVerificationCode: '',
+    gaMeasurementId: '',
+    gtmId: '',
+    metaPixelId: '',
+    robotsIndexEnabled: true,
   };
 
   return {

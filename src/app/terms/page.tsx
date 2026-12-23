@@ -1,7 +1,22 @@
 import React from 'react';
 
-export const metadata = {
+import type { Metadata } from 'next';
+
+export const metadata: Metadata = {
   title: 'Terms & Conditions | STYLEORA Bangladesh',
+  description: 'Terms and conditions for shopping, payments, delivery, and promotions at STYLEORA Bangladesh.',
+  alternates: { canonical: '/terms' },
+  openGraph: {
+    title: 'Terms & Conditions | STYLEORA Bangladesh',
+    description: 'Terms and conditions for shopping, payments, delivery, and promotions at STYLEORA Bangladesh.',
+    url: '/terms',
+    type: 'website',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Terms & Conditions | STYLEORA Bangladesh',
+    description: 'Terms and conditions for shopping at STYLEORA Bangladesh.',
+  },
 };
 
 export default function TermsPage() {

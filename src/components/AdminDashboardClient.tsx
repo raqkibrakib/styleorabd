@@ -47,6 +47,7 @@ import {
 import { useStore } from '@/components/StoreProvider';
 import { QrCodeCard } from '@/components/QrCodeCard';
 import { AdminIntegrationsPanel } from '@/components/AdminIntegrationsPanel';
+import { AdminSeoPanel } from '@/components/AdminSeoPanel';
 import { authFetch, setAuthToken } from '@/lib/auth-client';
 import { parseGoogleMapsInput } from '@/lib/gps-location';
 import {
@@ -157,6 +158,7 @@ type AdminTab =
   | 'marketing'
   | 'community'
   | 'settings'
+  | 'seo'
   | 'integrations';
 
 export function AdminDashboardClient({
@@ -368,6 +370,7 @@ export function AdminDashboardClient({
         'marketing',
         'community',
         'settings',
+        'seo',
         'integrations',
       ].includes(requestedTab)
     ) {
@@ -1335,6 +1338,11 @@ export function AdminDashboardClient({
           id: 'settings',
           label: lang === 'bn' ? 'স্টোর, ম্যাপ ও পেমেন্ট' : 'Store, Map & Payments',
           icon: Store,
+        },
+        {
+          id: 'seo',
+          label: lang === 'bn' ? 'SEO ও অ্যানালিটিক্স' : 'SEO & Analytics',
+          icon: Search,
         },
         {
           id: 'integrations',
@@ -4457,7 +4465,10 @@ export function AdminDashboardClient({
         </form>
       ) : null}
 
-      {/* TAB 8: BACKEND, EXTERNAL REST APIs, WEBHOOKS, COURIERS & AI */}
+      {/* TAB 8: SEO & ANALYTICS */}
+      {tab === 'seo' ? <AdminSeoPanel lang={lang} showToast={showToast} /> : null}
+
+      {/* TAB 9: BACKEND, EXTERNAL REST APIs, WEBHOOKS, COURIERS & AI */}
       {tab === 'integrations' ? (
         <AdminIntegrationsPanel lang={lang} originUrl={originUrl} showToast={showToast} />
       ) : null}

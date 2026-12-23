@@ -138,17 +138,17 @@ export function AiStylistWidget() {
   };
 
   return (
-    <div className="fixed bottom-16 right-3 sm:bottom-16 sm:right-5 z-30 no-print">
+    <div className="fixed bottom-16 right-3 lg:bottom-16 lg:right-5 z-30 no-print">
       {!open ? (
         <button
           type="button"
           data-testid="ai-stylist-trigger"
           onClick={() => setOpen(true)}
           aria-label={lang === 'bn' ? 'AI ফ্যাশন স্টাইলিস্ট খুলুন' : 'Open AI Fashion Stylist'}
-          className="inline-flex items-center justify-center gap-2 rounded-full bg-[#111827] hover:bg-[#D70F64] text-white w-11 h-11 sm:w-auto sm:h-auto sm:px-4 sm:py-2.5 text-xs font-extrabold tracking-wide shadow-xl border border-white/20 transition-all cursor-pointer"
+          className="inline-flex items-center justify-center gap-2 rounded-full bg-[#111827] hover:bg-[#D70F64] text-white w-11 h-11 lg:w-auto lg:h-auto lg:px-4 lg:py-2.5 text-xs font-extrabold tracking-wide shadow-xl border border-white/20 transition-all cursor-pointer"
         >
           <Sparkles className="w-4 h-4 text-[#F9C823] shrink-0" />
-          <span className="hidden sm:inline">
+          <span className="hidden lg:inline">
             {lang === 'bn' ? 'AI ফ্যাশন স্টাইলিস্ট' : 'AI Stylist'}
           </span>
         </button>

@@ -1,7 +1,22 @@
 import React from 'react';
 
-export const metadata = {
+import type { Metadata } from 'next';
+
+export const metadata: Metadata = {
   title: 'Shipping Policy | STYLEORA Bangladesh',
+  description: 'Fast 24–48H Dhaka Metro delivery and nationwide shipping across all 64 districts of Bangladesh.',
+  alternates: { canonical: '/shipping-policy' },
+  openGraph: {
+    title: 'Shipping Policy | STYLEORA Bangladesh',
+    description: 'Fast 24–48H Dhaka Metro delivery and nationwide shipping across all 64 districts of Bangladesh.',
+    url: '/shipping-policy',
+    type: 'website',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Shipping Policy | STYLEORA Bangladesh',
+    description: 'Fast 24–48H Dhaka delivery and nationwide shipping across 64 districts.',
+  },
 };
 
 export default function ShippingPolicyPage() {
