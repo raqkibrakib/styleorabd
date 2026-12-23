@@ -86,7 +86,7 @@ export function ProductDetailClient({
   const [quantity, setQuantity] = useState(1);
   const [sizeGuideOpen, setSizeGuideOpen] = useState(false);
   const [qrOpen, setQrOpen] = useState(false);
-  const [shareUrl, setShareUrl] = useState(`https://styleora.bd/products/${product.slug}`);
+  const [shareUrl, setShareUrl] = useState(`https://styleorabd.vercel.app/products/${product.slug}`);
   const [reviews, setReviews] = useState<ProductReview[]>(initialReviews);
   const [lightboxPhoto, setLightboxPhoto] = useState<string | null>(null);
 

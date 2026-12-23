@@ -22,7 +22,7 @@ function TrackOrderInner() {
   const [loading, setLoading] = useState(false);
   const [autoRefresh, setAutoRefresh] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
-  const [originUrl, setOriginUrl] = useState('https://styleora.bd');
+  const [originUrl, setOriginUrl] = useState('https://styleorabd.vercel.app');
 
   useEffect(() => {
     if (typeof window !== 'undefined') {

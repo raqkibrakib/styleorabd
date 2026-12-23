@@ -129,7 +129,7 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
   const [articlesOpen, setArticlesOpen] = useState(false);
   const [storeQrOpen, setStoreQrOpen] = useState(false);
   const [copiedPromo, setCopiedPromo] = useState(false);
-  const [originUrl, setOriginUrl] = useState('https://styleora.bd');
+  const [originUrl, setOriginUrl] = useState('https://styleorabd.vercel.app');
 
   // Online delivery address quick setter
   const [addrDistrict, setAddrDistrict] = useState(deliveryLocation.district || 'Dhaka');

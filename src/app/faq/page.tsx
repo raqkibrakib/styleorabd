@@ -1,9 +1,16 @@
-'use client';
+import React from 'react';
+import type { Metadata } from 'next';
+import { FaqAccordionClient } from '@/components/FaqAccordionClient';
+import { JsonLd } from '@/components/JsonLd';
+import {
+  absoluteUrl,
+  buildBreadcrumbJsonLd,
+  buildFaqJsonLd,
+  type FaqEntry,
+  getSiteUrl,
+} from '@/lib/seo';
 
-import React, { useState } from 'react';
-import { ChevronDown } from 'lucide-react';
-
-const FAQS = [
+const FAQS: FaqEntry[] = [
   {
     q: 'How fast do you deliver inside Dhaka and across Bangladesh?',
     a: 'Inside Dhaka Metro orders arrive within 24–48 hours (৳70, or free above ৳3,000). Gazipur, Narayanganj, and Savar take 2–3 business days (৳100). All other districts across Bangladesh take 3–5 business days (৳130).',
@@ -26,34 +33,55 @@ const FAQS = [
   },
 ];
 
+export async function generateMetadata(): Promise<Metadata> {
+  const siteUrl = getSiteUrl();
+  const title = 'Frequently Asked Questions | STYLEORA Bangladesh';
+  const description =
+    'Answers about delivery times, bKash/Nagad/COD payments, 7-day size exchanges, kids sizing, and live order tracking at STYLEORA Bangladesh.';
+  const canonicalUrl = absoluteUrl('/faq', siteUrl);
+
+  return {
+    title,
+    description,
+    alternates: { canonical: canonicalUrl },
+    openGraph: {
+      title,
+      description,
+      url: canonicalUrl,
+      siteName: 'STYLEORA',
+      type: 'website',
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+    },
+  };
+}
+
 export default function FaqPage() {
-  const [openIdx, setOpenIdx] = useState<number | null>(0);
+  const siteUrl = getSiteUrl();
 
   return (
-    <div className="mx-auto max-w-3xl px-4 sm:px-8 py-14 space-y-8">
-      <div className="border-b border-[#E5E3DC] pb-6">
-        <p className="text-[11px] uppercase tracking-[0.2em] text-[#5C5B57] mb-1">Help Center</p>
-        <h1 className="font-editorial text-4xl font-normal">Frequently Asked Questions</h1>
-      </div>
+    <>
+      <JsonLd data={buildFaqJsonLd(FAQS)} />
+      <JsonLd
+        data={buildBreadcrumbJsonLd(
+          [
+            { name: 'Home', path: '/' },
+            { name: 'FAQ', path: '/faq' },
+          ],
+          siteUrl
+        )}
+      />
+      <div className="mx-auto max-w-3xl px-4 sm:px-8 py-14 space-y-8">
+        <div className="border-b border-[#E5E3DC] pb-6">
+          <p className="text-[11px] uppercase tracking-[0.2em] text-[#5C5B57] mb-1">Help Center</p>
+          <h1 className="font-editorial text-4xl font-normal">Frequently Asked Questions</h1>
+        </div>
 
-      <div className="divide-y divide-[#E5E3DC] border-t border-b border-[#E5E3DC]">
-        {FAQS.map((item, idx) => {
-          const open = openIdx === idx;
-          return (
-            <div key={item.q} className="py-4">
-              <button
-                type="button"
-                onClick={() => setOpenIdx(open ? null : idx)}
-                className="w-full flex items-center justify-between text-left gap-4 py-1"
-              >
-                <span className="text-base font-medium">{item.q}</span>
-                <ChevronDown className={`w-4 h-4 shrink-0 transition-transform ${open ? 'rotate-180' : ''}`} />
-              </button>
-              {open ? <p className="text-sm text-[#5C5B57] leading-relaxed pt-3">{item.a}</p> : null}
-            </div>
-          );
-        })}
+        <FaqAccordionClient faqs={FAQS} />
       </div>
-    </div>
+    </>
   );
 }

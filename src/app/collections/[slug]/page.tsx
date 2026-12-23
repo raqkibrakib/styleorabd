@@ -2,8 +2,32 @@ import React from 'react';
 import type { Metadata } from 'next';
 import { filterProducts, getStoreDb } from '@/lib/server/store';
 import { CatalogBrowser } from '@/components/CatalogBrowser';
+import { JsonLd } from '@/components/JsonLd';
+import {
+  absoluteUrl,
+  buildBreadcrumbJsonLd,
+  buildItemListJsonLd,
+  getSiteUrl,
+  truncateMetaDescription,
+} from '@/lib/seo';
 
 export const dynamic = 'force-dynamic';
+
+const TOP_LEVEL_COLLECTION_SLUGS = new Set([
+  'new-arrivals',
+  'best-sellers',
+  'trending',
+  'men',
+  'women',
+  'kids',
+  'boys',
+  'girls',
+  't-shirts',
+  'shirts',
+  'jeans-pants',
+  'hoodies-jackets',
+  'panjabi',
+]);
 
 const COLLECTION_META: Record<string, { title: string; subtitle: string }> = {
   'new-arrivals': {
@@ -64,6 +88,10 @@ const COLLECTION_META: Record<string, { title: string; subtitle: string }> = {
   },
 };
 
+function getCollectionPath(slug: string): string {
+  return TOP_LEVEL_COLLECTION_SLUGS.has(slug) ? `/${slug}` : `/collections/${slug}`;
+}
+
 export async function generateMetadata({
   params,
 }: {
@@ -74,9 +102,31 @@ export async function generateMetadata({
     title: `${slug.replace(/-/g, ' ')} Collection`,
     subtitle: 'Shop curated fashion online across Bangladesh on STYLEORA.',
   };
+  const siteUrl = getSiteUrl();
+  const title = `${meta.title} | STYLEORA Bangladesh`;
+  const description = truncateMetaDescription(meta.subtitle);
+  const canonicalUrl = absoluteUrl(getCollectionPath(slug), siteUrl);
+
   return {
-    title: `${meta.title} | STYLEORA Bangladesh`,
-    description: meta.subtitle,
+    title,
+    description,
+    alternates: {
+      canonical: canonicalUrl,
+    },
+    openGraph: {
+      title,
+      description,
+      url: canonicalUrl,
+      siteName: 'STYLEORA',
+      type: 'website',
+      images: [{ url: absoluteUrl('/images/hero_cartoon_women.jpg', siteUrl), alt: title }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title,
+      description,
+      images: [absoluteUrl('/images/hero_cartoon_women.jpg', siteUrl)],
+    },
   };
 }
 
@@ -92,14 +142,28 @@ export default async function CollectionSlugPage({
     subtitle: 'Shop curated fashion silhouettes delivered across all 64 districts of Bangladesh.',
   };
   const products = filterProducts(db.products, { collection: slug });
+  const siteUrl = getSiteUrl();
+  const path = getCollectionPath(slug);
 
   return (
-    <CatalogBrowser
-      title={meta.title}
-      subtitle={meta.subtitle}
-      initialProducts={products}
-      categories={db.categories.filter((c) => c.isActive)}
-      lockedCollection={slug}
-    />
+    <>
+      <JsonLd data={buildItemListJsonLd(meta.title, products, siteUrl)} />
+      <JsonLd
+        data={buildBreadcrumbJsonLd(
+          [
+            { name: 'Home', path: '/' },
+            { name: meta.title, path },
+          ],
+          siteUrl
+        )}
+      />
+      <CatalogBrowser
+        title={meta.title}
+        subtitle={meta.subtitle}
+        initialProducts={products}
+        categories={db.categories.filter((c) => c.isActive)}
+        lockedCollection={slug}
+      />
+    </>
   );
 }
