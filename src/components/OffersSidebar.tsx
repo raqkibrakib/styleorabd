@@ -332,7 +332,7 @@ export function OffersSidebar({ products }: { products: Product[] }) {
       onMouseLeave={() => setPaused(false)}
       onFocusCapture={() => setPaused(true)}
       onBlurCapture={() => setPaused(false)}
-      className="offers-sidebar-wrap w-full max-w-[350px] mx-auto lg:max-w-none lg:mx-0"
+      className="offers-sidebar-wrap w-full max-w-[380px] sm:max-w-[460px] md:max-w-[540px] mx-auto lg:max-w-none lg:mx-0"
     >
       {/* Silky breathing pearl-prism outer halo */}
       <div className="offers-sidebar-halo" aria-hidden="true" />

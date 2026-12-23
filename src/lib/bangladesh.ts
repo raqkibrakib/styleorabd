@@ -1233,6 +1233,9 @@ export interface CardBorderTheme {
   frameGradient: string;
   softTint: string;
   accentHex: string;
+  cardSurface: string;
+  categoryBadge: string;
+  ctaClass: string;
 }
 
 export const CARD_BORDER_PALETTE: readonly CardBorderTheme[] = [
@@ -1241,24 +1244,36 @@ export const CARD_BORDER_PALETTE: readonly CardBorderTheme[] = [
     frameGradient: 'bg-gradient-to-b from-[#F9C823] via-[#FFD84D] to-[#F59E0B]',
     softTint: 'bg-[#FFFBEB]',
     accentHex: '#F9C823',
+    cardSurface: 'bg-gradient-to-b from-[#FFFDF2] via-[#FFF8E1] to-[#FEF3C7]/70 border border-[#FDE68A]/70',
+    categoryBadge: 'bg-[#FEF3C7] text-[#92400E]',
+    ctaClass: 'bg-gradient-to-r from-[#D70F64] to-[#E11D48] hover:from-[#B80B54] hover:to-[#BE123C] text-white',
   },
   {
     id: 'coral',
     frameGradient: 'bg-gradient-to-b from-[#FF5C9D] via-[#F472B6] to-[#E21B70]',
     softTint: 'bg-[#FFF5F9]',
     accentHex: '#FF5C9D',
+    cardSurface: 'bg-gradient-to-b from-[#FFF8FB] via-[#FFF0F6] to-[#FCE7F3]/80 border border-[#FBCFE8]/80',
+    categoryBadge: 'bg-[#FCE7F3] text-[#BE185D]',
+    ctaClass: 'bg-gradient-to-r from-[#D70F64] to-[#DB2777] hover:from-[#B80B54] hover:to-[#9D174D] text-white',
   },
   {
     id: 'crimson',
-    frameGradient: 'bg-gradient-to-b from-[#E21B70] via-[#D70F64] to-[#9E0B47]',
-    softTint: 'bg-[#FFF0F6]',
-    accentHex: '#D70F64',
+    frameGradient: 'bg-gradient-to-b from-[#38BDF8] via-[#60A5FA] to-[#6366F1]',
+    softTint: 'bg-[#F0F9FF]',
+    accentHex: '#0EA5E9',
+    cardSurface: 'bg-gradient-to-b from-[#F5FBFF] via-[#EFF6FF] to-[#DBEAFE]/70 border border-[#BAE6FD]/80',
+    categoryBadge: 'bg-[#E0F2FE] text-[#0369A1]',
+    ctaClass: 'bg-gradient-to-r from-[#0284C7] to-[#4F46E5] hover:from-[#0369A1] hover:to-[#4338CA] text-white',
   },
   {
     id: 'blush',
-    frameGradient: 'bg-gradient-to-b from-[#FFC2DC] via-[#FF8EC0] to-[#E21B70]',
-    softTint: 'bg-[#FFF5F9]',
-    accentHex: '#F472B6',
+    frameGradient: 'bg-gradient-to-b from-[#34D399] via-[#10B981] to-[#0D9488]',
+    softTint: 'bg-[#ECFDF5]',
+    accentHex: '#10B981',
+    cardSurface: 'bg-gradient-to-b from-[#F4FEF9] via-[#ECFDF5] to-[#D1FAE5]/70 border border-[#A7F3D0]/80',
+    categoryBadge: 'bg-[#DCFCE7] text-[#047857]',
+    ctaClass: 'bg-gradient-to-r from-[#059669] to-[#0D9488] hover:from-[#047857] hover:to-[#0F766E] text-white',
   },
 ] as const;
 

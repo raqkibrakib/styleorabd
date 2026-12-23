@@ -17,9 +17,11 @@ import {
 export function ProductCard({
   product,
   edgeGlitter = true,
+  themeIndex,
 }: {
   product: Product;
   edgeGlitter?: boolean;
+  themeIndex?: number;
 }) {
   const { lang, wishlistIds, toggleWishlist, addToCart } = useStore();
   const [hovered, setHovered] = useState(false);
@@ -64,7 +66,7 @@ export function ProductCard({
   const totalStock = activeVariants.reduce((sum, v) => sum + v.stockQuantity, 0);
   const effectivePrice = product.discountedPrice ?? product.originalPrice;
   const title = lang === 'bn' && product.nameBn ? product.nameBn : product.name;
-  const theme = getCardBorderTheme(product.id);
+  const theme = getCardBorderTheme(themeIndex ?? product.id);
   const galleryItems = useMemo(
     () => dedupeGalleryImages(product.mainImageUrl, title, product.galleryImages),
     [product.mainImageUrl, title, product.galleryImages]
@@ -83,7 +85,7 @@ export function ProductCard({
     <>
       <article
         data-testid="product-card"
-        className="group flex flex-col rounded-2xl bg-white transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1"
+        className={`group flex flex-col rounded-2xl p-2 ${theme.cardSurface} shadow-xs hover:shadow-md transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1`}
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
       >
@@ -162,11 +164,11 @@ export function ProductCard({
           </div>
         </div>
 
-        {/* Clean borderless details below image */}
-        <div className="px-0.5 pt-2.5 pb-1 space-y-2 flex-1 flex flex-col justify-between">
+        {/* Cohesive tinted details below image */}
+        <div className="px-1 pt-2.5 pb-1 space-y-2 flex-1 flex flex-col justify-between">
           <div>
             <div className="flex items-center justify-between gap-1 text-[10px]">
-              <span className="font-bold text-[#D70F64] truncate">
+              <span className={`font-bold px-2 py-0.5 rounded-full truncate ${theme.categoryBadge}`}>
                 {getCategoryLabel(product.categorySlug, lang, product.categoryName)}
               </span>
               <span className="inline-flex items-center gap-0.5 font-mono text-[#475569] shrink-0 tabular-nums">
@@ -257,7 +259,7 @@ export function ProductCard({
               className={`w-full rounded-xl py-2 px-2.5 text-[11px] font-bold inline-flex items-center justify-center gap-1.5 transition-all duration-200 cursor-pointer active:scale-[0.97] disabled:opacity-50 disabled:cursor-not-allowed ${
                 justAdded
                   ? 'bg-emerald-600 text-white animate-pop'
-                  : 'bg-[#D70F64] hover:bg-[#B80B54] text-white shadow-2xs hover:shadow-sm'
+                  : `${theme.ctaClass} shadow-xs hover:shadow-md`
               }`}
             >
               {justAdded ? (

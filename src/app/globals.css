@@ -402,6 +402,26 @@ body {
   pointer-events: none;
 }
 
+.edge-surface-rose {
+  --edge-surface: linear-gradient(145deg, #fff6fa 0%, #ffe4f0 100%);
+}
+
+.edge-surface-amber {
+  --edge-surface: linear-gradient(145deg, #fffdf4 0%, #fef3c7 100%);
+}
+
+.edge-surface-sky {
+  --edge-surface: linear-gradient(145deg, #f3faff 0%, #dbeafe 100%);
+}
+
+.edge-surface-mint {
+  --edge-surface: linear-gradient(145deg, #f2fef8 0%, #d1fae5 100%);
+}
+
+.edge-surface-violet {
+  --edge-surface: linear-gradient(145deg, #f8f5ff 0%, #ede9fe 100%);
+}
+
 /* Unified pearl-prism product image frame */
 .samsung-edge-glitter-frame {
   position: relative;

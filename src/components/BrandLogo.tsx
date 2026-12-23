@@ -20,14 +20,14 @@ export function BrandLogo({
       ? 'w-7 h-7'
       : size === 'lg'
       ? 'w-14 h-14 sm:w-16 sm:h-16'
-      : 'w-7 h-7 sm:w-9 sm:h-9';
+      : 'w-6 h-6 min-[400px]:w-7 min-[400px]:h-7 sm:w-9 sm:h-9';
 
   const textSizeClass =
     size === 'sm'
       ? 'text-[15px] tracking-[0.16em]'
       : size === 'lg'
       ? 'text-2xl sm:text-[28px] tracking-[0.18em]'
-      : 'text-[13.5px] sm:text-[21px] xl:text-[23px] tracking-[0.06em] sm:tracking-[0.18em]';
+      : 'text-[12px] min-[400px]:text-[13.5px] sm:text-[21px] xl:text-[23px] tracking-[0.03em] min-[400px]:tracking-[0.06em] sm:tracking-[0.18em]';
 
   const primaryColor =
     variant === 'header' || variant === 'dark' ? '#FFFFFF' : '#D70F64';

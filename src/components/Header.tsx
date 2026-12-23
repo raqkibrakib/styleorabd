@@ -79,9 +79,9 @@ export function Header() {
     >
       <div className="relative z-40 bg-[#D70F64]">
         {showAnnouncement ? (
-          <div className="relative bg-[#0B1D2E] text-white text-[11px] font-semibold py-1.5 px-4 text-center tracking-wide border-b border-white/10 overflow-hidden">
+          <div className="relative bg-[#0B1D2E] text-white text-[10.5px] sm:text-[11px] font-semibold leading-snug py-1.5 px-3 sm:px-4 text-center tracking-wide border-b border-white/10 overflow-hidden">
             <div aria-hidden="true" className="header-glow-track-dark" />
-            <div className="relative z-10">
+            <div className="relative z-10 text-balance">
               <span className="text-[#F9C823] mr-1.5 font-extrabold">★</span>
               <span>{announcementMsg}</span>
             </div>
@@ -89,7 +89,7 @@ export function Header() {
         ) : null}
         <div className="relative border-b border-black/15">
           <div aria-hidden="true" className="header-glow-track" />
-          <div className="relative z-10 mx-auto max-w-[1440px] px-2.5 sm:px-8 h-16 flex items-center justify-between gap-1.5 sm:gap-3">
+          <div className="relative z-10 mx-auto max-w-[1440px] w-full px-2 min-[400px]:px-2.5 sm:px-5 lg:px-6 xl:px-8 h-14 sm:h-16 flex items-center justify-between gap-1 min-[400px]:gap-1.5 sm:gap-2 xl:gap-3">
         {/* Left: Hamburger Icon + Brand Wordmark + Foodora-style Delivery Area Trigger */}
         <div className="flex items-center gap-1 sm:gap-3.5 shrink-0">
           <button
@@ -112,7 +112,7 @@ export function Header() {
             type="button"
             data-testid="header-location-trigger"
             onClick={openLocationPicker}
-            className="hidden md:inline-flex items-center gap-1.5 bg-white/15 hover:bg-white/25 text-white px-3 py-1.5 rounded-full text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer border border-white/20"
+            className="hidden xl:inline-flex items-center gap-1.5 bg-white/15 hover:bg-white/25 text-white px-3 py-1.5 rounded-full text-[11px] font-semibold transition-colors whitespace-nowrap cursor-pointer border border-white/20"
             title={lang === 'bn' ? 'GPS ও ম্যাপ দিয়ে ডেলিভারি এলাকা বাছাই করুন' : 'Pick Delivery Area & GPS'}
           >
             {showLocatingSpinner ? (
@@ -135,7 +135,7 @@ export function Header() {
         </div>
 
         {/* Center: Clean 5-Link Navigation */}
-        <nav className="hidden lg:flex items-center gap-4 2xl:gap-7 text-[12px] 2xl:text-[13px] font-semibold tracking-[0.02em] text-white/95">
+        <nav className="hidden lg:flex items-center gap-3 xl:gap-5 2xl:gap-7 text-[11.5px] xl:text-[12.5px] 2xl:text-[13px] font-semibold tracking-[0.01em] text-white/95 min-w-0">
           <Link
             href="/shop"
             className="hover:text-[#F9C823] transition-colors whitespace-nowrap shrink-0"
@@ -169,7 +169,7 @@ export function Header() {
         </nav>
 
         {/* Right: Utility Icons */}
-        <div className="flex items-center gap-0.5 sm:gap-2.5 shrink-0">
+        <div className="flex items-center gap-0.5 sm:gap-1.5 xl:gap-2 shrink-0">
           <div
             role="group"
             aria-label="Language switch"
@@ -180,7 +180,7 @@ export function Header() {
               data-testid="lang-btn-bn"
               aria-pressed={lang === 'bn'}
               onClick={() => setLang('bn')}
-              className={`px-1.5 sm:px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-bold transition-colors whitespace-nowrap cursor-pointer ${
+              className={`px-1 min-[400px]:px-1.5 sm:px-2.5 py-0.5 rounded-full text-[9.5px] min-[400px]:text-[10px] sm:text-[11px] font-bold transition-colors whitespace-nowrap cursor-pointer ${
                 lang === 'bn'
                   ? 'bg-white text-[#D70F64] shadow-xs'
                   : 'text-white hover:text-[#F9C823]'
@@ -193,7 +193,7 @@ export function Header() {
               data-testid="lang-btn-en"
               aria-pressed={lang === 'en'}
               onClick={() => setLang('en')}
-              className={`px-1.5 sm:px-2.5 py-0.5 rounded-full text-[10px] sm:text-[11px] font-mono font-bold uppercase tracking-wider transition-colors whitespace-nowrap cursor-pointer ${
+              className={`px-1 min-[400px]:px-1.5 sm:px-2.5 py-0.5 rounded-full text-[9.5px] min-[400px]:text-[10px] sm:text-[11px] font-mono font-bold uppercase tracking-wider transition-colors whitespace-nowrap cursor-pointer ${
                 lang === 'en'
                   ? 'bg-white text-[#D70F64] shadow-xs'
                   : 'text-white hover:text-[#F9C823]'
@@ -242,11 +242,11 @@ export function Header() {
             href="/admin"
             data-testid="header-admin-link"
             aria-label={lang === 'bn' ? 'অ্যাডমিন প্যানেল' : 'Admin Panel'}
-            className="inline-flex items-center gap-1 rounded-full bg-[#F9C823] hover:bg-[#ffe066] text-[#111827] px-2 sm:px-2.5 py-1 text-[11px] font-extrabold tracking-wide transition-colors whitespace-nowrap shrink-0 shadow-xs"
+            className="inline-flex items-center gap-1 rounded-full bg-[#F9C823] hover:bg-[#ffe066] text-[#111827] px-1.5 min-[400px]:px-2 xl:px-2.5 py-1 text-[11px] font-extrabold tracking-wide transition-colors whitespace-nowrap shrink-0 shadow-xs"
             title={lang === 'bn' ? 'অ্যাডমিন প্যানেল' : 'Admin Panel'}
           >
             <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
-            <span className="hidden sm:inline">{lang === 'bn' ? 'অ্যাডমিন' : 'Admin'}</span>
+            <span className="hidden xl:inline">{lang === 'bn' ? 'অ্যাডমিন' : 'Admin'}</span>
           </Link>
 
           <Link
@@ -277,7 +277,7 @@ export function Header() {
             className="relative p-1 sm:p-1.5 rounded-full text-white hover:bg-white/15 transition-colors flex items-center cursor-pointer"
           >
             <ShoppingBag className="w-[18px] h-[18px] sm:w-[19px] sm:h-[19px]" />
-            <span className="absolute -top-0.5 -right-0.5 bg-[#111827] text-white text-[10px] font-bold min-w-[17px] h-[17px] px-1 rounded-full flex items-center justify-center font-mono tabular-nums">
+            <span className="absolute top-0 right-0 bg-[#111827] text-white text-[9.5px] font-bold min-w-[16px] h-[16px] px-1 rounded-full flex items-center justify-center font-mono tabular-nums">
               {cartCount}
             </span>
           </button>
@@ -285,8 +285,8 @@ export function Header() {
         </div>
         </div>
 
-        {/* Mobile Quick Location & GPS Selector Strip */}
-        <div className="md:hidden border-t border-white/15 bg-[#C00C58] px-3 py-1.5">
+        {/* Mobile & Tablet Quick Location & GPS Selector Strip */}
+        <div className="xl:hidden border-t border-white/15 bg-[#C00C58] px-3 sm:px-5 lg:px-6 py-1.5">
           <button
             type="button"
             data-testid="mobile-location-trigger"
