@@ -942,18 +942,20 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
               <Link
                 key={label}
                 href={href}
-                className={`group flex flex-col justify-between rounded-2xl p-4 hover:-translate-y-0.5 transition-all duration-200 min-h-[120px] samsung-edge-glitter ${surface}`}
+                className={`group relative overflow-hidden flex flex-col justify-between rounded-[20px] p-4 shadow-[0_2px_10px_-4px_rgba(17,24,39,0.08)] hover:shadow-[0_14px_26px_-12px_rgba(17,24,39,0.18)] hover:-translate-y-1 transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] min-h-[126px] samsung-edge-glitter ${surface}`}
               >
                 <div className="flex items-start justify-between gap-2">
                   <div
-                    className={`w-11 h-11 rounded-xl ${iconWrap} flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105`}
+                    className={`w-11 h-11 rounded-2xl ${iconWrap} flex items-center justify-center shrink-0 transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-3`}
                   >
                     <Icon className="w-5 h-5" />
                   </div>
-                  <ArrowRight className="w-4 h-4 text-[#64748B] group-hover:text-[#D70F64] group-hover:translate-x-0.5 transition-all shrink-0 mt-1" />
+                  <span className="w-7 h-7 rounded-full bg-white/80 flex items-center justify-center text-[#475569] group-hover:bg-[#D70F64] group-hover:text-white transition-all duration-200 shrink-0">
+                    <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+                  </span>
                 </div>
                 <div className="pt-3 min-w-0">
-                  <p className="text-[13px] sm:text-sm font-extrabold text-[#111827] group-hover:text-[#D70F64] transition-colors truncate">
+                  <p className="text-[13.5px] sm:text-sm font-extrabold text-[#111827] group-hover:text-[#D70F64] transition-colors truncate">
                     {label}
                   </p>
                   <p className="text-[11px] font-semibold text-[#475569] tabular-nums mt-0.5 truncate">
@@ -1293,60 +1295,60 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <Link
                   href="/track-order"
-                  className="group rounded-2xl p-4 transition-all hover:-translate-y-0.5 samsung-edge-glitter edge-surface-rose"
+                  className="group rounded-[20px] p-4 shadow-[0_2px_10px_-4px_rgba(17,24,39,0.08)] hover:shadow-[0_14px_24px_-12px_rgba(215,15,100,0.28)] transition-all duration-300 hover:-translate-y-1 samsung-edge-glitter edge-surface-rose"
                 >
-                  <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#E21B70] to-[#B80B54] text-white shadow-sm flex items-center justify-center mb-2.5">
+                  <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#E21B70] to-[#B80B54] text-white shadow-sm flex items-center justify-center mb-3 transition-transform duration-300 group-hover:scale-110">
                     <Truck className="w-4 h-4" />
                   </div>
-                  <div className="text-xs font-extrabold text-[#111827] group-hover:text-[#D70F64]">
+                  <div className="text-[12.5px] font-extrabold text-[#111827] group-hover:text-[#D70F64]">
                     {lang === 'bn' ? 'অর্ডার ট্র্যাক করুন' : 'Track Order'}
                   </div>
-                  <p className="text-[11px] text-[#475569] mt-0.5">
+                  <p className="text-[11px] text-[#475569] mt-0.5 leading-snug">
                     {lang === 'bn' ? 'লাইভ পার্সেল অবস্থান' : 'Live courier status'}
                   </p>
                 </Link>
 
                 <Link
                   href="/return-policy"
-                  className="group rounded-2xl p-4 transition-all hover:-translate-y-0.5 samsung-edge-glitter edge-surface-amber"
+                  className="group rounded-[20px] p-4 shadow-[0_2px_10px_-4px_rgba(17,24,39,0.08)] hover:shadow-[0_14px_24px_-12px_rgba(245,158,11,0.32)] transition-all duration-300 hover:-translate-y-1 samsung-edge-glitter edge-surface-amber"
                 >
-                  <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#F59E0B] to-[#D97706] text-white shadow-sm flex items-center justify-center mb-2.5">
+                  <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#F59E0B] to-[#D97706] text-white shadow-sm flex items-center justify-center mb-3 transition-transform duration-300 group-hover:scale-110">
                     <RotateCcw className="w-4 h-4" />
                   </div>
-                  <div className="text-xs font-extrabold text-[#111827] group-hover:text-[#B45309]">
+                  <div className="text-[12.5px] font-extrabold text-[#111827] group-hover:text-[#B45309]">
                     {lang === 'bn' ? '৭ দিনে এক্সচেঞ্জ' : '7-Day Exchange'}
                   </div>
-                  <p className="text-[11px] text-[#475569] mt-0.5">
+                  <p className="text-[11px] text-[#475569] mt-0.5 leading-snug">
                     {lang === 'bn' ? 'সাইজ বা রিটার্ন সুবিধা' : 'Hassle-free returns'}
                   </p>
                 </Link>
 
                 <Link
                   href="/shipping-policy"
-                  className="group rounded-2xl p-4 transition-all hover:-translate-y-0.5 samsung-edge-glitter edge-surface-mint"
+                  className="group rounded-[20px] p-4 shadow-[0_2px_10px_-4px_rgba(17,24,39,0.08)] hover:shadow-[0_14px_24px_-12px_rgba(16,185,129,0.28)] transition-all duration-300 hover:-translate-y-1 samsung-edge-glitter edge-surface-mint"
                 >
-                  <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#10B981] to-[#0D9488] text-white shadow-sm flex items-center justify-center mb-2.5">
+                  <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#10B981] to-[#0D9488] text-white shadow-sm flex items-center justify-center mb-3 transition-transform duration-300 group-hover:scale-110">
                     <ShieldCheck className="w-4 h-4" />
                   </div>
-                  <div className="text-xs font-extrabold text-[#111827] group-hover:text-[#047857]">
+                  <div className="text-[12.5px] font-extrabold text-[#111827] group-hover:text-[#047857]">
                     {lang === 'bn' ? 'ডেলিভারি পলিসি' : 'Delivery Policy'}
                   </div>
-                  <p className="text-[11px] text-[#475569] mt-0.5">
+                  <p className="text-[11px] text-[#475569] mt-0.5 leading-snug">
                     {lang === 'bn' ? '২,৫০০+ এ ফ্রি ডেলিভারি' : 'Free shipping ৳2,500+'}
                   </p>
                 </Link>
 
                 <Link
                   href="/shop"
-                  className="group rounded-2xl p-4 transition-all hover:-translate-y-0.5 samsung-edge-glitter edge-surface-violet"
+                  className="group rounded-[20px] p-4 shadow-[0_2px_10px_-4px_rgba(17,24,39,0.08)] hover:shadow-[0_14px_24px_-12px_rgba(99,102,241,0.30)] transition-all duration-300 hover:-translate-y-1 samsung-edge-glitter edge-surface-violet"
                 >
-                  <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#6366F1] to-[#7C3AED] text-white shadow-sm flex items-center justify-center mb-2.5">
+                  <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#6366F1] to-[#7C3AED] text-white shadow-sm flex items-center justify-center mb-3 transition-transform duration-300 group-hover:scale-110">
                     <ShoppingBag className="w-4 h-4" />
                   </div>
-                  <div className="text-xs font-extrabold text-[#111827] group-hover:text-[#5B21B6]">
+                  <div className="text-[12.5px] font-extrabold text-[#111827] group-hover:text-[#5B21B6]">
                     {lang === 'bn' ? 'সব কালেকশন' : 'Browse Shop'}
                   </div>
-                  <p className="text-[11px] text-[#475569] mt-0.5">
+                  <p className="text-[11px] text-[#475569] mt-0.5 leading-snug">
                     {lang === 'bn' ? 'নারী, পুরুষ ও বাচ্চাদের' : 'All online arrivals'}
                   </p>
                 </Link>
@@ -1568,44 +1570,50 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
               ref={justDroppedSliderRef}
               className="flex overflow-x-auto snap-x snap-mandatory scroll-smooth no-scrollbar gap-3 pb-1 md:grid md:grid-cols-3 md:gap-3.5 md:overflow-visible md:pb-0"
             >
-              {droppedList.map((item) => {
+              {droppedList.map((item, dIdx) => {
                 const price = item.discountedPrice ?? item.originalPrice;
                 const firstVariant = item.variants.find((v) => v.isActive && v.stockQuantity > 0);
                 const itemTitle = lang === 'bn' && item.nameBn ? item.nameBn : item.name;
+                const miniSurfaces = [
+                  'edge-surface-rose',
+                  'edge-surface-amber',
+                  'edge-surface-mint',
+                ];
                 return (
                   <div
                     key={item.id}
-                    className="w-[58%] sm:w-[38%] md:w-auto shrink-0 snap-start relative bg-white text-[#111827] rounded-2xl p-2 flex flex-col justify-between group transition-transform duration-200 hover:-translate-y-1 samsung-edge-glitter"
+                    className={`w-[58%] sm:w-[38%] md:w-auto shrink-0 snap-start relative text-[#111827] rounded-[20px] p-2 flex flex-col justify-between group transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1.5 shadow-[0_8px_20px_-10px_rgba(0,0,0,0.35)] hover:shadow-[0_14px_26px_-10px_rgba(0,0,0,0.42)] samsung-edge-glitter ${miniSurfaces[dIdx % miniSurfaces.length]}`}
                   >
-                    <span className="absolute top-3 left-3 z-10 px-1.5 h-6 rounded-full bg-[#111827] text-[#F9C823] text-[9px] font-extrabold uppercase flex items-center justify-center shadow-xs">
+                    <span className="absolute top-3 left-3 z-10 px-2 h-5 rounded-md bg-[#111827] text-[#F9C823] text-[9px] font-extrabold uppercase tracking-wider flex items-center justify-center shadow-xs">
                       {lang === 'bn' ? 'নতুন' : 'NEW'}
                     </span>
                     <Link
                       href={`/products/${item.slug}`}
-                      className="block aspect-square rounded-xl overflow-hidden bg-[#FFF5F9]"
+                      className="block aspect-square rounded-[13px] overflow-hidden bg-white/70"
                     >
                       <img
                         src={item.mainImageUrl}
                         alt={itemTitle}
-                        className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-300"
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
                       />
                     </Link>
-                    <div className="pt-2 px-0.5 space-y-1">
+                    <div className="pt-2.5 px-1 pb-0.5 space-y-1.5">
                       <Link
                         href={`/products/${item.slug}`}
-                        className="block text-[11px] sm:text-xs font-bold text-[#111827] line-clamp-1 hover:text-[#D70F64]"
+                        className="block text-[11.5px] sm:text-xs font-extrabold text-[#111827] line-clamp-1 hover:text-[#D70F64] transition-colors"
                       >
                         {itemTitle}
                       </Link>
-                      <div className="flex items-center justify-between">
-                        <span className="text-[11px] sm:text-xs font-mono font-bold text-[#D70F64]">
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-[11.5px] sm:text-xs font-mono font-black text-[#D70F64] tabular-nums">
                           {formatBdt(price, lang)}
                         </span>
                         {firstVariant ? (
                           <button
                             type="button"
                             onClick={() => addToCart(item, firstVariant, 1)}
-                            className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#FFF5F9] text-[#D70F64] hover:bg-[#D70F64] hover:text-white transition-colors cursor-pointer active:scale-95"
+                            className="text-[10px] font-extrabold px-2.5 py-1 rounded-lg bg-[#111827] text-white hover:bg-[#D70F64] transition-colors cursor-pointer active:scale-95 shadow-2xs"
                             title={lang === 'bn' ? 'ব্যাগে যোগ করুন' : 'Quick add to bag'}
                           >
                             {lang === 'bn' ? '+ ব্যাগ' : '+ Bag'}
@@ -1714,8 +1722,11 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
               badge: 'bg-gradient-to-br from-[#0EA5E9] to-[#4F46E5] text-white',
             },
           ].map(({ Icon, title, desc, card, badge }) => (
-            <div key={title} className={`group flex items-center gap-3 rounded-2xl border ${card} px-3.5 py-3 shadow-2xs hover:shadow-sm transition-all`}>
-              <div className={`w-10 h-10 rounded-xl ${badge} flex items-center justify-center shrink-0 shadow-sm transition-transform duration-200 group-hover:scale-105`}>
+            <div
+              key={title}
+              className={`group flex items-center gap-3.5 rounded-[18px] border ${card} px-4 py-3.5 shadow-[0_2px_10px_-6px_rgba(17,24,39,0.1)] hover:shadow-[0_10px_22px_-12px_rgba(17,24,39,0.2)] hover:-translate-y-0.5 transition-all duration-200`}
+            >
+              <div className={`w-10 h-10 rounded-2xl ${badge} flex items-center justify-center shrink-0 shadow-sm transition-transform duration-300 group-hover:scale-110`}>
                 <Icon className="w-5 h-5" />
               </div>
               <div className="min-w-0">

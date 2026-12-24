@@ -1235,45 +1235,63 @@ export interface CardBorderTheme {
   accentHex: string;
   cardSurface: string;
   categoryBadge: string;
+  categoryText: string;
+  hoverShadow: string;
   ctaClass: string;
 }
 
 export const CARD_BORDER_PALETTE: readonly CardBorderTheme[] = [
   {
     id: 'sunny',
-    frameGradient: 'bg-gradient-to-b from-[#F9C823] via-[#FFD84D] to-[#F59E0B]',
+    frameGradient: 'bg-gradient-to-b from-[#FDE047] via-[#FBBF24] to-[#D97706]',
     softTint: 'bg-[#FFFBEB]',
-    accentHex: '#F9C823',
-    cardSurface: 'bg-gradient-to-b from-[#FFFDF2] via-[#FFF8E1] to-[#FEF3C7]/70 border border-[#FDE68A]/70',
+    accentHex: '#D97706',
+    cardSurface:
+      'bg-gradient-to-b from-[#FFFEF7] via-[#FFF9E6] to-[#FDE68A]/55 border border-[#FCD34D]/65',
     categoryBadge: 'bg-[#FEF3C7] text-[#92400E]',
-    ctaClass: 'bg-gradient-to-r from-[#D70F64] to-[#E11D48] hover:from-[#B80B54] hover:to-[#BE123C] text-white',
+    categoryText: 'text-[#B45309]',
+    hoverShadow: 'hover:shadow-[0_14px_30px_-10px_rgba(245,158,11,0.32)]',
+    ctaClass:
+      'bg-gradient-to-r from-[#D70F64] via-[#E11D48] to-[#EA580C] hover:from-[#B80B54] hover:via-[#BE123C] hover:to-[#C2410C] text-white',
   },
   {
     id: 'coral',
-    frameGradient: 'bg-gradient-to-b from-[#FF5C9D] via-[#F472B6] to-[#E21B70]',
+    frameGradient: 'bg-gradient-to-b from-[#FB7185] via-[#F472B6] to-[#D70F64]',
     softTint: 'bg-[#FFF5F9]',
-    accentHex: '#FF5C9D',
-    cardSurface: 'bg-gradient-to-b from-[#FFF8FB] via-[#FFF0F6] to-[#FCE7F3]/80 border border-[#FBCFE8]/80',
+    accentHex: '#D70F64',
+    cardSurface:
+      'bg-gradient-to-b from-[#FFFAFC] via-[#FFF0F6] to-[#FBCFE8]/60 border border-[#F9A8D4]/65',
     categoryBadge: 'bg-[#FCE7F3] text-[#BE185D]',
-    ctaClass: 'bg-gradient-to-r from-[#D70F64] to-[#DB2777] hover:from-[#B80B54] hover:to-[#9D174D] text-white',
+    categoryText: 'text-[#BE185D]',
+    hoverShadow: 'hover:shadow-[0_14px_30px_-10px_rgba(215,15,100,0.28)]',
+    ctaClass:
+      'bg-gradient-to-r from-[#D70F64] via-[#DB2777] to-[#9333EA] hover:from-[#B80B54] hover:via-[#9D174D] hover:to-[#7E22CE] text-white',
   },
   {
     id: 'crimson',
     frameGradient: 'bg-gradient-to-b from-[#38BDF8] via-[#60A5FA] to-[#6366F1]',
     softTint: 'bg-[#F0F9FF]',
-    accentHex: '#0EA5E9',
-    cardSurface: 'bg-gradient-to-b from-[#F5FBFF] via-[#EFF6FF] to-[#DBEAFE]/70 border border-[#BAE6FD]/80',
+    accentHex: '#0284C7',
+    cardSurface:
+      'bg-gradient-to-b from-[#F7FCFF] via-[#EFF6FF] to-[#BFDBFE]/55 border border-[#93C5FD]/65',
     categoryBadge: 'bg-[#E0F2FE] text-[#0369A1]',
-    ctaClass: 'bg-gradient-to-r from-[#0284C7] to-[#4F46E5] hover:from-[#0369A1] hover:to-[#4338CA] text-white',
+    categoryText: 'text-[#0369A1]',
+    hoverShadow: 'hover:shadow-[0_14px_30px_-10px_rgba(14,165,233,0.30)]',
+    ctaClass:
+      'bg-gradient-to-r from-[#0284C7] via-[#2563EB] to-[#4F46E5] hover:from-[#0369A1] hover:via-[#1D4ED8] hover:to-[#4338CA] text-white',
   },
   {
     id: 'blush',
     frameGradient: 'bg-gradient-to-b from-[#34D399] via-[#10B981] to-[#0D9488]',
     softTint: 'bg-[#ECFDF5]',
-    accentHex: '#10B981',
-    cardSurface: 'bg-gradient-to-b from-[#F4FEF9] via-[#ECFDF5] to-[#D1FAE5]/70 border border-[#A7F3D0]/80',
+    accentHex: '#047857',
+    cardSurface:
+      'bg-gradient-to-b from-[#F6FEFA] via-[#ECFDF5] to-[#A7F3D0]/55 border border-[#6EE7B7]/65',
     categoryBadge: 'bg-[#DCFCE7] text-[#047857]',
-    ctaClass: 'bg-gradient-to-r from-[#059669] to-[#0D9488] hover:from-[#047857] hover:to-[#0F766E] text-white',
+    categoryText: 'text-[#047857]',
+    hoverShadow: 'hover:shadow-[0_14px_30px_-10px_rgba(16,185,129,0.28)]',
+    ctaClass:
+      'bg-gradient-to-r from-[#059669] via-[#0D9488] to-[#0284C7] hover:from-[#047857] hover:via-[#0F766E] hover:to-[#0369A1] text-white',
   },
 ] as const;
 

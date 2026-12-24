@@ -5,6 +5,7 @@ import type { Metadata } from 'next';
 export const metadata: Metadata = {
   title: 'Privacy Policy | STYLEORA Bangladesh',
   description: 'How STYLEORA protects your order, account, and payment privacy across Bangladesh.',
+  keywords: ['STYLEORA privacy policy', 'secure shopping Bangladesh', 'data protection BD'],
   alternates: { canonical: '/privacy-policy' },
   openGraph: {
     title: 'Privacy Policy | STYLEORA Bangladesh',

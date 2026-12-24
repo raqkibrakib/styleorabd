@@ -79,52 +79,78 @@ export function ProductCard({
     window.setTimeout(() => setJustAdded(false), 1200);
   };
 
+  const [imgFailed, setImgFailed] = useState(false);
+  const savingsAmount =
+    product.discountedPrice && product.discountedPrice < product.originalPrice
+      ? product.originalPrice - product.discountedPrice
+      : 0;
+  const isLowStock = totalStock > 0 && totalStock <= 5;
   const hasSecondImage = Boolean(secondImage && secondImage !== product.mainImageUrl);
 
   return (
     <>
       <article
         data-testid="product-card"
-        className={`group flex flex-col rounded-2xl p-2 ${theme.cardSurface} shadow-xs hover:shadow-md transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1`}
+        className={`group relative flex flex-col rounded-[20px] p-2 ${theme.cardSurface} shadow-[0_2px_10px_-4px_rgba(17,24,39,0.08)] ${theme.hoverShadow} transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] hover:-translate-y-1.5`}
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
       >
+        {/* Subtle inner specular edge for jewel-like finish */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-3 top-0 h-px bg-gradient-to-r from-transparent via-white/90 to-transparent rounded-full"
+        />
+
         {/* Luminous pearl-prism border strictly around the product image */}
         <div
-          className={`rounded-2xl p-[2px] ${
+          className={`rounded-[15px] p-[2px] ${
             edgeGlitter
               ? 'samsung-edge-glitter-frame'
               : `${theme.frameGradient} shadow-xs group-hover:shadow-lg`
           } transition-shadow duration-300`}
         >
-          <div className={`relative aspect-square w-full overflow-hidden rounded-[14px] ${theme.softTint}`}>
+          <div className={`relative aspect-square w-full overflow-hidden rounded-[13px] ${theme.softTint}`}>
             <Link href={`/products/${product.slug}`} className="block relative w-full h-full">
-              <img
-                src={product.mainImageUrl}
-                alt={title}
-                referrerPolicy="no-referrer"
-                className={`w-full h-full object-cover object-top transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.05] ${
-                  hovered && hasSecondImage ? 'opacity-0' : 'opacity-100'
-                }`}
+              {imgFailed ? (
+                <div className={`w-full h-full flex flex-col items-center justify-center p-4 text-center ${theme.softTint}`}>
+                  <ShoppingBag className={`w-7 h-7 mb-1.5 opacity-60 ${theme.categoryText}`} />
+                  <span className="text-[11px] font-bold text-[#334155] line-clamp-2">{title}</span>
+                </div>
+              ) : (
+                <>
+                  <img
+                    src={product.mainImageUrl}
+                    alt={title}
+                    referrerPolicy="no-referrer"
+                    onError={() => setImgFailed(true)}
+                    className={`w-full h-full object-cover object-top transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.06] ${
+                      hovered && hasSecondImage ? 'opacity-0' : 'opacity-100'
+                    }`}
+                  />
+                  {hasSecondImage ? (
+                    <img
+                      src={secondImage}
+                      alt={title}
+                      referrerPolicy="no-referrer"
+                      className={`absolute inset-0 w-full h-full object-cover object-top transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.06] ${
+                        hovered ? 'opacity-100' : 'opacity-0'
+                      }`}
+                    />
+                  ) : null}
+                </>
+              )}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-black/15 via-black/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300"
               />
-              {hasSecondImage ? (
-                <img
-                  src={secondImage}
-                  alt={title}
-                  referrerPolicy="no-referrer"
-                  className={`absolute inset-0 w-full h-full object-cover object-top transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.05] ${
-                    hovered ? 'opacity-100' : 'opacity-0'
-                  }`}
-                />
-              ) : null}
             </Link>
 
             {product.discountPercentage > 0 ? (
-              <span className="absolute top-2 left-2 bg-[#D70F64] text-white px-2 h-6 inline-flex items-center rounded-full text-[10px] font-mono font-bold shadow-xs">
+              <span className="absolute top-2 left-2 bg-[#D70F64] text-white px-2 h-6 inline-flex items-center rounded-lg text-[10px] font-mono font-extrabold tracking-tight shadow-sm tabular-nums">
                 -{lang === 'bn' ? toBengaliDigits(product.discountPercentage) : product.discountPercentage}%
               </span>
             ) : product.isNewArrival ? (
-              <span className="absolute top-2 left-2 bg-[#111827] text-[#F9C823] px-2 h-6 inline-flex items-center rounded-full text-[9px] font-bold uppercase tracking-wide shadow-xs">
+              <span className="absolute top-2 left-2 bg-[#111827] text-[#F9C823] px-2 h-6 inline-flex items-center rounded-lg text-[9.5px] font-extrabold uppercase tracking-wider shadow-sm">
                 {lang === 'bn' ? 'নতুন' : 'NEW'}
               </span>
             ) : null}
@@ -134,7 +160,7 @@ export function ProductCard({
                 type="button"
                 onClick={() => void toggleWishlist(product.id)}
                 aria-label={lang === 'bn' ? 'উইশলিস্টে রাখুন' : 'Save to wishlist'}
-                className="p-1.5 rounded-full bg-white/95 hover:bg-[#FFF5F9] text-[#111827] shadow-sm cursor-pointer transition-transform duration-200 hover:scale-110 active:scale-90"
+                className="p-1.5 rounded-full bg-white/95 backdrop-blur-xs hover:bg-[#FFF5F9] text-[#111827] shadow-sm border border-white/70 cursor-pointer transition-all duration-200 hover:scale-110 active:scale-90"
               >
                 <Heart
                   className={`w-3.5 h-3.5 transition-transform duration-200 ${
@@ -149,7 +175,7 @@ export function ProductCard({
                   setQuickViewOpen(true);
                 }}
                 aria-label={lang === 'bn' ? `দ্রুত দেখুন: ${title}` : `Quick view ${product.name}`}
-                className="p-1.5 rounded-full bg-white/95 hover:bg-[#FFF5F9] text-[#111827] shadow-sm cursor-pointer transition-all duration-200 hover:scale-110 active:scale-90"
+                className="p-1.5 rounded-full bg-white/95 backdrop-blur-xs hover:bg-[#FFF5F9] text-[#111827] shadow-sm border border-white/70 cursor-pointer transition-all duration-200 hover:scale-110 active:scale-90"
                 title={lang === 'bn' ? 'দ্রুত প্রিভিউ' : 'Quick View'}
               >
                 <Eye className="w-3.5 h-3.5" />
@@ -157,22 +183,28 @@ export function ProductCard({
             </div>
 
             {activeVariants.length === 0 ? (
-              <div className="absolute inset-x-0 bottom-0 bg-[#111827]/85 py-1 text-center text-[10px] font-bold uppercase tracking-wider text-white">
+              <div className="absolute inset-x-0 bottom-0 bg-[#111827]/85 backdrop-blur-xs py-1.5 text-center text-[10px] font-bold uppercase tracking-wider text-white">
                 {lang === 'bn' ? 'স্টক শেষ' : 'Sold Out'}
+              </div>
+            ) : isLowStock ? (
+              <div className="absolute left-2 bottom-2 bg-[#111827]/82 backdrop-blur-xs text-[#FDE68A] px-2 py-0.5 rounded-md text-[10px] font-bold tabular-nums shadow-xs">
+                {lang === 'bn'
+                  ? `মাত্র ${toBengaliDigits(totalStock)}টি বাকি`
+                  : `Only ${totalStock} left`}
               </div>
             ) : null}
           </div>
         </div>
 
         {/* Cohesive tinted details below image */}
-        <div className="px-1 pt-2.5 pb-1 space-y-2 flex-1 flex flex-col justify-between">
-          <div>
-            <div className="flex items-center justify-between gap-1 text-[10px]">
-              <span className={`font-bold px-2 py-0.5 rounded-full truncate ${theme.categoryBadge}`}>
+        <div className="px-1.5 pt-3 pb-1 space-y-2 flex-1 flex flex-col justify-between">
+          <div className="space-y-1">
+            <div className="flex items-center justify-between gap-2 text-[10.5px]">
+              <span className={`font-extrabold uppercase tracking-[0.06em] truncate ${theme.categoryText}`}>
                 {getCategoryLabel(product.categorySlug, lang, product.categoryName)}
               </span>
-              <span className="inline-flex items-center gap-0.5 font-mono text-[#475569] shrink-0 tabular-nums">
-                <Star className="w-2.5 h-2.5 fill-[#F9C823] text-[#F9C823]" />
+              <span className="inline-flex items-center gap-0.5 font-mono text-[#334155] font-semibold shrink-0 tabular-nums">
+                <Star className="w-3 h-3 fill-[#F59E0B] text-[#F59E0B]" />
                 {lang === 'bn'
                   ? toBengaliDigits(product.ratingAvg.toFixed(1))
                   : product.ratingAvg.toFixed(1)}
@@ -181,24 +213,24 @@ export function ProductCard({
 
             <Link
               href={`/products/${product.slug}`}
-              className="block text-[13px] font-bold text-[#111827] hover:text-[#D70F64] line-clamp-1 mt-0.5 leading-snug"
+              className="block text-[13.5px] font-extrabold text-[#111827] hover:text-[#D70F64] transition-colors line-clamp-1 leading-snug"
             >
               {title}
             </Link>
 
-            <div className="flex items-center justify-between gap-1 mt-1">
-              <div className="flex items-baseline gap-1 font-mono tabular-nums">
-                <span className="text-[13px] font-extrabold text-[#111827]">
+            <div className="flex items-center justify-between gap-1.5 pt-0.5">
+              <div className="flex items-baseline gap-1.5 font-mono tabular-nums min-w-0">
+                <span className="text-[14px] font-black text-[#111827] tracking-tight">
                   {formatBdt(effectivePrice, lang)}
                 </span>
-                {product.discountedPrice && product.discountedPrice < product.originalPrice ? (
-                  <span className="text-[10px] text-[#64748B] line-through">
+                {savingsAmount > 0 ? (
+                  <span className="text-[10.5px] text-[#64748B] line-through truncate">
                     {formatBdt(product.originalPrice, lang)}
                   </span>
                 ) : null}
               </div>
 
-              <div className="flex items-center gap-1 shrink-0">
+              <div className="flex items-center gap-1.5 shrink-0">
                 {uniqueColors.slice(0, 3).map(([name, hex]) => (
                   <button
                     key={name}
@@ -206,10 +238,10 @@ export function ProductCard({
                     onClick={() => setSelectedColor(name)}
                     aria-label={`${name} color`}
                     title={name}
-                    className={`w-2.5 h-2.5 rounded-full border cursor-pointer ${
+                    className={`w-3 h-3 rounded-full border border-white shadow-xs cursor-pointer transition-all duration-150 ${
                       currentColor === name
-                        ? 'border-[#111827] scale-125'
-                        : 'border-[#CBD5E1]'
+                        ? 'ring-2 ring-[#111827] scale-110'
+                        : 'ring-1 ring-[#CBD5E1] hover:ring-[#64748B]'
                     }`}
                     style={{ backgroundColor: hex }}
                   />
@@ -218,7 +250,7 @@ export function ProductCard({
             </div>
           </div>
 
-          <div className="space-y-1.5 pt-0.5">
+          <div className="space-y-2 pt-1.5 border-t border-black/6">
             {availableSizes.length > 0 ? (
               <div className="flex items-center justify-between gap-1">
                 <div className="flex items-center gap-1 flex-wrap">
@@ -229,10 +261,10 @@ export function ProductCard({
                         key={sz}
                         type="button"
                         onClick={() => setSelectedSize(sz)}
-                        className={`px-1.5 py-0.5 rounded-md text-[10px] font-mono font-bold border transition-colors cursor-pointer ${
+                        className={`min-w-[26px] px-1.5 py-0.5 rounded-lg text-[10px] font-mono font-bold border transition-all duration-150 cursor-pointer ${
                           active
-                            ? 'bg-[#111827] text-white border-[#111827]'
-                            : 'bg-white text-[#475569] border-[#E2D8DD] hover:border-[#D70F64]'
+                            ? 'bg-[#111827] text-white border-[#111827] shadow-2xs'
+                            : 'bg-white/90 text-[#334155] border-black/10 hover:border-[#D70F64] hover:text-[#D70F64]'
                         }`}
                       >
                         {sz}
@@ -240,7 +272,7 @@ export function ProductCard({
                     );
                   })}
                 </div>
-                <span className="text-[10px] font-mono text-[#64748B] shrink-0 tabular-nums">
+                <span className="text-[10px] font-mono font-semibold text-[#64748B] shrink-0 tabular-nums">
                   {lang === 'bn' ? `${toBengaliDigits(totalStock)}টি` : `${totalStock}`}
                 </span>
               </div>
@@ -256,12 +288,16 @@ export function ProductCard({
                   ? `কার্টে যোগ করুন: ${title}`
                   : `Add to Cart: ${product.name}`
               }
-              className={`w-full rounded-xl py-2 px-2.5 text-[11px] font-bold inline-flex items-center justify-center gap-1.5 transition-all duration-200 cursor-pointer active:scale-[0.97] disabled:opacity-50 disabled:cursor-not-allowed ${
+              className={`relative overflow-hidden w-full rounded-xl py-2.5 px-3 text-[11px] font-extrabold tracking-wide inline-flex items-center justify-center gap-1.5 transition-all duration-200 cursor-pointer active:scale-[0.97] disabled:opacity-50 disabled:cursor-not-allowed ${
                 justAdded
-                  ? 'bg-emerald-600 text-white animate-pop'
-                  : `${theme.ctaClass} shadow-xs hover:shadow-md`
+                  ? 'bg-emerald-600 text-white animate-pop shadow-sm'
+                  : `${theme.ctaClass} shadow-sm hover:shadow-md`
               }`}
             >
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 top-0 h-px bg-white/35"
+              />
               {justAdded ? (
                 <>
                   <Check className="w-3.5 h-3.5 shrink-0" />

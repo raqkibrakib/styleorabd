@@ -3,10 +3,13 @@ import assert from 'node:assert/strict';
 import {
   buildIndexNowPayload,
   computeSeoAudit,
+  DEFAULT_SEO_KEYWORDS,
+  parseSeoKeywords,
   sanitizeGa4Id,
   sanitizeGtmId,
   sanitizeIndexNowKey,
   sanitizeMetaPixelId,
+  sanitizeSeoKeywords,
   sanitizeVerificationToken,
 } from './seo-integrations';
 import type { Product } from '@/types/fashion';
@@ -79,4 +82,13 @@ test('buildIndexNowPayload deduplicates URLs and points keyLocation to /api/seo/
     'https://styleorabd.vercel.app/shop',
     'https://styleorabd.vercel.app/panjabi',
   ]);
+});
+
+test('parseSeoKeywords and sanitizeSeoKeywords deduplicate, strip angle brackets, and preserve Bangla', () => {
+  assert.deepEqual(
+    parseSeoKeywords('STYLEORA, styleora, পাঞ্জাবি ঢাকা, <script>fashion'),
+    ['STYLEORA', 'পাঞ্জাবি ঢাকা', 'scriptfashion']
+  );
+  assert.equal(sanitizeSeoKeywords('  Panjabi Dhaka , panjabi dhaka , টি-শার্ট  '), 'Panjabi Dhaka, টি-শার্ট');
+  assert.deepEqual(parseSeoKeywords('   '), DEFAULT_SEO_KEYWORDS);
 });

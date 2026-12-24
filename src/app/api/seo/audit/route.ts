@@ -34,6 +34,7 @@ export async function GET(req: NextRequest) {
     settings: {
       seoTitle: db.settings.seoTitle || '',
       seoDescription: db.settings.seoDescription || '',
+      seoKeywords: db.settings.seoKeywords || '',
       googleVerificationCode: db.settings.googleVerificationCode || '',
       bingVerificationCode: db.settings.bingVerificationCode || '',
       yandexVerificationCode: db.settings.yandexVerificationCode || '',

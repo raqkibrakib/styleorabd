@@ -5,6 +5,7 @@ import type { Metadata } from 'next';
 export const metadata: Metadata = {
   title: 'Shipping Policy | STYLEORA Bangladesh',
   description: 'Fast 24–48H Dhaka Metro delivery and nationwide shipping across all 64 districts of Bangladesh.',
+  keywords: ['STYLEORA shipping', 'Dhaka delivery charge', '64 districts delivery Bangladesh', 'ডেলিভারি চার্জ'],
   alternates: { canonical: '/shipping-policy' },
   openGraph: {
     title: 'Shipping Policy | STYLEORA Bangladesh',

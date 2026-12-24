@@ -7,6 +7,7 @@ import {
   sanitizeGa4Id,
   sanitizeGtmId,
   sanitizeMetaPixelId,
+  sanitizeSeoKeywords,
   sanitizeVerificationToken,
 } from '@/lib/seo-integrations';
 import type { UserRole } from '@/types/fashion';
@@ -341,6 +342,9 @@ async function handleManagePost(req: NextRequest) {
       if (typeof s.autoAssignDelivery === 'boolean') db.settings.autoAssignDelivery = s.autoAssignDelivery;
       if (typeof s.seoTitle === 'string') db.settings.seoTitle = s.seoTitle.trim().slice(0, 120);
       if (typeof s.seoDescription === 'string') db.settings.seoDescription = s.seoDescription.trim().slice(0, 320);
+      if (typeof s.seoKeywords === 'string') {
+        db.settings.seoKeywords = sanitizeSeoKeywords(s.seoKeywords);
+      }
       if (typeof s.googleVerificationCode === 'string') {
         const raw = s.googleVerificationCode.trim();
         const sanitized = sanitizeVerificationToken(raw);

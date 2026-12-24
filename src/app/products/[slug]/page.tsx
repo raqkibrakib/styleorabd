@@ -36,9 +36,28 @@ export async function generateMetadata({
   const canonicalUrl = absoluteUrl(`/products/${product.slug}`, siteUrl);
   const imageUrl = absoluteUrl(product.mainImageUrl, siteUrl);
 
+  const productKeywords = Array.from(
+    new Set(
+      [
+        product.name,
+        product.categoryName,
+        product.audience ? `${product.audience} fashion Bangladesh` : '',
+        product.material || '',
+        `${product.name} price in Bangladesh`,
+        `buy ${product.name} Dhaka`,
+        product.brand || 'STYLEORA',
+        'STYLEORA Bangladesh',
+        'Cash on Delivery Bangladesh',
+      ]
+        .map((k) => k.trim())
+        .filter(Boolean)
+    )
+  );
+
   return {
     title,
     description,
+    keywords: productKeywords,
     alternates: {
       canonical: canonicalUrl,
     },

@@ -23,6 +23,7 @@ import type { SeoAuditResult } from '@/lib/seo-integrations';
 interface SeoFormState {
   seoTitle: string;
   seoDescription: string;
+  seoKeywords: string;
   googleVerificationCode: string;
   bingVerificationCode: string;
   yandexVerificationCode: string;
@@ -58,6 +59,7 @@ interface SeoAuditPayload {
 const EMPTY_FORM: SeoFormState = {
   seoTitle: '',
   seoDescription: '',
+  seoKeywords: '',
   googleVerificationCode: '',
   bingVerificationCode: '',
   yandexVerificationCode: '',
@@ -116,6 +118,7 @@ export function AdminSeoPanel({
           settings: {
             seoTitle: form.seoTitle,
             seoDescription: form.seoDescription,
+            seoKeywords: form.seoKeywords,
             googleVerificationCode: form.googleVerificationCode,
             bingVerificationCode: form.bingVerificationCode,
             yandexVerificationCode: form.yandexVerificationCode,
@@ -449,6 +452,39 @@ export function AdminSeoPanel({
               className="w-full rounded-2xl border border-[#E5E7EB] bg-[#FAFAFA] px-4 py-2.5 text-sm text-[#111827] focus:border-[#D70F64] focus:bg-white focus:outline-none"
             />
           </div>
+        </div>
+
+        <div className="space-y-1.5">
+          <div className="flex items-center justify-between text-xs font-bold text-[#111827]">
+            <label htmlFor="seo-keywords">
+              {lang === 'bn'
+                ? 'SEO কীওয়ার্ড ট্যাগ (কমা দিয়ে আলাদা করুন)'
+                : 'SEO Keyword Tags (comma-separated)'}
+            </label>
+            <span className="font-mono text-[#6B7280]">
+              {
+                form.seoKeywords
+                  .split(/[,\n;|]+/)
+                  .map((k) => k.trim())
+                  .filter(Boolean).length
+              }
+              /40 {lang === 'bn' ? 'ট্যাগ' : 'tags'}
+            </span>
+          </div>
+          <textarea
+            id="seo-keywords"
+            rows={2}
+            value={form.seoKeywords}
+            onChange={(e) => setForm((prev) => ({ ...prev, seoKeywords: e.target.value }))}
+            maxLength={1200}
+            placeholder="STYLEORA, fashion store Bangladesh, Panjabi Dhaka, অনলাইন ফ্যাশন শপ বাংলাদেশ..."
+            className="w-full rounded-2xl border border-[#E5E7EB] bg-[#FAFAFA] px-4 py-2.5 text-xs font-medium text-[#111827] focus:border-[#D70F64] focus:bg-white focus:outline-none"
+          />
+          <p className="text-[11px] text-[#6B7280]">
+            {lang === 'bn'
+              ? 'হোমপেজের <meta name="keywords"> ট্যাগে বাংলা ও ইংরেজি কীওয়ার্ড স্বয়ংক্রিয়ভাবে যুক্ত হবে।'
+              : 'Automatically rendered in the <meta name="keywords"> tag for bilingual English and Bangla discovery.'}
+          </p>
         </div>
 
         {/* Search Console Verification */}

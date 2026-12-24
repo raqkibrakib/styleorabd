@@ -22,7 +22,7 @@ import {
   buildWebSiteJsonLd,
   getSiteUrl,
 } from '@/lib/seo';
-import { resolveEffectiveSeoConfig } from '@/lib/seo-integrations';
+import { parseSeoKeywords, resolveEffectiveSeoConfig } from '@/lib/seo-integrations';
 import { getStoreDb } from '@/lib/server/store';
 
 export const dynamic = 'force-dynamic';
@@ -85,17 +85,7 @@ export async function generateMetadata(): Promise<Metadata> {
       template: '%s',
     },
     description,
-    keywords: [
-      'STYLEORA',
-      'fashion store Bangladesh',
-      'online clothing shop Dhaka',
-      'Panjabi Bangladesh',
-      'menswear Dhaka',
-      'womenswear Bangladesh',
-      'kids wear Bangladesh',
-      'অনলাইন ফ্যাশন শপ বাংলাদেশ',
-      'পাঞ্জাবি ঢাকা',
-    ],
+    keywords: parseSeoKeywords(settings?.seoKeywords),
     alternates: {
       canonical: '/',
     },

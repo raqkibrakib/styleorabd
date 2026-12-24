@@ -381,6 +381,7 @@ export interface StoreSettings {
   autoAssignDelivery: boolean;
   seoTitle: string;
   seoDescription: string;
+  seoKeywords?: string;
   googleVerificationCode?: string;
   bingVerificationCode?: string;
   yandexVerificationCode?: string;

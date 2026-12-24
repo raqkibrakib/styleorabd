@@ -6,6 +6,7 @@ import type { Metadata } from 'next';
 export const metadata: Metadata = {
   title: 'About Us | STYLEORA Bangladesh',
   description: 'Learn about STYLEORA Dhaka Atelier — contemporary apparel crafted in Bangladesh.',
+  keywords: ['About STYLEORA', 'Dhaka fashion brand', 'Bangladeshi apparel atelier', 'স্টাইলোরা বাংলাদেশ'],
   alternates: { canonical: '/about' },
   openGraph: {
     title: 'About Us | STYLEORA Bangladesh',

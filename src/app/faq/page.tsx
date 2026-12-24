@@ -43,6 +43,14 @@ export async function generateMetadata(): Promise<Metadata> {
   return {
     title,
     description,
+    keywords: [
+      'STYLEORA FAQ',
+      'Bangladesh delivery time',
+      'bKash Nagad COD payment',
+      'return exchange policy Dhaka',
+      'order tracking STYLEORA',
+      'স্টাইলোরা প্রশ্নোত্তর',
+    ],
     alternates: { canonical: canonicalUrl },
     openGraph: {
       title,

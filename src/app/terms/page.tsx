@@ -5,6 +5,7 @@ import type { Metadata } from 'next';
 export const metadata: Metadata = {
   title: 'Terms & Conditions | STYLEORA Bangladesh',
   description: 'Terms and conditions for shopping, payments, delivery, and promotions at STYLEORA Bangladesh.',
+  keywords: ['STYLEORA terms', 'online shopping terms Bangladesh', 'terms and conditions BD'],
   alternates: { canonical: '/terms' },
   openGraph: {
     title: 'Terms & Conditions | STYLEORA Bangladesh',

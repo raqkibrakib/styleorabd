@@ -5,6 +5,7 @@ import type { Metadata } from 'next';
 export const metadata: Metadata = {
   title: 'Return & Refund Policy | STYLEORA Bangladesh',
   description: 'Easy 7-day size exchange and refund policy across Bangladesh for unworn STYLEORA garments.',
+  keywords: ['STYLEORA return policy', 'refund policy Bangladesh', 'size exchange Dhaka', 'রিটার্ন পলিসি'],
   alternates: { canonical: '/return-policy' },
   openGraph: {
     title: 'Return & Refund Policy | STYLEORA Bangladesh',

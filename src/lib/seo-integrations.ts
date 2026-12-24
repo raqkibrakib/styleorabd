@@ -30,6 +30,55 @@ const META_PIXEL_REGEX = /^\d{10,18}$/;
 const VERIFY_TOKEN_REGEX = /^[A-Za-z0-9._-]{8,128}$/;
 const INDEXNOW_KEY_REGEX = /^[A-Za-z0-9-]{8,128}$/;
 
+export const DEFAULT_SEO_KEYWORDS: string[] = [
+  'STYLEORA',
+  'fashion store Bangladesh',
+  'online clothing shop Dhaka',
+  'Panjabi Bangladesh',
+  'menswear Dhaka',
+  'womenswear Bangladesh',
+  'kids wear Bangladesh',
+  't-shirt Bangladesh',
+  'shirt Dhaka',
+  'jeans pants Bangladesh',
+  'hoodie jacket Bangladesh',
+  'cash on delivery fashion BD',
+  'অনলাইন ফ্যাশন শপ বাংলাদেশ',
+  'পাঞ্জাবি ঢাকা',
+  'ছেলেদের পোশাক',
+  'মেয়েদের পোশাক',
+  'বাচ্চাদের পোশাক',
+  'স্টাইলোরা',
+];
+
+export function parseSeoKeywords(raw: unknown): string[] {
+  if (typeof raw !== 'string') return [...DEFAULT_SEO_KEYWORDS];
+  const parts = raw
+    .split(/[,\n;|]+/)
+    .map((item) => item.replace(/[<>]/g, '').trim().slice(0, 80))
+    .filter(Boolean);
+
+  const seen = new Set<string>();
+  const unique: string[] = [];
+  for (const part of parts) {
+    const key = part.toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      unique.push(part);
+    }
+    if (unique.length >= 40) break;
+  }
+
+  return unique.length > 0 ? unique : [...DEFAULT_SEO_KEYWORDS];
+}
+
+export function sanitizeSeoKeywords(raw: unknown): string {
+  if (typeof raw !== 'string') return '';
+  const trimmed = raw.trim();
+  if (!trimmed) return '';
+  return parseSeoKeywords(trimmed).join(', ').slice(0, 1200);
+}
+
 /**
  * Extracts and validates a search-console verification token.
  * Accepts either the raw token or a full <meta name="..." content="..."> tag.

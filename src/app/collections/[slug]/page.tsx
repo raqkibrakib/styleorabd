@@ -107,9 +107,20 @@ export async function generateMetadata({
   const description = truncateMetaDescription(meta.subtitle);
   const canonicalUrl = absoluteUrl(getCollectionPath(slug), siteUrl);
 
+  const slugLabel = slug.replace(/-/g, ' ');
   return {
     title,
     description,
+    keywords: [
+      meta.title,
+      `${slugLabel} Bangladesh`,
+      `${slugLabel} online Dhaka`,
+      `buy ${slugLabel} BD`,
+      'STYLEORA',
+      'fashion store Bangladesh',
+      'bKash Nagad COD fashion',
+      'অনলাইন ফ্যাশন বাংলাদেশ',
+    ],
     alternates: {
       canonical: canonicalUrl,
     },
