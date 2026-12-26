@@ -1244,12 +1244,12 @@ export const CARD_BORDER_PALETTE: readonly CardBorderTheme[] = [
   {
     id: 'sunny',
     frameGradient: 'bg-gradient-to-b from-[#FDE047] via-[#FBBF24] to-[#D97706]',
-    softTint: 'bg-[#FFFBEB]',
+    softTint: 'bg-[#FFFBEB] dark:bg-[#1E1911]',
     accentHex: '#D97706',
     cardSurface:
-      'bg-gradient-to-b from-[#FFFEF7] via-[#FFF9E6] to-[#FDE68A]/55 border border-[#FCD34D]/65',
-    categoryBadge: 'bg-[#FEF3C7] text-[#92400E]',
-    categoryText: 'text-[#B45309]',
+      'bg-gradient-to-b from-[#FFFEF7] via-[#FFF9E6] to-[#FDE68A]/55 border border-[#FCD34D]/65 dark:from-[#211B11] dark:via-[#1B1712] dark:to-[#291F11] dark:border-[#92400E]/45',
+    categoryBadge: 'bg-[#FEF3C7] text-[#92400E] dark:bg-[#451A03]/70 dark:text-[#FDE68A]',
+    categoryText: 'text-[#B45309] dark:text-[#FBBF24]',
     hoverShadow: 'hover:shadow-[0_14px_30px_-10px_rgba(245,158,11,0.32)]',
     ctaClass:
       'bg-gradient-to-r from-[#D70F64] via-[#E11D48] to-[#EA580C] hover:from-[#B80B54] hover:via-[#BE123C] hover:to-[#C2410C] text-white',
@@ -1257,12 +1257,12 @@ export const CARD_BORDER_PALETTE: readonly CardBorderTheme[] = [
   {
     id: 'coral',
     frameGradient: 'bg-gradient-to-b from-[#FB7185] via-[#F472B6] to-[#D70F64]',
-    softTint: 'bg-[#FFF5F9]',
+    softTint: 'bg-[#FFF5F9] dark:bg-[#231422]',
     accentHex: '#D70F64',
     cardSurface:
-      'bg-gradient-to-b from-[#FFFAFC] via-[#FFF0F6] to-[#FBCFE8]/60 border border-[#F9A8D4]/65',
-    categoryBadge: 'bg-[#FCE7F3] text-[#BE185D]',
-    categoryText: 'text-[#BE185D]',
+      'bg-gradient-to-b from-[#FFFAFC] via-[#FFF0F6] to-[#FBCFE8]/60 border border-[#F9A8D4]/65 dark:from-[#261423] dark:via-[#1D1320] dark:to-[#2B1426] dark:border-[#9D174D]/45',
+    categoryBadge: 'bg-[#FCE7F3] text-[#BE185D] dark:bg-[#500724]/70 dark:text-[#FBCFE8]',
+    categoryText: 'text-[#BE185D] dark:text-[#F472B6]',
     hoverShadow: 'hover:shadow-[0_14px_30px_-10px_rgba(215,15,100,0.28)]',
     ctaClass:
       'bg-gradient-to-r from-[#D70F64] via-[#DB2777] to-[#9333EA] hover:from-[#B80B54] hover:via-[#9D174D] hover:to-[#7E22CE] text-white',
@@ -1270,12 +1270,12 @@ export const CARD_BORDER_PALETTE: readonly CardBorderTheme[] = [
   {
     id: 'crimson',
     frameGradient: 'bg-gradient-to-b from-[#38BDF8] via-[#60A5FA] to-[#6366F1]',
-    softTint: 'bg-[#F0F9FF]',
+    softTint: 'bg-[#F0F9FF] dark:bg-[#101C2C]',
     accentHex: '#0284C7',
     cardSurface:
-      'bg-gradient-to-b from-[#F7FCFF] via-[#EFF6FF] to-[#BFDBFE]/55 border border-[#93C5FD]/65',
-    categoryBadge: 'bg-[#E0F2FE] text-[#0369A1]',
-    categoryText: 'text-[#0369A1]',
+      'bg-gradient-to-b from-[#F7FCFF] via-[#EFF6FF] to-[#BFDBFE]/55 border border-[#93C5FD]/65 dark:from-[#122033] dark:via-[#10192A] dark:to-[#132238] dark:border-[#0369A1]/45',
+    categoryBadge: 'bg-[#E0F2FE] text-[#0369A1] dark:bg-[#082F49]/70 dark:text-[#BAE6FD]',
+    categoryText: 'text-[#0369A1] dark:text-[#38BDF8]',
     hoverShadow: 'hover:shadow-[0_14px_30px_-10px_rgba(14,165,233,0.30)]',
     ctaClass:
       'bg-gradient-to-r from-[#0284C7] via-[#2563EB] to-[#4F46E5] hover:from-[#0369A1] hover:via-[#1D4ED8] hover:to-[#4338CA] text-white',
@@ -1283,12 +1283,12 @@ export const CARD_BORDER_PALETTE: readonly CardBorderTheme[] = [
   {
     id: 'blush',
     frameGradient: 'bg-gradient-to-b from-[#34D399] via-[#10B981] to-[#0D9488]',
-    softTint: 'bg-[#ECFDF5]',
+    softTint: 'bg-[#ECFDF5] dark:bg-[#0F221D]',
     accentHex: '#047857',
     cardSurface:
-      'bg-gradient-to-b from-[#F6FEFA] via-[#ECFDF5] to-[#A7F3D0]/55 border border-[#6EE7B7]/65',
-    categoryBadge: 'bg-[#DCFCE7] text-[#047857]',
-    categoryText: 'text-[#047857]',
+      'bg-gradient-to-b from-[#F6FEFA] via-[#ECFDF5] to-[#A7F3D0]/55 border border-[#6EE7B7]/65 dark:from-[#10241F] dark:via-[#0F1B1A] dark:to-[#122923] dark:border-[#047857]/45',
+    categoryBadge: 'bg-[#DCFCE7] text-[#047857] dark:bg-[#022C22]/70 dark:text-[#A7F3D0]',
+    categoryText: 'text-[#047857] dark:text-[#34D399]',
     hoverShadow: 'hover:shadow-[0_14px_30px_-10px_rgba(16,185,129,0.28)]',
     ctaClass:
       'bg-gradient-to-r from-[#059669] via-[#0D9488] to-[#0284C7] hover:from-[#047857] hover:via-[#0F766E] hover:to-[#0369A1] text-white',

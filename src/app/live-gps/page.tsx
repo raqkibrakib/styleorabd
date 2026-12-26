@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
 import {
   AlertCircle,
   ArrowLeft,
@@ -31,6 +30,8 @@ interface LockedCoords {
 export default function LiveGpsPage() {
   const { lang, setDeliveryLocation } = useStore();
   const [token, setToken] = useState('');
+  const [returnTo, setReturnTo] = useState('/#delivery-map-section');
+  const [returning, setReturning] = useState(false);
   const [status, setStatus] = useState<'idle' | 'locating' | 'locked' | 'coarse' | 'denied' | 'error'>('idle');
   const [errorMsg, setErrorMsg] = useState('');
   const [coarseAccuracyMeters, setCoarseAccuracyMeters] = useState<number | undefined>();
@@ -77,6 +78,7 @@ export default function LiveGpsPage() {
         formattedAddress?: string;
         source?: 'gps' | 'search' | 'map-pin';
         method: string;
+        confirmed?: boolean;
       }
     ): Promise<boolean> => {
       let synced = false;
@@ -115,6 +117,69 @@ export default function LiveGpsPage() {
     []
   );
 
+  const returnToPreviousTab = useCallback(() => {
+    if (typeof window === 'undefined') return;
+    setReturning(true);
+    try {
+      if (window.opener && !window.opener.closed) {
+        try {
+          window.opener.focus();
+        } catch {
+          // ignore cross-context focus restrictions
+        }
+      }
+      window.close();
+    } catch {
+      // ignore close errors
+    }
+
+    window.setTimeout(() => {
+      if (!window.closed) {
+        if (window.history.length > 1 && document.referrer.startsWith(window.location.origin)) {
+          window.history.back();
+        } else {
+          window.location.assign(returnTo || '/#delivery-map-section');
+        }
+      }
+    }, 220);
+  }, [returnTo]);
+
+  const handleConfirmAndReturn = useCallback(async () => {
+    if (!locked) return;
+    stopWatch();
+    setReturning(true);
+    const source: 'gps' | 'search' = locked.isManual ? 'search' : 'gps';
+    await broadcastAndSync(token, {
+      lat: locked.lat,
+      lng: locked.lng,
+      accuracyMeters: locked.accuracyMeters,
+      area: locked.area,
+      district: locked.district,
+      formattedAddress: locked.address,
+      source,
+      method: locked.isManual ? 'live-gps-search-confirm' : 'live-gps-confirm',
+      confirmed: true,
+    });
+    setDeliveryLocation({
+      district: locked.district,
+      area: locked.area,
+      lat: locked.lat,
+      lng: locked.lng,
+      accuracyMeters: locked.accuracyMeters,
+      detectedAddress: locked.address,
+      autoDetected: false,
+      source,
+      positioningMethod: locked.isManual
+        ? 'google-maps'
+        : locked.accuracyMeters !== undefined && locked.accuracyMeters > 80
+        ? 'wifi'
+        : 'gnss',
+      isApproximate: false,
+      insideBangladesh: true,
+    });
+    returnToPreviousTab();
+  }, [broadcastAndSync, locked, returnToPreviousTab, setDeliveryLocation, stopWatch, token]);
+
   const syncConfirmedPlace = useCallback(
     async (place: {
       lat: number;
@@ -134,6 +199,7 @@ export default function LiveGpsPage() {
         formattedAddress: place.formattedAddress,
         source,
         method: source === 'map-pin' ? 'live-gps-pin' : 'live-gps-search',
+        confirmed: true,
       });
 
       setDeliveryLocation({
@@ -159,8 +225,9 @@ export default function LiveGpsPage() {
         isManual: true,
       });
       setStatus('locked');
+      window.setTimeout(() => returnToPreviousTab(), 250);
     },
-    [broadcastAndSync, setDeliveryLocation, stopWatch, token]
+    [broadcastAndSync, returnToPreviousTab, setDeliveryLocation, stopWatch, token]
   );
 
   const handleSelectSuggestion = async (item: BangladeshPlaceSuggestion) => {
@@ -419,6 +486,10 @@ export default function LiveGpsPage() {
     if (typeof window === 'undefined') return;
     const params = new URLSearchParams(window.location.search);
     const t = (params.get('token') || params.get('wifiSync') || '').trim();
+    const rawReturn = (params.get('returnTo') || '').trim();
+    if (rawReturn && rawReturn.startsWith('/') && !rawReturn.startsWith('//') && !rawReturn.startsWith('/live-gps')) {
+      setReturnTo(rawReturn);
+    }
     setToken(t);
     startCapture(t);
     return () => stopWatch();
@@ -436,24 +507,25 @@ export default function LiveGpsPage() {
   const showQuickPicker = status === 'coarse' || status === 'denied' || status === 'error';
 
   return (
-    <section className="min-h-[75vh] bg-[#FFF8FB] px-4 py-10 flex items-center justify-center">
-      <div className="w-full max-w-xl rounded-3xl border border-[#F1DCE6] bg-white shadow-xl p-6 sm:p-8 space-y-5">
+    <section className="min-h-[75vh] bg-[#FFF8FB] dark:bg-[#0B0F19] px-4 py-10 flex items-center justify-center transition-colors duration-200">
+      <div className="w-full max-w-xl rounded-3xl border border-[#F1DCE6] dark:border-[#283449] bg-white dark:bg-[#131A2A] shadow-xl p-6 sm:p-8 space-y-5">
         <div className="flex items-center justify-between gap-3">
-          <div className="inline-flex items-center gap-2 text-[#D70F64] font-extrabold text-xs uppercase tracking-wider">
+          <div className="inline-flex items-center gap-2 text-[#D70F64] dark:text-[#F472B6] font-extrabold text-xs uppercase tracking-wider">
             <Crosshair className="w-4 h-4" />
             <span>{lang === 'bn' ? 'STYLEORA লাইভ GPS' : 'STYLEORA Live GPS'}</span>
           </div>
-          <Link
-            href="/#delivery-map-section"
-            className="inline-flex items-center gap-1 text-xs font-bold text-[#475569] hover:text-[#D70F64]"
+          <button
+            type="button"
+            onClick={returnToPreviousTab}
+            className="inline-flex items-center gap-1 text-xs font-bold text-[#475569] dark:text-[#CBD5E1] hover:text-[#D70F64] cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            <span>{lang === 'bn' ? 'স্টোরে ফিরুন' : 'Back to store'}</span>
-          </Link>
+            <span>{lang === 'bn' ? 'আগের ট্যাবে ফিরুন' : 'Back to previous tab'}</span>
+          </button>
         </div>
 
         <div className="space-y-1">
-          <h1 className="font-editorial text-2xl text-[#111827] leading-tight">
+          <h1 className="font-editorial text-2xl text-[#111827] dark:text-white leading-tight">
             {status === 'locked'
               ? locked?.isManual
                 ? lang === 'bn'
@@ -540,24 +612,49 @@ export default function LiveGpsPage() {
               />
             </div>
 
-            <div className="flex flex-wrap gap-2">
+            <div className="space-y-2.5">
               <button
                 type="button"
-                onClick={() => startCapture(token)}
-                className="flex-1 h-11 rounded-xl border border-[#E2E8F0] bg-white hover:border-[#D70F64] text-[#111827] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                data-testid="live-gps-confirm-return-btn"
+                disabled={returning}
+                onClick={() => void handleConfirmAndReturn()}
+                className="w-full h-12 rounded-xl bg-[#D70F64] hover:bg-[#B80B54] disabled:opacity-75 text-white text-sm font-extrabold inline-flex items-center justify-center gap-2 cursor-pointer shadow-sm transition-colors"
               >
-                <RefreshCw className="w-3.5 h-3.5" />
-                <span>{lang === 'bn' ? 'আবার রিফ্রেশ করুন' : 'Refresh GPS'}</span>
+                {returning ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <CheckCircle2 className="w-4 h-4" />
+                )}
+                <span>
+                  {returning
+                    ? lang === 'bn'
+                      ? 'সেট হচ্ছে, আগের ট্যাবে ফিরে যাচ্ছে...'
+                      : 'Setting location & returning...'
+                    : lang === 'bn'
+                    ? 'এই লোকেশন সেট করুন ও ফিরে যান'
+                    : 'Set This Location & Return'}
+                </span>
               </button>
-              <a
-                href={`https://www.google.com/maps/search/?api=1&query=${locked.lat},${locked.lng}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex-1 h-11 rounded-xl bg-[#D70F64] hover:bg-[#B80B54] text-white text-xs font-bold inline-flex items-center justify-center gap-1.5"
-              >
-                <span>{lang === 'bn' ? 'Google Maps-এ দেখুন' : 'Open in Google Maps'}</span>
-                <ExternalLink className="w-3.5 h-3.5" />
-              </a>
+
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => startCapture(token)}
+                  className="flex-1 h-10 rounded-xl border border-[#E2E8F0] bg-white hover:border-[#D70F64] text-[#111827] text-xs font-bold inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  <span>{lang === 'bn' ? 'আবার রিফ্রেশ করুন' : 'Refresh GPS'}</span>
+                </button>
+                <a
+                  href={`https://www.google.com/maps/search/?api=1&query=${locked.lat},${locked.lng}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex-1 h-10 rounded-xl border border-[#F1DCE6] bg-[#FFF5F9] hover:bg-[#FFE4EF] text-[#D70F64] text-xs font-bold inline-flex items-center justify-center gap-1.5"
+                >
+                  <span>{lang === 'bn' ? 'Google Maps-এ দেখুন' : 'Open in Google Maps'}</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </a>
+              </div>
             </div>
           </div>
         ) : null}

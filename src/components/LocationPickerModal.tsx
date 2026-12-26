@@ -75,7 +75,14 @@ export function LocationPickerModal() {
     if (locationPickerOpen) {
       setDraftDistrict(deliveryLocation.district || 'Dhaka');
       setDraftArea(deliveryLocation.area || 'Banani');
-      setSyncUrl(getWifiSyncUrl());
+      const base = getWifiSyncUrl();
+      if (typeof window !== 'undefined') {
+        const ret = `${window.location.pathname}${window.location.search}`;
+        const sep = base.includes('?') ? '&' : '?';
+        setSyncUrl(`${base}${sep}returnTo=${encodeURIComponent(ret)}`);
+      } else {
+        setSyncUrl(base);
+      }
     }
   }, [
     locationPickerOpen,
@@ -225,18 +232,18 @@ export function LocationPickerModal() {
       }}
       className="fixed inset-0 z-[70] bg-black/55 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 text-[#111827] overflow-y-auto"
     >
-      <div className="bg-white rounded-3xl max-w-[680px] w-full p-5 sm:p-6 shadow-2xl space-y-4 relative my-auto max-h-[94vh] overflow-y-auto">
+      <div className="bg-white dark:bg-[#111827] text-[#111827] dark:text-[#F1F5F9] rounded-3xl max-w-[680px] w-full p-5 sm:p-6 shadow-2xl space-y-4 relative my-auto max-h-[94vh] overflow-y-auto border border-transparent dark:border-[#283449]">
         {/* Clean Header */}
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="w-10 h-10 rounded-2xl bg-[#FFF0F6] flex items-center justify-center shrink-0">
-              <MapPin className="w-5 h-5 text-[#D70F64]" />
+            <div className="w-10 h-10 rounded-2xl bg-[#FFF0F6] dark:bg-[#D70F64]/20 flex items-center justify-center shrink-0">
+              <MapPin className="w-5 h-5 text-[#D70F64] dark:text-[#F472B6]" />
             </div>
             <div className="min-w-0">
-              <h3 className="text-lg sm:text-xl font-extrabold text-[#0F172A] leading-tight">
+              <h3 className="text-lg sm:text-xl font-extrabold text-[#0F172A] dark:text-white leading-tight">
                 {lang === 'bn' ? 'ডেলিভারি ঠিকানা' : 'Delivery Location'}
               </h3>
-              <p className="text-xs text-[#64748B] mt-0.5">
+              <p className="text-xs text-[#64748B] dark:text-[#94A3B8] mt-0.5">
                 {lang === 'bn'
                   ? 'এক ক্লিকে লাইভ GPS নিন অথবা এলাকার নাম লিখুন'
                   : 'Get live GPS in one tap or search your area'}
@@ -260,7 +267,7 @@ export function LocationPickerModal() {
             <a
               href={syncUrl || getWifiSyncUrl()}
               target="_blank"
-              rel="noopener noreferrer"
+              rel="opener"
               data-testid="modal-live-gps-btn"
               onClick={() => startWifiSyncSession()}
               className="h-12 px-5 rounded-full bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs sm:text-sm font-extrabold inline-flex items-center justify-center gap-2 cursor-pointer shrink-0 transition-colors shadow-xs"

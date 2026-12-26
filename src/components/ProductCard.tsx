@@ -160,7 +160,7 @@ export function ProductCard({
                 type="button"
                 onClick={() => void toggleWishlist(product.id)}
                 aria-label={lang === 'bn' ? 'উইশলিস্টে রাখুন' : 'Save to wishlist'}
-                className="p-1.5 rounded-full bg-white/95 backdrop-blur-xs hover:bg-[#FFF5F9] text-[#111827] shadow-sm border border-white/70 cursor-pointer transition-all duration-200 hover:scale-110 active:scale-90"
+                className="p-1.5 rounded-full bg-white/95 dark:bg-[#0F172A]/85 backdrop-blur-xs hover:bg-[#FFF5F9] dark:hover:bg-[#1E293B] text-[#111827] dark:text-[#F8FAFC] shadow-sm border border-white/70 dark:border-white/15 cursor-pointer transition-all duration-200 hover:scale-110 active:scale-90"
               >
                 <Heart
                   className={`w-3.5 h-3.5 transition-transform duration-200 ${
@@ -175,7 +175,7 @@ export function ProductCard({
                   setQuickViewOpen(true);
                 }}
                 aria-label={lang === 'bn' ? `দ্রুত দেখুন: ${title}` : `Quick view ${product.name}`}
-                className="p-1.5 rounded-full bg-white/95 backdrop-blur-xs hover:bg-[#FFF5F9] text-[#111827] shadow-sm border border-white/70 cursor-pointer transition-all duration-200 hover:scale-110 active:scale-90"
+                className="p-1.5 rounded-full bg-white/95 dark:bg-[#0F172A]/85 backdrop-blur-xs hover:bg-[#FFF5F9] dark:hover:bg-[#1E293B] text-[#111827] dark:text-[#F8FAFC] shadow-sm border border-white/70 dark:border-white/15 cursor-pointer transition-all duration-200 hover:scale-110 active:scale-90"
                 title={lang === 'bn' ? 'দ্রুত প্রিভিউ' : 'Quick View'}
               >
                 <Eye className="w-3.5 h-3.5" />
@@ -203,7 +203,7 @@ export function ProductCard({
               <span className={`font-extrabold uppercase tracking-[0.06em] truncate ${theme.categoryText}`}>
                 {getCategoryLabel(product.categorySlug, lang, product.categoryName)}
               </span>
-              <span className="inline-flex items-center gap-0.5 font-mono text-[#334155] font-semibold shrink-0 tabular-nums">
+              <span className="inline-flex items-center gap-0.5 font-mono text-[#334155] dark:text-[#CBD5E1] font-semibold shrink-0 tabular-nums">
                 <Star className="w-3 h-3 fill-[#F59E0B] text-[#F59E0B]" />
                 {lang === 'bn'
                   ? toBengaliDigits(product.ratingAvg.toFixed(1))
@@ -213,18 +213,18 @@ export function ProductCard({
 
             <Link
               href={`/products/${product.slug}`}
-              className="block text-[13.5px] font-extrabold text-[#111827] hover:text-[#D70F64] transition-colors line-clamp-1 leading-snug"
+              className="block text-[13.5px] font-extrabold text-[#111827] dark:text-[#F8FAFC] hover:text-[#D70F64] dark:hover:text-[#F472B6] transition-colors line-clamp-1 leading-snug"
             >
               {title}
             </Link>
 
             <div className="flex items-center justify-between gap-1.5 pt-0.5">
               <div className="flex items-baseline gap-1.5 font-mono tabular-nums min-w-0">
-                <span className="text-[14px] font-black text-[#111827] tracking-tight">
+                <span className="text-[14px] font-black text-[#111827] dark:text-white tracking-tight">
                   {formatBdt(effectivePrice, lang)}
                 </span>
                 {savingsAmount > 0 ? (
-                  <span className="text-[10.5px] text-[#64748B] line-through truncate">
+                  <span className="text-[10.5px] text-[#64748B] dark:text-[#94A3B8] line-through truncate">
                     {formatBdt(product.originalPrice, lang)}
                   </span>
                 ) : null}
@@ -238,10 +238,10 @@ export function ProductCard({
                     onClick={() => setSelectedColor(name)}
                     aria-label={`${name} color`}
                     title={name}
-                    className={`w-3 h-3 rounded-full border border-white shadow-xs cursor-pointer transition-all duration-150 ${
+                    className={`w-3 h-3 rounded-full border border-white dark:border-[#0F172A] shadow-xs cursor-pointer transition-all duration-150 ${
                       currentColor === name
-                        ? 'ring-2 ring-[#111827] scale-110'
-                        : 'ring-1 ring-[#CBD5E1] hover:ring-[#64748B]'
+                        ? 'ring-2 ring-[#111827] dark:ring-[#F9C823] scale-110'
+                        : 'ring-1 ring-[#CBD5E1] dark:ring-white/25 hover:ring-[#64748B]'
                     }`}
                     style={{ backgroundColor: hex }}
                   />
@@ -250,7 +250,7 @@ export function ProductCard({
             </div>
           </div>
 
-          <div className="space-y-2 pt-1.5 border-t border-black/6">
+          <div className="space-y-2 pt-1.5 border-t border-black/6 dark:border-white/10">
             {availableSizes.length > 0 ? (
               <div className="flex items-center justify-between gap-1">
                 <div className="flex items-center gap-1 flex-wrap">
@@ -263,8 +263,8 @@ export function ProductCard({
                         onClick={() => setSelectedSize(sz)}
                         className={`min-w-[26px] px-1.5 py-0.5 rounded-lg text-[10px] font-mono font-bold border transition-all duration-150 cursor-pointer ${
                           active
-                            ? 'bg-[#111827] text-white border-[#111827] shadow-2xs'
-                            : 'bg-white/90 text-[#334155] border-black/10 hover:border-[#D70F64] hover:text-[#D70F64]'
+                            ? 'bg-[#111827] dark:bg-[#F9C823] text-white dark:text-[#111827] border-[#111827] dark:border-[#F9C823] shadow-2xs'
+                            : 'bg-white/90 dark:bg-white/10 text-[#334155] dark:text-[#E2E8F0] border-black/10 dark:border-white/15 hover:border-[#D70F64] hover:text-[#D70F64] dark:hover:text-[#F9C823]'
                         }`}
                       >
                         {sz}
@@ -272,7 +272,7 @@ export function ProductCard({
                     );
                   })}
                 </div>
-                <span className="text-[10px] font-mono font-semibold text-[#64748B] shrink-0 tabular-nums">
+                <span className="text-[10px] font-mono font-semibold text-[#64748B] dark:text-[#94A3B8] shrink-0 tabular-nums">
                   {lang === 'bn' ? `${toBengaliDigits(totalStock)}টি` : `${totalStock}`}
                 </span>
               </div>
@@ -334,12 +334,12 @@ export function ProductCard({
           className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-4 no-print"
         >
           <div className={`w-full max-w-2xl rounded-3xl p-[3px] ${theme.frameGradient} shadow-2xl`}>
-            <div className="bg-white rounded-[21px] p-5 sm:p-7 relative grid grid-cols-1 sm:grid-cols-12 gap-5 max-h-[90vh] overflow-y-auto">
+            <div className="bg-white dark:bg-[#111827] text-[#111827] dark:text-[#F1F5F9] rounded-[21px] p-5 sm:p-7 relative grid grid-cols-1 sm:grid-cols-12 gap-5 max-h-[90vh] overflow-y-auto">
               <button
                 type="button"
                 onClick={() => setQuickViewOpen(false)}
                 aria-label="Close quick view"
-                className="absolute top-4 right-4 z-10 p-2 rounded-full bg-[#FFF5F9] hover:bg-[#FFE4EF] text-[#111827] cursor-pointer"
+                className="absolute top-4 right-4 z-10 p-2 rounded-full bg-[#FFF5F9] dark:bg-white/10 hover:bg-[#FFE4EF] dark:hover:bg-white/20 text-[#111827] dark:text-white cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -356,24 +356,24 @@ export function ProductCard({
 
               <div className="sm:col-span-6 flex flex-col justify-between space-y-4">
                 <div className="space-y-2.5 pr-6">
-                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#D70F64]">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-[#D70F64] dark:text-[#F472B6]">
                     {getCategoryLabel(product.categorySlug, lang, product.categoryName)} ·{' '}
                     {product.material}
                   </p>
-                  <h3 className="font-editorial text-2xl font-bold text-[#111827] leading-snug">
+                  <h3 className="font-editorial text-2xl font-bold text-[#111827] dark:text-white leading-snug">
                     {title}
                   </h3>
                   <div className="flex items-baseline gap-2.5 font-mono tabular-nums">
-                    <span className="text-xl font-extrabold text-[#D70F64]">
+                    <span className="text-xl font-extrabold text-[#D70F64] dark:text-[#F472B6]">
                       {formatBdt(effectivePrice, lang)}
                     </span>
                     {product.discountedPrice && product.discountedPrice < product.originalPrice ? (
-                      <span className="text-sm text-[#64748B] line-through">
+                      <span className="text-sm text-[#64748B] dark:text-[#94A3B8] line-through">
                         {formatBdt(product.originalPrice, lang)}
                       </span>
                     ) : null}
                   </div>
-                  <p className="text-xs text-[#475569] leading-relaxed">
+                  <p className="text-xs text-[#475569] dark:text-[#CBD5E1] leading-relaxed">
                     {product.shortDescription || product.description}
                   </p>
 

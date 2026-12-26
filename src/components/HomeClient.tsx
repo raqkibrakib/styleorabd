@@ -446,7 +446,7 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
     lang === 'bn' ? promoBanner?.ctaLabelBn || 'অফার দেখুন' : promoBanner?.ctaLabel || 'SHOP THE SALE';
 
   return (
-    <div className="bg-white text-[#111827]">
+    <div className="bg-white dark:bg-[#0B0F19] text-[#111827] dark:text-[#F1F5F9] transition-colors duration-200">
       {/* 1. LIVE OFFERS SIDEBAR (LEFT) + INTERACTIVE MULTI-SLIDE HERO BANNER */}
       <section
         aria-label={lang === 'bn' ? 'চলমান অফার ও হিরো ব্যানার' : 'Live Offers and Featured Campaigns'}
@@ -695,7 +695,7 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
             <svg
               viewBox="0 0 1440 60"
               preserveAspectRatio="none"
-              className="lg:hidden absolute bottom-0 left-0 w-full h-9 sm:h-14 text-white fill-current pointer-events-none z-20"
+              className="lg:hidden absolute bottom-0 left-0 w-full h-9 sm:h-14 text-white dark:text-[#0B0F19] fill-current pointer-events-none z-20 transition-colors duration-200"
               aria-hidden="true"
             >
               <path d="M0,48 C340,14 920,54 1440,12 L1440,60 L0,60 Z" />
@@ -715,7 +715,7 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
                 ? `১-ক্লিকে অর্ডার · ${displayLocationLabel} (${toBengaliDigits(products.length)}টি আইটেম)`
                 : `Express 1-Tap Order · ${displayLocationLabel} (${products.length} items)`}
             </p>
-            <h2 className="font-editorial text-2xl sm:text-3xl text-[#111827]">
+            <h2 className="font-editorial text-2xl sm:text-3xl text-[#111827] dark:text-white">
               {lang === 'bn' ? 'চটজলদি অর্ডার করুন — রেডি স্টক' : 'Trending Styles Ready to Ship'}
             </h2>
           </div>
@@ -752,7 +752,7 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
                 className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors cursor-pointer ${
                   activeTab === key
                     ? 'bg-[#D70F64] text-white shadow-xs'
-                    : 'bg-[#FFF5F9] text-[#475569] hover:text-[#111827]'
+                    : 'bg-[#FFF5F9] dark:bg-white/10 text-[#475569] dark:text-[#CBD5E1] hover:text-[#111827] dark:hover:text-white'
                 }`}
               >
                 {label}
@@ -764,9 +764,9 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
         {/* Mobile & Tablet Slider Controls Bar */}
         <div
           data-testid="home-mobile-slider-bar"
-          className="flex lg:hidden items-center justify-between gap-2 mb-3 rounded-2xl bg-[#FFF5F9] border border-[#F1DCE6] px-3 py-2"
+          className="flex lg:hidden items-center justify-between gap-2 mb-3 rounded-2xl bg-[#FFF5F9] dark:bg-[#131A2A] border border-[#F1DCE6] dark:border-[#283449] px-3 py-2"
         >
-          <div className="inline-flex items-center rounded-full bg-white border border-[#F1DCE6] p-0.5 text-[11px] font-bold">
+          <div className="inline-flex items-center rounded-full bg-white dark:bg-[#0B0F19] border border-[#F1DCE6] dark:border-[#283449] p-0.5 text-[11px] font-bold">
             <button
               type="button"
               data-testid="home-mode-slider"
@@ -801,7 +801,7 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
                 onClick={() =>
                   productSliderRef.current?.scrollBy({ left: -280, behavior: 'smooth' })
                 }
-                className="w-8 h-8 rounded-full bg-white border border-[#F1DCE6] hover:border-[#D70F64] hover:text-[#D70F64] flex items-center justify-center text-[#111827] cursor-pointer shadow-2xs"
+                className="w-8 h-8 rounded-full bg-white dark:bg-[#131A2A] border border-[#F1DCE6] dark:border-white/15 hover:border-[#D70F64] hover:text-[#D70F64] flex items-center justify-center text-[#111827] dark:text-[#F8FAFC] cursor-pointer shadow-2xs"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
@@ -812,7 +812,7 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
                 onClick={() =>
                   productSliderRef.current?.scrollBy({ left: 280, behavior: 'smooth' })
                 }
-                className="w-8 h-8 rounded-full bg-white border border-[#F1DCE6] hover:border-[#D70F64] hover:text-[#D70F64] flex items-center justify-center text-[#111827] cursor-pointer shadow-2xs"
+                className="w-8 h-8 rounded-full bg-white dark:bg-[#131A2A] border border-[#F1DCE6] dark:border-white/15 hover:border-[#D70F64] hover:text-[#D70F64] flex items-center justify-center text-[#111827] dark:text-[#F8FAFC] cursor-pointer shadow-2xs"
               >
                 <ChevronRight className="w-4 h-4" />
               </button>
@@ -857,7 +857,7 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
             <button
               type="button"
               onClick={() => setShowAllHomeCards((prev) => !prev)}
-              className="inline-flex items-center gap-2 border border-[#E2D8DD] bg-white hover:border-[#D70F64] hover:text-[#D70F64] text-[#111827] px-6 py-3 rounded-full text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer"
+              className="inline-flex items-center gap-2 border border-[#E2D8DD] dark:border-white/15 bg-white dark:bg-[#131A2A] hover:border-[#D70F64] hover:text-[#D70F64] dark:hover:text-[#FF7EB3] text-[#111827] dark:text-[#F8FAFC] px-6 py-3 rounded-full text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer"
             >
               {showAllHomeCards
                 ? lang === 'bn'
@@ -950,15 +950,15 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
                   >
                     <Icon className="w-5 h-5" />
                   </div>
-                  <span className="w-7 h-7 rounded-full bg-white/80 flex items-center justify-center text-[#475569] group-hover:bg-[#D70F64] group-hover:text-white transition-all duration-200 shrink-0">
+                  <span className="w-7 h-7 rounded-full bg-white/80 dark:bg-white/10 flex items-center justify-center text-[#475569] dark:text-[#CBD5E1] group-hover:bg-[#D70F64] group-hover:text-white transition-all duration-200 shrink-0">
                     <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
                   </span>
                 </div>
                 <div className="pt-3 min-w-0">
-                  <p className="text-[13.5px] sm:text-sm font-extrabold text-[#111827] group-hover:text-[#D70F64] transition-colors truncate">
+                  <p className="text-[13.5px] sm:text-sm font-extrabold text-[#111827] dark:text-white group-hover:text-[#D70F64] dark:group-hover:text-[#F472B6] transition-colors truncate">
                     {label}
                   </p>
-                  <p className="text-[11px] font-semibold text-[#475569] tabular-nums mt-0.5 truncate">
+                  <p className="text-[11px] font-semibold text-[#475569] dark:text-[#94A3B8] tabular-nums mt-0.5 truncate">
                     {meta}
                   </p>
                 </div>
@@ -1089,7 +1089,7 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
             </div>
 
             <div className="flex flex-wrap items-center gap-2.5 text-xs">
-              <div className="inline-flex items-center gap-2 bg-white border border-[#F1DCE6] rounded-2xl px-3.5 py-2.5 font-semibold text-[#111827]">
+              <div className="inline-flex items-center gap-2 bg-white dark:bg-[#131A2A] border border-[#F1DCE6] dark:border-white/15 rounded-2xl px-3.5 py-2.5 font-semibold text-[#111827] dark:text-[#F8FAFC]">
                 <Clock className="w-4 h-4 text-[#D70F64]" />
                 <span>
                   {lang === 'bn'
@@ -1122,19 +1122,19 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
               <form
                 onSubmit={handleSaveAddress}
                 data-testid="online-address-form"
-                className="bg-white rounded-2xl p-5 space-y-4 samsung-edge-glitter"
+                className="bg-white dark:bg-[#131A2A] rounded-2xl p-5 space-y-4 samsung-edge-glitter"
               >
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                   <div>
-                    <h3 className="text-base font-extrabold text-[#111827] flex items-center gap-2">
-                      <Navigation className="w-4 h-4 text-[#D70F64]" />
+                    <h3 className="text-base font-extrabold text-[#111827] dark:text-white flex items-center gap-2">
+                      <Navigation className="w-4 h-4 text-[#D70F64] dark:text-[#F472B6]" />
                       <span>
                         {lang === 'bn'
                           ? 'আপনার ডেলিভারি ঠিকানা সেট / পরিবর্তন করুন'
                           : 'Set or Update Your Delivery Address'}
                       </span>
                     </h3>
-                    <p className="text-xs text-[#64748B] mt-0.5">
+                    <p className="text-xs text-[#64748B] dark:text-[#94A3B8] mt-0.5">
                       {lang === 'bn'
                         ? 'আপনার জেলা ও বাসা/এলাকার ঠিকানা সেভ করলে সাথে সাথে ডেলিভারি চার্জ ও সময় হিসাব হবে।'
                         : 'Save your district and area to calculate live shipping fee and delivery ETA across Bangladesh.'}
@@ -1215,7 +1215,7 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
                       value={addrDistrict}
                       onChange={(e) => setAddrDistrict(e.target.value)}
                       data-testid="online-address-district"
-                      className="w-full h-11 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 text-sm font-semibold text-[#111827] focus:border-[#D70F64] focus:bg-white focus:outline-none"
+                      className="w-full h-11 rounded-xl border border-[#E2E8F0] dark:border-white/15 bg-[#F8FAFC] dark:bg-[#0B0F19] px-3 text-sm font-semibold text-[#111827] dark:text-[#F8FAFC] focus:border-[#D70F64] focus:bg-white dark:focus:bg-[#0F172A] focus:outline-none"
                     >
                       {addrDistrict &&
                       !BANGLADESH_DISTRICTS.includes(
@@ -1241,7 +1241,7 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
                       onChange={(e) => setAddrArea(e.target.value)}
                       data-testid="online-address-area"
                       placeholder={lang === 'bn' ? 'যেমন: মিরপুর ১০, রোড ৪, বাসা ১২' : 'e.g. Banani, Road 11'}
-                      className="w-full h-11 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3.5 text-sm text-[#111827] focus:border-[#D70F64] focus:bg-white focus:outline-none"
+                      className="w-full h-11 rounded-xl border border-[#E2E8F0] dark:border-white/15 bg-[#F8FAFC] dark:bg-[#0B0F19] px-3.5 text-sm text-[#111827] dark:text-[#F8FAFC] focus:border-[#D70F64] focus:bg-white dark:focus:bg-[#0F172A] focus:outline-none"
                     />
                     <datalist id="styleora-bd-areas">
                       {DHAKA_AREAS.map((areaOpt) => (
@@ -1300,10 +1300,10 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
                   <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#E21B70] to-[#B80B54] text-white shadow-sm flex items-center justify-center mb-3 transition-transform duration-300 group-hover:scale-110">
                     <Truck className="w-4 h-4" />
                   </div>
-                  <div className="text-[12.5px] font-extrabold text-[#111827] group-hover:text-[#D70F64]">
+                  <div className="text-[12.5px] font-extrabold text-[#111827] dark:text-white group-hover:text-[#D70F64]">
                     {lang === 'bn' ? 'অর্ডার ট্র্যাক করুন' : 'Track Order'}
                   </div>
-                  <p className="text-[11px] text-[#475569] mt-0.5 leading-snug">
+                  <p className="text-[11px] text-[#475569] dark:text-[#94A3B8] mt-0.5 leading-snug">
                     {lang === 'bn' ? 'লাইভ পার্সেল অবস্থান' : 'Live courier status'}
                   </p>
                 </Link>
@@ -1315,10 +1315,10 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
                   <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#F59E0B] to-[#D97706] text-white shadow-sm flex items-center justify-center mb-3 transition-transform duration-300 group-hover:scale-110">
                     <RotateCcw className="w-4 h-4" />
                   </div>
-                  <div className="text-[12.5px] font-extrabold text-[#111827] group-hover:text-[#B45309]">
+                  <div className="text-[12.5px] font-extrabold text-[#111827] dark:text-white group-hover:text-[#B45309]">
                     {lang === 'bn' ? '৭ দিনে এক্সচেঞ্জ' : '7-Day Exchange'}
                   </div>
-                  <p className="text-[11px] text-[#475569] mt-0.5 leading-snug">
+                  <p className="text-[11px] text-[#475569] dark:text-[#94A3B8] mt-0.5 leading-snug">
                     {lang === 'bn' ? 'সাইজ বা রিটার্ন সুবিধা' : 'Hassle-free returns'}
                   </p>
                 </Link>
@@ -1330,10 +1330,10 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
                   <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#10B981] to-[#0D9488] text-white shadow-sm flex items-center justify-center mb-3 transition-transform duration-300 group-hover:scale-110">
                     <ShieldCheck className="w-4 h-4" />
                   </div>
-                  <div className="text-[12.5px] font-extrabold text-[#111827] group-hover:text-[#047857]">
+                  <div className="text-[12.5px] font-extrabold text-[#111827] dark:text-white group-hover:text-[#047857]">
                     {lang === 'bn' ? 'ডেলিভারি পলিসি' : 'Delivery Policy'}
                   </div>
-                  <p className="text-[11px] text-[#475569] mt-0.5 leading-snug">
+                  <p className="text-[11px] text-[#475569] dark:text-[#94A3B8] mt-0.5 leading-snug">
                     {lang === 'bn' ? '২,৫০০+ এ ফ্রি ডেলিভারি' : 'Free shipping ৳2,500+'}
                   </p>
                 </Link>
@@ -1345,10 +1345,10 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
                   <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#6366F1] to-[#7C3AED] text-white shadow-sm flex items-center justify-center mb-3 transition-transform duration-300 group-hover:scale-110">
                     <ShoppingBag className="w-4 h-4" />
                   </div>
-                  <div className="text-[12.5px] font-extrabold text-[#111827] group-hover:text-[#5B21B6]">
+                  <div className="text-[12.5px] font-extrabold text-[#111827] dark:text-white group-hover:text-[#5B21B6]">
                     {lang === 'bn' ? 'সব কালেকশন' : 'Browse Shop'}
                   </div>
-                  <p className="text-[11px] text-[#475569] mt-0.5 leading-snug">
+                  <p className="text-[11px] text-[#475569] dark:text-[#94A3B8] mt-0.5 leading-snug">
                     {lang === 'bn' ? 'নারী, পুরুষ ও বাচ্চাদের' : 'All online arrivals'}
                   </p>
                 </Link>
@@ -1415,7 +1415,7 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
                     onChange={(e) => setMsgName(e.target.value)}
                     data-testid="msg-name-input"
                     placeholder={lang === 'bn' ? 'আপনার নাম *' : 'Your Name *'}
-                    className="w-full h-10 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 text-sm text-[#111827] focus:border-[#D70F64] focus:bg-white focus:outline-none"
+                    className="w-full h-10 rounded-xl border border-[#E2E8F0] dark:border-white/15 bg-[#F8FAFC] dark:bg-[#0B0F19] px-3 text-sm text-[#111827] dark:text-[#F8FAFC] focus:border-[#D70F64] focus:bg-white dark:focus:bg-[#0F172A] focus:outline-none"
                     required
                   />
                   <input
@@ -1424,7 +1424,7 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
                     onChange={(e) => setMsgPhone(e.target.value)}
                     data-testid="msg-phone-input"
                     placeholder={lang === 'bn' ? 'মোবাইল নম্বর (017...) *' : 'Mobile (017...) *'}
-                    className="w-full h-10 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 text-sm text-[#111827] focus:border-[#D70F64] focus:bg-white focus:outline-none"
+                    className="w-full h-10 rounded-xl border border-[#E2E8F0] dark:border-white/15 bg-[#F8FAFC] dark:bg-[#0B0F19] px-3 text-sm text-[#111827] dark:text-[#F8FAFC] focus:border-[#D70F64] focus:bg-white dark:focus:bg-[#0F172A] focus:outline-none"
                     required
                   />
                 </div>
@@ -1433,7 +1433,7 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
                   value={msgTopic}
                   onChange={(e) => setMsgTopic(e.target.value)}
                   data-testid="msg-topic-select"
-                  className="w-full h-10 rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 text-sm font-medium text-[#111827] focus:border-[#D70F64] focus:bg-white focus:outline-none"
+                  className="w-full h-10 rounded-xl border border-[#E2E8F0] dark:border-white/15 bg-[#F8FAFC] dark:bg-[#0B0F19] px-3 text-sm font-medium text-[#111827] dark:text-[#F8FAFC] focus:border-[#D70F64] focus:bg-white dark:focus:bg-[#0F172A] focus:outline-none"
                 >
                   <option value="সাইজ ও পোশাক তথ্য">
                     {lang === 'bn' ? 'বিষয়: সাইজ ও পোশাক তথ্য' : 'Topic: Size & Product Info'}
@@ -1459,7 +1459,7 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
                       ? 'আপনার পছন্দের পোশাক, সাইজ বা ঠিকানা সম্পর্কে লিখুন...'
                       : 'Write about the product, size, or delivery details...'
                   }
-                  className="w-full rounded-xl border border-[#E2E8F0] bg-[#F8FAFC] px-3 py-2.5 text-sm text-[#111827] focus:border-[#D70F64] focus:bg-white focus:outline-none resize-none"
+                  className="w-full rounded-xl border border-[#E2E8F0] dark:border-white/15 bg-[#F8FAFC] dark:bg-[#0B0F19] px-3 py-2.5 text-sm text-[#111827] dark:text-[#F8FAFC] focus:border-[#D70F64] focus:bg-white dark:focus:bg-[#0F172A] focus:outline-none resize-none"
                   required
                 />
 
@@ -1690,35 +1690,35 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
 
       {/* 6. 4-COLUMN TRUST STRIP (Directly matching Uploaded Design Order) */}
       {settings?.showTrustStrip !== false ? (
-      <section className="border-t border-b border-[#F1DCE6] bg-gradient-to-r from-[#FFF5F9] via-[#FFFBEB] to-[#F0F9FF] py-7 mt-2">
+      <section className="border-t border-b border-[#F1DCE6] dark:border-[#1E293B] bg-gradient-to-r from-[#FFF5F9] via-[#FFFBEB] to-[#F0F9FF] dark:from-[#121625] dark:via-[#141720] dark:to-[#0F1926] py-7 mt-2 transition-colors duration-200">
         <RevealSection className="mx-auto max-w-[1440px] px-4 sm:px-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
           {[
             {
               Icon: Truck,
               title: lang === 'bn' ? 'ফ্রি ডেলিভারি' : 'FREE SHIPPING',
               desc: lang === 'bn' ? 'ঢাকায় ৩,০০০৳+ অর্ডারে ফ্রি' : 'Inside Dhaka over ৳3,000',
-              card: 'bg-white/90 border-[#FBCFE8]',
+              card: 'bg-white/90 border-[#FBCFE8] dark:bg-[#1C1420] dark:border-[#9D174D]/40',
               badge: 'bg-gradient-to-br from-[#E21B70] to-[#B80B54] text-white',
             },
             {
               Icon: RotateCcw,
               title: lang === 'bn' ? 'সহজ এক্সচেঞ্জ' : 'EASY RETURNS',
               desc: lang === 'bn' ? '৭ দিনের মধ্যে সাইজ পরিবর্তন' : 'Simple 7-day size exchange',
-              card: 'bg-white/90 border-[#FDE68A]',
+              card: 'bg-white/90 border-[#FDE68A] dark:bg-[#1F1A11] dark:border-[#92400E]/40',
               badge: 'bg-gradient-to-br from-[#F59E0B] to-[#D97706] text-white',
             },
             {
               Icon: ShieldCheck,
               title: lang === 'bn' ? 'নিরাপদ পেমেন্ট' : 'SECURE PAYMENT',
               desc: lang === 'bn' ? 'COD, বিকাশ, নগদ, রকেট ও উপায়' : 'COD, bKash, Nagad, Rocket, Upay & Cards',
-              card: 'bg-white/90 border-[#A7F3D0]',
+              card: 'bg-white/90 border-[#A7F3D0] dark:bg-[#10201C] dark:border-[#047857]/40',
               badge: 'bg-gradient-to-br from-[#10B981] to-[#0D9488] text-white',
             },
             {
               Icon: Headphones,
               title: lang === 'bn' ? 'সরাসরি সাপোর্ট' : 'STYLE SUPPORT',
               desc: lang === 'bn' ? 'ঢাকা টিম সবসময় আপনার পাশে' : "We're here to help in Dhaka",
-              card: 'bg-white/90 border-[#BAE6FD]',
+              card: 'bg-white/90 border-[#BAE6FD] dark:bg-[#111D2E] dark:border-[#0369A1]/40',
               badge: 'bg-gradient-to-br from-[#0EA5E9] to-[#4F46E5] text-white',
             },
           ].map(({ Icon, title, desc, card, badge }) => (
@@ -1730,10 +1730,10 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
                 <Icon className="w-5 h-5" />
               </div>
               <div className="min-w-0">
-                <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#111827]">
+                <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#111827] dark:text-white">
                   {title}
                 </h3>
-                <p className="text-[11px] text-[#475569] mt-0.5 leading-snug">{desc}</p>
+                <p className="text-[11px] text-[#475569] dark:text-[#94A3B8] mt-0.5 leading-snug">{desc}</p>
               </div>
             </div>
           ))}
@@ -1784,7 +1784,7 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
           }}
           className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4"
         >
-          <div className="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl space-y-5 relative">
+          <div className="bg-white dark:bg-[#131A2A] dark:text-[#F1F5F9] rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl space-y-5 relative border border-transparent dark:border-white/10">
             <button
               type="button"
               onClick={() => setStoryOpen(false)}
@@ -1856,7 +1856,7 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
           }}
           className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4"
         >
-          <div className="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl space-y-5 relative max-h-[85vh] overflow-y-auto">
+          <div className="bg-white dark:bg-[#131A2A] dark:text-[#F1F5F9] rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl space-y-5 relative max-h-[85vh] overflow-y-auto border border-transparent dark:border-white/10">
             <button
               type="button"
               onClick={() => setArticlesOpen(false)}
@@ -1915,7 +1915,7 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
           }}
           className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4"
         >
-          <div className="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 relative">
+          <div className="bg-white dark:bg-[#131A2A] dark:text-[#F1F5F9] rounded-3xl max-w-md w-full p-6 shadow-2xl space-y-4 relative border border-transparent dark:border-white/10">
             <button
               type="button"
               onClick={() => setStoreQrOpen(false)}

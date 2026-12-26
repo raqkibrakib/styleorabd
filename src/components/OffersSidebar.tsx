@@ -343,20 +343,20 @@ export function OffersSidebar({ products }: { products: Product[] }) {
           {/* 1. Luxury Header Row */}
           <div className="relative z-10 flex items-center justify-between gap-2 px-3.5 pt-3 pb-2">
             <div className="flex items-center gap-2 min-w-0">
-              <span className="relative w-7 h-7 rounded-xl bg-gradient-to-br from-[#FFF0F6] to-[#FFDCEB] border border-[#F8C9DF] text-[#D70F64] flex items-center justify-center shrink-0 shadow-2xs">
+              <span className="relative w-7 h-7 rounded-xl bg-gradient-to-br from-[#FFF0F6] to-[#FFDCEB] dark:from-[#3B1228] dark:to-[#2A0E1F] border border-[#F8C9DF] dark:border-[#D70F64]/40 text-[#D70F64] dark:text-[#FF7EB3] flex items-center justify-center shrink-0 shadow-2xs">
                 <Sparkles className="w-3.5 h-3.5" />
                 <span
-                  className="offers-live-dot absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-[#10B981] text-[#10B981] ring-2 ring-white"
+                  className="offers-live-dot absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-[#10B981] text-[#10B981] ring-2 ring-white dark:ring-[#131A2A]"
                   aria-hidden="true"
                 />
               </span>
               <div className="min-w-0 flex items-baseline gap-1.5">
-                <h3 className="text-[13px] font-extrabold text-[#111827] tracking-[-0.01em] truncate">
+                <h3 className="text-[13px] font-extrabold text-[#111827] dark:text-[#F8FAFC] tracking-[-0.01em] truncate">
                   {lang === 'bn' ? 'চলমান অফার' : 'Live Offers'}
                 </h3>
                 <span
                   data-testid="offers-sidebar-counter"
-                  className="text-[11.5px] font-extrabold text-[#D70F64] tabular-nums shrink-0"
+                  className="text-[11.5px] font-extrabold text-[#D70F64] dark:text-[#FF7EB3] tabular-nums shrink-0"
                 >
                   {countLabel}
                 </span>
@@ -369,7 +369,7 @@ export function OffersSidebar({ products }: { products: Product[] }) {
                 data-testid="offers-sidebar-prev"
                 onClick={goPrev}
                 aria-label={lang === 'bn' ? 'আগের অফার' : 'Previous offer'}
-                className="w-7 h-7 rounded-full border border-[#F1DCE6] bg-white hover:bg-[#FFF5F9] hover:border-[#D70F64] hover:text-[#D70F64] text-[#475569] flex items-center justify-center transition-all shadow-2xs cursor-pointer active:scale-95"
+                className="w-7 h-7 rounded-full border border-[#F1DCE6] dark:border-white/15 bg-white dark:bg-white/5 hover:bg-[#FFF5F9] dark:hover:bg-[#D70F64]/20 hover:border-[#D70F64] hover:text-[#D70F64] dark:hover:text-[#FF7EB3] text-[#475569] dark:text-[#CBD5E1] flex items-center justify-center transition-all shadow-2xs cursor-pointer active:scale-95"
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
               </button>
@@ -378,7 +378,7 @@ export function OffersSidebar({ products }: { products: Product[] }) {
                 data-testid="offers-sidebar-next"
                 onClick={goNext}
                 aria-label={lang === 'bn' ? 'পরের অফার' : 'Next offer'}
-                className="w-7 h-7 rounded-full border border-[#F1DCE6] bg-white hover:bg-[#FFF5F9] hover:border-[#D70F64] hover:text-[#D70F64] text-[#475569] flex items-center justify-center transition-all shadow-2xs cursor-pointer active:scale-95"
+                className="w-7 h-7 rounded-full border border-[#F1DCE6] dark:border-white/15 bg-white dark:bg-white/5 hover:bg-[#FFF5F9] dark:hover:bg-[#D70F64]/20 hover:border-[#D70F64] hover:text-[#D70F64] dark:hover:text-[#FF7EB3] text-[#475569] dark:text-[#CBD5E1] flex items-center justify-center transition-all shadow-2xs cursor-pointer active:scale-95"
               >
                 <ChevronRight className="w-3.5 h-3.5" />
               </button>
@@ -386,7 +386,7 @@ export function OffersSidebar({ products }: { products: Product[] }) {
           </div>
 
           {/* Synced Auto-Slide Progress Rail */}
-          <div className="relative z-10 mx-3.5 mb-2 h-[2px] rounded-full bg-[#F3E6EE] overflow-hidden">
+          <div className="relative z-10 mx-3.5 mb-2 h-[2px] rounded-full bg-[#F3E6EE] dark:bg-white/10 overflow-hidden">
             <div
               key={`bar-${current.id}-${showSchedule}`}
               className="h-full w-full rounded-full bg-gradient-to-r from-[#D70F64] via-[#F9C823] to-[#06B6D4] offers-progress-bar"
@@ -398,10 +398,10 @@ export function OffersSidebar({ products }: { products: Product[] }) {
           <div
             data-testid="offers-live-countdown"
             aria-label={lang === 'bn' ? 'অফারের বাকি সময়' : 'Offer time left'}
-            className="relative z-10 mx-3 mb-2 flex items-center justify-between gap-1.5 rounded-xl bg-gradient-to-r from-[#FFF0F6] via-[#FFF9FC] to-[#F0FDFA] border border-[#F5D0E2] px-2 py-1.5"
+            className="relative z-10 mx-3 mb-2 flex items-center justify-between gap-1.5 rounded-xl bg-gradient-to-r from-[#FFF0F6] via-[#FFF9FC] to-[#F0FDFA] dark:from-[#261322] dark:via-[#1B1F30] dark:to-[#10252A] border border-[#F5D0E2] dark:border-white/12 px-2 py-1.5"
           >
-            <span className="inline-flex items-center gap-1 text-[10px] font-extrabold text-[#B80B54] min-w-0 truncate">
-              <Clock className="w-3 h-3 text-[#D70F64] shrink-0" />
+            <span className="inline-flex items-center gap-1 text-[10px] font-extrabold text-[#B80B54] dark:text-[#FF85B8] min-w-0 truncate">
+              <Clock className="w-3 h-3 text-[#D70F64] dark:text-[#FF6DA8] shrink-0" />
               <span className="truncate">
                 {showSchedule
                   ? lang === 'bn'
@@ -465,7 +465,7 @@ export function OffersSidebar({ products }: { products: Product[] }) {
                 className={`inline-flex items-center gap-0.5 rounded-lg px-1.5 py-0.5 text-[9.5px] font-extrabold border transition-colors cursor-pointer whitespace-nowrap ${
                   showSchedule
                     ? 'bg-[#D70F64] border-[#D70F64] text-white'
-                    : 'bg-white border-[#F0C8DA] text-[#B80B54] hover:bg-[#FFF0F6]'
+                    : 'bg-white dark:bg-white/10 border-[#F0C8DA] dark:border-white/15 text-[#B80B54] dark:text-[#FF85B8] hover:bg-[#FFF0F6] dark:hover:bg-white/15'
                 }`}
               >
                 <List className="w-2.5 h-2.5 shrink-0" />
@@ -521,16 +521,16 @@ export function OffersSidebar({ products }: { products: Product[] }) {
                     }}
                     className={`w-full flex items-center justify-between gap-2 rounded-xl border px-2.5 py-2 text-left transition-all cursor-pointer ${
                       isActive
-                        ? 'bg-[#FFF0F6] border-[#F0A8C8] shadow-2xs'
-                        : 'bg-white hover:bg-[#FFF9FC] border-[#EFE2EA]'
+                        ? 'bg-[#FFF0F6] dark:bg-[#2F1324] border-[#F0A8C8] dark:border-[#D70F64]/60 shadow-2xs'
+                        : 'bg-white dark:bg-white/5 hover:bg-[#FFF9FC] dark:hover:bg-white/10 border-[#EFE2EA] dark:border-white/10'
                     }`}
                   >
                     <div className="flex items-center gap-2 min-w-0">
                       <span
                         className={`w-5 h-5 rounded-md text-[9.5px] font-extrabold flex items-center justify-center shrink-0 tabular-nums ${
                           slide.kind === 'voucher'
-                            ? 'bg-[#FFF0F6] text-[#D70F64] border border-[#F5C6DB]'
-                            : 'bg-[#F1F5F9] text-[#334155]'
+                            ? 'bg-[#FFF0F6] dark:bg-[#D70F64]/20 text-[#D70F64] dark:text-[#FF85B8] border border-[#F5C6DB] dark:border-[#D70F64]/40'
+                            : 'bg-[#F1F5F9] dark:bg-white/10 text-[#334155] dark:text-[#E2E8F0]'
                         }`}
                       >
                         {slide.kind === 'voucher' ? (
@@ -540,10 +540,10 @@ export function OffersSidebar({ products }: { products: Product[] }) {
                         )}
                       </span>
                       <div className="min-w-0">
-                        <p className="text-[11px] font-bold text-[#111827] truncate leading-tight">
+                        <p className="text-[11px] font-bold text-[#111827] dark:text-[#F8FAFC] truncate leading-tight">
                           {label}
                         </p>
-                        <p className="text-[9.5px] text-[#64748B] truncate leading-tight mt-0.5">
+                        <p className="text-[9.5px] text-[#64748B] dark:text-[#94A3B8] truncate leading-tight mt-0.5">
                           {slide.kind === 'voucher'
                             ? lang === 'bn'
                               ? 'প্রোমো ভাউচার'
@@ -638,8 +638,8 @@ export function OffersSidebar({ products }: { products: Product[] }) {
                           </p>
                         </div>
 
-                        <div className="flex items-center justify-between gap-2 rounded-xl bg-white/98 backdrop-blur-xs border border-dashed border-[#E8B3CC] px-2.5 py-1.5 shadow-md">
-                          <span className="font-mono text-[12px] font-extrabold tracking-[0.06em] text-[#111827] truncate">
+                        <div className="flex items-center justify-between gap-2 rounded-xl bg-white/98 dark:bg-[#0F172A]/92 backdrop-blur-xs border border-dashed border-[#E8B3CC] dark:border-[#FF7EB3]/45 px-2.5 py-1.5 shadow-md">
+                          <span className="font-mono text-[12px] font-extrabold tracking-[0.06em] text-[#111827] dark:text-[#F8FAFC] truncate">
                             {current.coupon.code}
                           </span>
                           <button
@@ -648,8 +648,8 @@ export function OffersSidebar({ products }: { products: Product[] }) {
                             onClick={() => void handleCopyCode(current.coupon.code)}
                             className={`shrink-0 inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11px] font-extrabold transition-all cursor-pointer active:scale-95 ${
                               copiedCode === current.coupon.code
-                                ? 'bg-[#DCFCE7] text-[#15803D] shadow-2xs'
-                                : 'bg-[#FFF0F6] hover:bg-[#D70F64] text-[#D70F64] hover:text-white'
+                                ? 'bg-[#DCFCE7] dark:bg-emerald-500/20 text-[#15803D] dark:text-emerald-300 shadow-2xs'
+                                : 'bg-[#FFF0F6] dark:bg-[#D70F64]/20 hover:bg-[#D70F64] text-[#D70F64] dark:text-[#FF85B8] hover:text-white'
                             }`}
                           >
                             {copiedCode === current.coupon.code ? (
@@ -672,37 +672,37 @@ export function OffersSidebar({ products }: { products: Product[] }) {
 
                 {/* 3A. Summary Breakdown Box + 4A. CTA Row */}
                 <div className="sm:col-span-6 flex flex-col justify-between gap-2.5 lg:block lg:space-y-0">
-                <div className="mx-3 sm:mx-0 mt-2.5 sm:mt-0 lg:mx-3 lg:mt-2.5 flex-1 flex flex-col justify-center rounded-2xl bg-gradient-to-br from-[#FFF9FC] via-white to-[#F8FAFC] border border-[#EFE2EA] p-2.5 sm:p-3.5 lg:p-2.5 space-y-1.5 sm:space-y-2 lg:space-y-1.5 text-[12px] shadow-2xs">
+                <div className="mx-3 sm:mx-0 mt-2.5 sm:mt-0 lg:mx-3 lg:mt-2.5 flex-1 flex flex-col justify-center rounded-2xl bg-gradient-to-br from-[#FFF9FC] via-white to-[#F8FAFC] dark:from-[#1A2136] dark:via-[#151D2F] dark:to-[#101827] border border-[#EFE2EA] dark:border-white/10 p-2.5 sm:p-3.5 lg:p-2.5 space-y-1.5 sm:space-y-2 lg:space-y-1.5 text-[12px] shadow-2xs">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[#475569] font-medium">
+                    <span className="text-[#475569] dark:text-[#94A3B8] font-medium">
                       {lang === 'bn' ? 'সর্বনিম্ন অর্ডার' : 'Min. order'}
                     </span>
-                    <span className="font-bold text-[#111827] tabular-nums">
+                    <span className="font-bold text-[#111827] dark:text-[#F8FAFC] tabular-nums">
                       {formatBdt(current.coupon.minPurchaseBdt, lang)}
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[#475569] font-medium">
+                    <span className="text-[#475569] dark:text-[#94A3B8] font-medium">
                       {lang === 'bn' ? 'সর্বোচ্চ ছাড়' : 'Max. saving'}
                     </span>
-                    <span className="rounded-full bg-[#ECFDF5] border border-[#A7F3D0] px-2 py-0.5 text-[11px] font-extrabold text-[#047857] tabular-nums">
+                    <span className="rounded-full bg-[#ECFDF5] dark:bg-emerald-500/15 border border-[#A7F3D0] dark:border-emerald-400/30 px-2 py-0.5 text-[11px] font-extrabold text-[#047857] dark:text-emerald-300 tabular-nums">
                       {formatBdt(
                         current.coupon.maxDiscountBdt || current.exampleDiscount,
                         lang
                       )}
                     </span>
                   </div>
-                  <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-dashed border-[#E8D8E2]">
-                    <span className="text-[#475569] font-medium">
+                  <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-dashed border-[#E8D8E2] dark:border-white/12">
+                    <span className="text-[#475569] dark:text-[#94A3B8] font-medium">
                       {lang === 'bn' ? 'উদাহরণ বিল' : 'Example bill'}
                     </span>
                     <span className="inline-flex items-center gap-1.5 tabular-nums">
                       {current.coupon.discountType !== 'free_shipping' ? (
-                        <span className="text-[11px] text-[#94A3B8] line-through">
+                        <span className="text-[11px] text-[#94A3B8] dark:text-[#64748B] line-through">
                           {formatBdt(current.exampleBill, lang)}
                         </span>
                       ) : null}
-                      <span className="text-[13px] font-extrabold text-[#D70F64]">
+                      <span className="text-[13px] font-extrabold text-[#D70F64] dark:text-[#FF7EB3]">
                         {current.coupon.discountType === 'free_shipping'
                           ? lang === 'bn'
                             ? `${formatBdt(current.exampleBill, lang)} + ফ্রি`
@@ -717,7 +717,7 @@ export function OffersSidebar({ products }: { products: Product[] }) {
                 <div className="mx-3 sm:mx-0 mt-2.5 sm:mt-0 lg:mx-3 lg:mt-2.5">
                   <Link
                     href="/shop?discounted=true"
-                    className="offers-sheen-btn w-full h-9.5 sm:h-10 lg:h-9.5 rounded-xl border border-[#F5C6DB] bg-gradient-to-r from-[#FFF0F6] via-[#FFF5F9] to-[#FFF0F6] hover:from-[#E21B70] hover:to-[#C20D5A] hover:border-transparent text-[#D70F64] hover:text-white text-[12px] font-extrabold flex items-center justify-center shadow-2xs transition-all"
+                    className="offers-sheen-btn w-full h-9.5 sm:h-10 lg:h-9.5 rounded-xl border border-[#F5C6DB] dark:border-[#D70F64]/45 bg-gradient-to-r from-[#FFF0F6] via-[#FFF5F9] to-[#FFF0F6] dark:from-[#2C1423] dark:via-[#341629] dark:to-[#2C1423] hover:from-[#E21B70] hover:to-[#C20D5A] hover:border-transparent text-[#D70F64] dark:text-[#FF85B8] hover:text-white text-[12px] font-extrabold flex items-center justify-center shadow-2xs transition-all"
                   >
                     {lang === 'bn' ? 'সব অফার দেখুন' : 'View All Offers'}
                   </Link>
@@ -782,27 +782,27 @@ export function OffersSidebar({ products }: { products: Product[] }) {
 
                 {/* 3B. Product Summary Box + 4B. CTA Buttons Row */}
                 <div className="sm:col-span-6 flex flex-col justify-between gap-2.5 lg:block lg:space-y-0">
-                <div className="mx-3 sm:mx-0 mt-2.5 sm:mt-0 lg:mx-3 lg:mt-2.5 flex-1 flex flex-col justify-center rounded-2xl bg-gradient-to-br from-[#FFF9FC] via-white to-[#F8FAFC] border border-[#EFE2EA] p-2.5 sm:p-3.5 lg:p-2.5 space-y-1.5 sm:space-y-2 lg:space-y-1.5 text-[12px] shadow-2xs">
+                <div className="mx-3 sm:mx-0 mt-2.5 sm:mt-0 lg:mx-3 lg:mt-2.5 flex-1 flex flex-col justify-center rounded-2xl bg-gradient-to-br from-[#FFF9FC] via-white to-[#F8FAFC] dark:from-[#1A2136] dark:via-[#151D2F] dark:to-[#101827] border border-[#EFE2EA] dark:border-white/10 p-2.5 sm:p-3.5 lg:p-2.5 space-y-1.5 sm:space-y-2 lg:space-y-1.5 text-[12px] shadow-2xs">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[#475569] font-medium">
+                    <span className="text-[#475569] dark:text-[#94A3B8] font-medium">
                       {lang === 'bn' ? 'অফার মূল্য' : 'Offer price'}
                     </span>
                     <span className="inline-flex items-center gap-1.5 tabular-nums">
                       {current.savingsBdt > 0 ? (
-                        <span className="text-[11px] text-[#94A3B8] line-through">
+                        <span className="text-[11px] text-[#94A3B8] dark:text-[#64748B] line-through">
                           {formatBdt(current.originalPrice, lang)}
                         </span>
                       ) : null}
-                      <span className="text-[13px] font-extrabold text-[#D70F64]">
+                      <span className="text-[13px] font-extrabold text-[#D70F64] dark:text-[#FF7EB3]">
                         {formatBdt(current.salePrice, lang)}
                       </span>
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[#475569] font-medium">
+                    <span className="text-[#475569] dark:text-[#94A3B8] font-medium">
                       {lang === 'bn' ? 'সাশ্রয়' : 'You save'}
                     </span>
-                    <span className="rounded-full bg-[#ECFDF5] border border-[#A7F3D0] px-2 py-0.5 text-[11px] font-extrabold text-[#047857] tabular-nums">
+                    <span className="rounded-full bg-[#ECFDF5] dark:bg-emerald-500/15 border border-[#A7F3D0] dark:border-emerald-400/30 px-2 py-0.5 text-[11px] font-extrabold text-[#047857] dark:text-emerald-300 tabular-nums">
                       {current.savingsBdt > 0
                         ? `${formatBdt(current.savingsBdt, lang)} (${lang === 'bn' ? toBengaliDigits(current.discountPct) : current.discountPct}%)`
                         : lang === 'bn'
@@ -810,11 +810,11 @@ export function OffersSidebar({ products }: { products: Product[] }) {
                         : 'Best price'}
                     </span>
                   </div>
-                  <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-dashed border-[#E8D8E2]">
-                    <span className="text-[#475569] font-medium">
+                  <div className="flex items-center justify-between gap-2 pt-1.5 border-t border-dashed border-[#E8D8E2] dark:border-white/12">
+                    <span className="text-[#475569] dark:text-[#94A3B8] font-medium">
                       {lang === 'bn' ? 'স্টক অবস্থা' : 'Availability'}
                     </span>
-                    <span className="font-bold text-[#111827] tabular-nums">
+                    <span className="font-bold text-[#111827] dark:text-[#F8FAFC] tabular-nums">
                       {lang === 'bn'
                         ? `রেডি স্টক (${toBengaliDigits(current.availableStock)}টি)`
                         : `In stock (${current.availableStock})`}
@@ -858,7 +858,7 @@ export function OffersSidebar({ products }: { products: Product[] }) {
                   </button>
                   <Link
                     href={`/products/${current.product.slug}`}
-                    className="shrink-0 h-9.5 px-3.5 rounded-xl border border-[#E5D6DF] hover:border-[#D70F64] hover:bg-[#FFF5F9] hover:text-[#D70F64] bg-white text-[#111827] text-[12px] font-bold flex items-center justify-center transition-colors shadow-2xs"
+                    className="shrink-0 h-9.5 px-3.5 rounded-xl border border-[#E5D6DF] dark:border-white/15 hover:border-[#D70F64] hover:bg-[#FFF5F9] dark:hover:bg-[#D70F64]/20 hover:text-[#D70F64] dark:hover:text-[#FF85B8] bg-white dark:bg-white/5 text-[#111827] dark:text-[#F8FAFC] text-[12px] font-bold flex items-center justify-center transition-colors shadow-2xs"
                   >
                     {lang === 'bn' ? 'দেখুন' : 'View'}
                   </Link>
@@ -887,7 +887,7 @@ export function OffersSidebar({ products }: { products: Product[] }) {
                   className={`h-1.5 rounded-full transition-all duration-300 cursor-pointer ${
                     active
                       ? 'w-6 bg-gradient-to-r from-[#E21B70] to-[#B80B54] shadow-[0_0_8px_rgba(215,15,100,0.48)]'
-                      : 'w-1.5 bg-[#D8CFD6] hover:bg-[#B8A6B4]'
+                      : 'w-1.5 bg-[#D8CFD6] dark:bg-white/20 hover:bg-[#B8A6B4] dark:hover:bg-white/40'
                   }`}
                 />
               );

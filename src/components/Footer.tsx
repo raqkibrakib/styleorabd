@@ -44,7 +44,7 @@ export function Footer() {
   };
 
   return (
-    <footer className="relative bg-white text-[#111827] no-print">
+    <footer className="relative bg-white dark:bg-[#0B0F19] text-[#111827] dark:text-[#F1F5F9] no-print transition-colors duration-200">
       {/* Foodora Pink "Stay in Style" Newsletter Band */}
       <section className="relative bg-[#D70F64] text-white pt-10 pb-12 sm:py-12 overflow-hidden">
         <div className="mx-auto max-w-[1440px] px-4 sm:px-8 flex flex-col lg:flex-row items-center justify-between gap-6 lg:gap-10">
@@ -94,19 +94,19 @@ export function Footer() {
           </div>
         </div>
 
-        {/* Crisp white bottom wave curve */}
+        {/* Crisp bottom wave curve */}
         <svg
           viewBox="0 0 1440 28"
           preserveAspectRatio="none"
-          className="absolute bottom-0 left-0 w-full h-4 sm:h-6 text-white fill-current pointer-events-none"
+          className="absolute bottom-0 left-0 w-full h-4 sm:h-6 text-white dark:text-[#0B0F19] fill-current pointer-events-none transition-colors duration-200"
           aria-hidden="true"
         >
           <path d="M0,18 C240,32 480,4 720,16 C960,28 1200,6 1440,18 L1440,28 L0,28 Z" />
         </svg>
       </section>
 
-      {/* Clean White Minimalist Footer Links Bar */}
-      <div className="bg-white border-b border-[#F1DCE6]">
+      {/* Clean Minimalist Footer Links Bar */}
+      <div className="bg-white dark:bg-[#0B0F19] border-b border-[#F1DCE6] dark:border-[#1E293B] transition-colors duration-200">
         <div className="mx-auto max-w-[1440px] px-4 sm:px-8 py-5 flex flex-col md:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <a
@@ -141,7 +141,7 @@ export function Footer() {
             </Link>
           </div>
 
-          <nav className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs font-semibold text-[#475569]">
+          <nav className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs font-semibold text-[#475569] dark:text-[#CBD5E1]">
             <Link href="/about" className="hover:text-[#D70F64] transition-colors">
               {lang === 'bn' ? 'আমাদের সম্পর্কে' : 'About Us'}
             </Link>
@@ -183,8 +183,8 @@ export function Footer() {
       </div>
 
       {/* Sub-footer BD info & payment badges */}
-      <div className="bg-[#FFF5F9]">
-        <div className="mx-auto max-w-[1440px] px-4 sm:px-8 sm:pr-44 pt-3.5 pb-24 sm:pb-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left text-[11px] text-[#475569]">
+      <div className="bg-[#FFF5F9] dark:bg-[#111827] transition-colors duration-200">
+        <div className="mx-auto max-w-[1440px] px-4 sm:px-8 sm:pr-44 pt-3.5 pb-24 sm:pb-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left text-[11px] text-[#475569] dark:text-[#94A3B8]">
           <p>
             © {new Date().getFullYear()} {brandName}{' '}
             {lang === 'bn' ? 'বাংলাদেশ' : 'Bangladesh'} ·{' '}

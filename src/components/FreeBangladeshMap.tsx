@@ -138,7 +138,14 @@ export function FreeBangladeshMap({
   const [syncUrl, setSyncUrl] = useState('/live-gps');
 
   useEffect(() => {
-    setSyncUrl(getWifiSyncUrl());
+    const base = getWifiSyncUrl();
+    if (typeof window !== 'undefined') {
+      const ret = `${window.location.pathname}${window.location.search}`;
+      const sep = base.includes('?') ? '&' : '?';
+      setSyncUrl(`${base}${sep}returnTo=${encodeURIComponent(ret)}`);
+    } else {
+      setSyncUrl(base);
+    }
   }, [getWifiSyncUrl]);
 
   const instantSuggestions = useMemo(
@@ -271,17 +278,17 @@ export function FreeBangladeshMap({
 
   return (
     <div
-      className={`rounded-3xl border border-[#F1DCE6] bg-white shadow-xs overflow-hidden ${className}`}
+      className={`rounded-3xl border border-[#F1DCE6] dark:border-[#283449] bg-white dark:bg-[#131A2A] shadow-xs overflow-hidden transition-colors duration-200 ${className}`}
     >
       <div className={compact ? 'p-4 space-y-3' : 'p-5 sm:p-7 space-y-4'}>
         {/* Calm Heading + Single Search Bar */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div>
-            <h3 className="font-editorial text-xl sm:text-[26px] text-[#111827] leading-tight">
+            <h3 className="font-editorial text-xl sm:text-[26px] text-[#111827] dark:text-white leading-tight">
               {lang === 'bn' ? 'ডেলিভারি কোথায় নিবেন?' : 'Where should we deliver?'}
             </h3>
             {!compact ? (
-              <p className="text-xs sm:text-sm text-[#64748B] mt-0.5">
+              <p className="text-xs sm:text-sm text-[#64748B] dark:text-[#94A3B8] mt-0.5">
                 {lang === 'bn'
                   ? 'ম্যাপে ট্যাপ করে বা পিন সরিয়ে সহজেই আপনার ঠিকানা ঠিক করুন।'
                   : 'Tap the map or drag the pin to adjust your address.'}
@@ -421,7 +428,7 @@ export function FreeBangladeshMap({
                 <a
                   href={syncUrl}
                   target="_blank"
-                  rel="noopener noreferrer"
+                  rel="opener"
                   data-testid="map-locate-fab"
                   onClick={() => startWifiSyncSession()}
                   title={lang === 'bn' ? 'লাইভ GPS নিন' : 'Get live GPS'}

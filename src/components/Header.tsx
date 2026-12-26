@@ -18,6 +18,7 @@ import {
 import { useStore } from '@/components/StoreProvider';
 import { BrandLogo } from '@/components/BrandLogo';
 import { HeaderSearchOverlay } from '@/components/HeaderSearchOverlay';
+import { ThemeToggle } from '@/components/ThemeToggle';
 import { UI_COPY } from '@/lib/bangladesh';
 import { formatDeliveryDisplayLabel } from '@/lib/gps-location';
 
@@ -203,6 +204,8 @@ export function Header() {
             </button>
           </div>
 
+          <ThemeToggle />
+
           <button
             type="button"
             data-testid="header-search-trigger"
@@ -210,9 +213,9 @@ export function Header() {
             aria-label="Search products"
             aria-expanded={searchOpen}
             title={lang === 'bn' ? 'পোশাক খুঁজুন (/)' : 'Search products (/)'}
-            className="p-1 sm:p-1.5 rounded-full text-white hover:bg-white/15 transition-colors cursor-pointer"
+            className="p-0.5 min-[400px]:p-1 sm:p-1.5 rounded-full text-white hover:bg-white/15 transition-colors cursor-pointer"
           >
-            <Search className="w-[18px] h-[18px] sm:w-[19px] sm:h-[19px]" />
+            <Search className="w-[17px] h-[17px] min-[400px]:w-[18px] min-[400px]:h-[18px] sm:w-[19px] sm:h-[19px]" />
           </button>
 
           <Link
@@ -227,10 +230,10 @@ export function Header() {
           <Link
             href="/account?tab=wishlist"
             aria-label="Wishlist"
-            className="relative p-1 sm:p-1.5 rounded-full text-white hover:bg-white/15 transition-colors"
+            className="relative p-0.5 min-[400px]:p-1 sm:p-1.5 rounded-full text-white hover:bg-white/15 transition-colors"
             title={t.wishlist}
           >
-            <Heart className="w-[18px] h-[18px] sm:w-[19px] sm:h-[19px]" />
+            <Heart className="w-[17px] h-[17px] min-[400px]:w-[18px] min-[400px]:h-[18px] sm:w-[19px] sm:h-[19px]" />
             {wishlistIds.length > 0 ? (
               <span className="absolute -top-0.5 -right-0.5 bg-[#F9C823] text-[#111827] text-[9px] font-bold w-4 h-4 rounded-full flex items-center justify-center font-mono">
                 {wishlistIds.length}
@@ -260,13 +263,13 @@ export function Header() {
                 : '/login'
             }
             aria-label="Account"
-            className="p-1 sm:p-1.5 rounded-full text-white hover:bg-white/15 transition-colors inline-flex items-center"
+            className="p-0.5 min-[400px]:p-1 sm:p-1.5 rounded-full text-white hover:bg-white/15 transition-colors inline-flex items-center"
             title={user ? user.fullName : t.account}
           >
             {user && ['super_admin', 'admin'].includes(user.role) ? (
-              <ShieldCheck className="w-[18px] h-[18px] sm:w-[19px] sm:h-[19px] text-[#F9C823]" />
+              <ShieldCheck className="w-[17px] h-[17px] min-[400px]:w-[18px] min-[400px]:h-[18px] sm:w-[19px] sm:h-[19px] text-[#F9C823]" />
             ) : (
-              <User className="w-[18px] h-[18px] sm:w-[19px] sm:h-[19px]" />
+              <User className="w-[17px] h-[17px] min-[400px]:w-[18px] min-[400px]:h-[18px] sm:w-[19px] sm:h-[19px]" />
             )}
           </Link>
 
@@ -274,9 +277,9 @@ export function Header() {
             type="button"
             onClick={() => setIsCartOpen(true)}
             aria-label="Open shopping bag"
-            className="relative p-1 sm:p-1.5 rounded-full text-white hover:bg-white/15 transition-colors flex items-center cursor-pointer"
+            className="relative p-0.5 min-[400px]:p-1 sm:p-1.5 rounded-full text-white hover:bg-white/15 transition-colors flex items-center cursor-pointer"
           >
-            <ShoppingBag className="w-[18px] h-[18px] sm:w-[19px] sm:h-[19px]" />
+            <ShoppingBag className="w-[17px] h-[17px] min-[400px]:w-[18px] min-[400px]:h-[18px] sm:w-[19px] sm:h-[19px]" />
             <span className="absolute top-0 right-0 bg-[#111827] text-white text-[9.5px] font-bold min-w-[16px] h-[16px] px-1 rounded-full flex items-center justify-center font-mono tabular-nums">
               {cartCount}
             </span>

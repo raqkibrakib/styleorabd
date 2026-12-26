@@ -150,8 +150,11 @@ export default function RootLayout({
     >
       <body
         suppressHydrationWarning
-        className="min-h-screen flex flex-col bg-white text-[#111827] overflow-x-hidden"
+        className="min-h-screen flex flex-col bg-white dark:bg-[#0B0F19] text-[#111827] dark:text-[#F1F5F9] overflow-x-hidden transition-colors duration-200"
       >
+        <Script id="styleora-early-theme" strategy="beforeInteractive">
+          {`(function(){try{var t=localStorage.getItem('styleora_theme_v1');if(t==='dark'){document.documentElement.classList.add('dark');document.documentElement.style.colorScheme='dark';}else{document.documentElement.classList.remove('dark');document.documentElement.style.colorScheme='light';}}catch(_){}})();`}
+        </Script>
         <Script id="styleora-early-lang" strategy="beforeInteractive">
           {`(function(){try{document.addEventListener('click',function(e){var t=e.target&&e.target.closest?e.target.closest('[data-testid="lang-btn-en"],[data-testid="lang-btn-bn"],[data-testid="drawer-lang-en"],[data-testid="drawer-lang-bn"]'):null;if(!t)return;var id=t.getAttribute('data-testid')||'';var next=id.indexOf('en')!==-1?'en':'bn';window.__styleoraPendingLang=next;document.documentElement.lang=next;try{localStorage.setItem('styleora_lang_v1',next);}catch(_){}try{sessionStorage.setItem('styleora_lang_v1',next);}catch(_){}},true);}catch(_){}})();`}
         </Script>

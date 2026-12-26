@@ -2216,6 +2216,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             district?: string;
             formattedAddress?: string;
             source?: 'gps' | 'search' | 'map-pin';
+            confirmed?: boolean;
           } | null;
           if (!msg) return;
           if (msg.senderId && msg.senderId === tabIdRef.current) return;
@@ -2231,14 +2232,16 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
                 typeof msg.accuracyMeters === 'number' && Number.isFinite(msg.accuracyMeters)
                   ? Math.round(msg.accuracyMeters)
                   : undefined;
+              const nextArea = msg.area || 'Kuril';
+              const nextDistrict = msg.district || 'Dhaka';
               applyExternalLocation({
-                district: msg.district || 'Dhaka',
-                area: msg.area || 'Kuril',
+                district: nextDistrict,
+                area: nextArea,
                 lat: msg.lat,
                 lng: msg.lng,
                 accuracyMeters: incomingAcc,
                 detectedAddress:
-                  msg.formattedAddress || [msg.area, msg.district].filter(Boolean).join(', '),
+                  msg.formattedAddress || [nextArea, nextDistrict].filter(Boolean).join(', '),
                 autoDetected: false,
                 source: msg.source || 'gps',
                 positioningMethod:
@@ -2251,9 +2254,17 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
                     : 'gnss',
                 isApproximate:
                   msg.source === 'gps' &&
-                  (msg.area || '').trim().toLowerCase() === 'dhaka city',
+                  nextArea.trim().toLowerCase() === 'dhaka city',
                 insideBangladesh: true,
               });
+              if (msg.confirmed) {
+                setLocationPickerOpen(false);
+                showToast(
+                  lang === 'bn'
+                    ? `লোকেশন সেট হয়েছে: ${msg.formattedAddress || `${nextArea}, ${nextDistrict}`}`
+                    : `Location set: ${msg.formattedAddress || `${nextArea}, ${nextDistrict}`}`
+                );
+              }
             } else {
               void resolveAndApplyGpsCoords(msg.lat, msg.lng, msg.accuracyMeters, false);
             }
