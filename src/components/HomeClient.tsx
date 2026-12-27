@@ -38,6 +38,10 @@ import { RevealSection } from '@/components/RevealSection';
 import { InteractiveOutfitStudio } from '@/components/InteractiveOutfitStudio';
 import { OffersSidebar } from '@/components/OffersSidebar';
 import {
+  ORDER_GUIDE_EMBED_URL,
+  OrderGuideVideoSection,
+} from '@/components/OrderGuideVideoSection';
+import {
   BANGLADESH_DISTRICTS,
   DHAKA_AREAS,
   formatBdt,
@@ -1741,6 +1745,14 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
       </section>
       ) : null}
 
+      {/* 7.5 HOW TO ORDER VIDEO GUIDE (YOUTUBE EMBED) */}
+      <section
+        id="how-to-order-video"
+        className="mx-auto max-w-[1440px] px-4 sm:px-8 pb-8 scroll-mt-20"
+      >
+        <OrderGuideVideoSection />
+      </section>
+
       {/* 8. FREE INTERACTIVE BANGLADESH DELIVERY HUBS & SHOWROOM MAP */}
       {settings?.showStoreMapSection !== false ? (
         <section
@@ -1773,7 +1785,7 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
         </div>
       ) : null}
 
-      {/* Modal: "SEE THE STORY" Lookbook Story */}
+      {/* Modal: "SEE THE STORY" Lookbook Story + Order Guide Video */}
       {storyOpen ? (
         <div
           role="dialog"
@@ -1782,29 +1794,43 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
           onClick={(e) => {
             if (e.target === e.currentTarget) setStoryOpen(false);
           }}
-          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
         >
-          <div className="bg-white dark:bg-[#131A2A] dark:text-[#F1F5F9] rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl space-y-5 relative border border-transparent dark:border-white/10">
+          <div className="bg-white dark:bg-[#131A2A] dark:text-[#F1F5F9] rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-5 sm:p-7 shadow-2xl space-y-5 relative border border-[#F1DCE6] dark:border-white/10">
             <button
               type="button"
               onClick={() => setStoryOpen(false)}
               aria-label="Close story"
-              className="absolute top-5 right-5 p-2 rounded-full bg-[#FFF5F9] hover:bg-[#FFE4EF] cursor-pointer"
+              className="absolute top-4 right-4 z-10 p-2 rounded-full bg-[#FFF5F9] hover:bg-[#FFE4EF] text-[#111827] dark:bg-white/10 dark:hover:bg-white/20 dark:text-white cursor-pointer transition-colors"
             >
               <X className="w-4 h-4" />
             </button>
-            <div>
+            <div className="pr-10">
               <span className="inline-block bg-[#F9C823] text-[#111827] px-3 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wider">
-                {lang === 'bn' ? 'নতুন সিজন লুকবুক' : 'New Season Lookbook'}
+                {lang === 'bn' ? 'ভিডিও গাইড ও লুকবুক' : 'Video Guide & Lookbook'}
               </span>
-              <h3 className="font-script text-3xl sm:text-4xl text-[#D70F64] mt-2">
+              <h3 className="font-script text-3xl sm:text-4xl text-[#D70F64] dark:text-[#FF7EB3] mt-2">
                 {lang === 'bn' ? 'ঢাকা স্টুডিও ফ্যাশন স্টোরি' : 'Meet Your New Season in Dhaka'}
               </h3>
-              <p className="text-sm text-[#475569] mt-2 leading-relaxed">
+              <p className="text-xs sm:text-sm text-[#475569] dark:text-[#94A3B8] mt-1.5 leading-relaxed">
                 {lang === 'bn'
-                  ? 'বাংলাদেশের আবহাওয়ার উপযোগী আরামদায়ক লিনেন, ঐতিহ্যবাহী পাঞ্জাবি এবং বাচ্চাদের অর্গানিক কটন পোশাক — ঢাকায় ২৪–৪৮ ঘণ্টায় ও সারাদেশের ৬৪ জেলায় ক্যাশ অন ডেলিভারি সুবিধা।'
-                  : 'Designed in Banani for Bangladesh weather — vibrant color-blocked essentials, washed linens, heritage Panjabis, and organic kidswear delivered across all 64 districts in 24–72 hours.'}
+                  ? '১ মিনিটে দেখে নিন কীভাবে STYLEORA থেকে অর্ডার করবেন, এবং ঘুরে দেখুন নতুন কালেকশন।'
+                  : 'Watch our 1-minute HD ordering walkthrough and explore the latest Banani studio collections.'}
               </p>
+            </div>
+            <div className="relative aspect-video w-full overflow-hidden rounded-2xl border border-[#F1DCE6] dark:border-white/15 bg-[#0F172A] shadow-lg">
+              <iframe
+                src={ORDER_GUIDE_EMBED_URL}
+                title={
+                  lang === 'bn'
+                    ? 'STYLEORA কীভাবে অর্ডার করবেন ভিডিও গাইড'
+                    : 'How to order on STYLEORA video guide'
+                }
+                className="absolute inset-0 h-full w-full border-0"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                referrerPolicy="strict-origin-when-cross-origin"
+                allowFullScreen
+              />
             </div>
             <div className="grid grid-cols-3 gap-3">
               {[
@@ -1828,7 +1854,7 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
                   key={s.href}
                   href={s.href}
                   onClick={() => setStoryOpen(false)}
-                  className="group rounded-2xl overflow-hidden border border-[#F1DCE6]"
+                  className="group rounded-2xl overflow-hidden border border-[#F1DCE6] dark:border-white/10 bg-white dark:bg-white/[0.04]"
                 >
                   <div className="aspect-[3/4] overflow-hidden">
                     <img
@@ -1837,7 +1863,9 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
                       className="w-full h-full object-cover group-hover:scale-105 transition-transform"
                     />
                   </div>
-                  <p className="py-2 text-center text-xs font-bold">{s.label}</p>
+                  <p className="py-2 text-center text-[11px] sm:text-xs font-bold text-[#111827] dark:text-[#F1F5F9]">
+                    {s.label}
+                  </p>
                 </Link>
               ))}
             </div>
