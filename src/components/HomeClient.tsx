@@ -1119,187 +1119,12 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
           </div>
 
           {/* Main 2-Column Interactive Grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-6 items-start">
-            {/* LEFT: Customer Delivery Address Setter + Essential Online Store Tools */}
-            <div className="lg:col-span-7 space-y-5">
-              {/* Online Delivery Address Updater */}
-              <form
-                onSubmit={handleSaveAddress}
-                data-testid="online-address-form"
-                className="bg-white dark:bg-[#131A2A] rounded-2xl p-5 space-y-4 samsung-edge-glitter"
-              >
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <div>
-                    <h3 className="text-base font-extrabold text-[#111827] dark:text-white flex items-center gap-2">
-                      <Navigation className="w-4 h-4 text-[#D70F64] dark:text-[#F472B6]" />
-                      <span>
-                        {lang === 'bn'
-                          ? 'আপনার ডেলিভারি ঠিকানা সেট / পরিবর্তন করুন'
-                          : 'Set or Update Your Delivery Address'}
-                      </span>
-                    </h3>
-                    <p className="text-xs text-[#64748B] dark:text-[#94A3B8] mt-0.5">
-                      {lang === 'bn'
-                        ? 'আপনার জেলা ও বাসা/এলাকার ঠিকানা সেভ করলে সাথে সাথে ডেলিভারি চার্জ ও সময় হিসাব হবে।'
-                        : 'Save your district and area to calculate live shipping fee and delivery ETA across Bangladesh.'}
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-2 shrink-0">
-                    <button
-                      type="button"
-                      data-testid="home-auto-detect-btn"
-                      disabled={detectingLocation}
-                      onClick={async () => {
-                        const loc = await detectMyLocation(false);
-                        if (loc) {
-                          setAddrDistrict(loc.district);
-                          if (loc.area) {
-                            setAddrArea(loc.area);
-                            setAddrSavedNote(true);
-                            window.setTimeout(() => setAddrSavedNote(false), 3500);
-                          }
-                        }
-                      }}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-[#111827] hover:bg-[#D70F64] disabled:opacity-70 text-white px-3.5 py-1.5 text-[11px] font-bold transition-colors cursor-pointer"
-                    >
-                      {detectingLocation ? (
-                        <Loader2 className="w-3.5 h-3.5 animate-spin text-[#F9C823]" />
-                      ) : (
-                        <Crosshair className="w-3.5 h-3.5 text-[#F9C823]" />
-                      )}
-                      <span>
-                        {detectingLocation
-                          ? lang === 'bn'
-                            ? 'খুঁজছে...'
-                            : 'Locating...'
-                          : lang === 'bn'
-                          ? 'আমার লোকেশন (Locate Me)'
-                          : 'Locate Me'}
-                      </span>
-                    </button>
-                    <button
-                      type="button"
-                      data-testid="home-open-picker-btn"
-                      onClick={openLocationPicker}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-[#F1DCE6] bg-[#FFF5F9] hover:border-[#D70F64] text-[#D70F64] px-3 py-1.5 text-[11px] font-bold transition-colors cursor-pointer"
-                    >
-                      <MapPin className="w-3.5 h-3.5" />
-                      <span>{lang === 'bn' ? 'ম্যাপ পিকার' : 'Map Picker'}</span>
-                    </button>
-                      {addrSavedNote ? (
-                        <span className="inline-flex items-center gap-1 text-xs font-bold text-[#15803D] bg-[#DCFCE7] px-3 py-1 rounded-full shrink-0">
-                          <Check className="w-3.5 h-3.5" />
-                          {lang === 'bn' ? 'সেভ হয়েছে' : 'Saved'}
-                        </span>
-                      ) : null}
-                    </div>
-                  </div>
-
-                  {(gpsStatus.state === 'approximate' ||
-                    gpsStatus.state === 'unavailable') ? (
-                    <div
-                      data-testid="home-address-gps-guidance"
-                      className="rounded-xl bg-[#FFFBEB] border border-[#FDE68A] px-3 py-2 text-[11px] text-[#78350F] flex flex-wrap items-center justify-between gap-2"
-                    >
-                      <span className="flex-1 min-w-[200px] leading-snug">
-                        {gpsStatus.message ||
-                          (lang === 'bn'
-                            ? 'সঠিক বাসার জন্য নিচে আপনার এলাকার নাম লিখুন অথবা ম্যাপ পিকার ব্যবহার করুন।'
-                            : 'Enter your area below or use Map Picker for your exact house address.')}
-                      </span>
-                    </div>
-                  ) : null}
-
-                <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
-                  <div className="sm:col-span-4">
-                    <label className="block text-[11px] font-bold text-[#475569] mb-1">
-                      {lang === 'bn' ? 'জেলা নির্বাচন করুন' : 'Select District'}
-                    </label>
-                    <select
-                      value={addrDistrict}
-                      onChange={(e) => setAddrDistrict(e.target.value)}
-                      data-testid="online-address-district"
-                      className="w-full h-11 rounded-xl border border-[#E2E8F0] dark:border-white/15 bg-[#F8FAFC] dark:bg-[#0B0F19] px-3 text-sm font-semibold text-[#111827] dark:text-[#F8FAFC] focus:border-[#D70F64] focus:bg-white dark:focus:bg-[#0F172A] focus:outline-none"
-                    >
-                      {addrDistrict &&
-                      !BANGLADESH_DISTRICTS.includes(
-                        addrDistrict as (typeof BANGLADESH_DISTRICTS)[number]
-                      ) ? (
-                        <option value={addrDistrict}>{addrDistrict}</option>
-                      ) : null}
-                      {BANGLADESH_DISTRICTS.map((dist) => (
-                        <option key={dist} value={dist}>
-                          {dist}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  <div className="sm:col-span-5">
-                    <label className="block text-[11px] font-bold text-[#475569] mb-1">
-                      {lang === 'bn' ? 'এলাকা / রোড / বাসা নম্বর' : 'Area / Road / House'}
-                    </label>
-                    <input
-                      type="text"
-                      list="styleora-bd-areas"
-                      value={addrArea}
-                      onChange={(e) => setAddrArea(e.target.value)}
-                      data-testid="online-address-area"
-                      placeholder={lang === 'bn' ? 'যেমন: মিরপুর ১০, রোড ৪, বাসা ১২' : 'e.g. Banani, Road 11'}
-                      className="w-full h-11 rounded-xl border border-[#E2E8F0] dark:border-white/15 bg-[#F8FAFC] dark:bg-[#0B0F19] px-3.5 text-sm text-[#111827] dark:text-[#F8FAFC] focus:border-[#D70F64] focus:bg-white dark:focus:bg-[#0F172A] focus:outline-none"
-                    />
-                    <datalist id="styleora-bd-areas">
-                      {DHAKA_AREAS.map((areaOpt) => (
-                        <option key={areaOpt} value={areaOpt} />
-                      ))}
-                    </datalist>
-                  </div>
-                  <div className="sm:col-span-3 flex items-end">
-                    <button
-                      type="submit"
-                      data-testid="online-address-save"
-                      className="w-full h-11 rounded-xl bg-[#D70F64] hover:bg-[#B00C52] text-white text-xs font-extrabold uppercase tracking-wider px-4 transition-colors cursor-pointer shadow-xs"
-                    >
-                      {lang === 'bn' ? 'ঠিকানা সেভ করুন' : 'Save Address'}
-                    </button>
-                  </div>
-                </div>
-
-                {/* Shipping Fees & Payment Info Row */}
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1 text-xs">
-                  <div className="rounded-xl bg-[#FFF5F9] border border-[#F1DCE6] px-3 py-2.5">
-                    <div className="font-extrabold text-[#D70F64]">
-                      {lang === 'bn' ? 'ঢাকার ভেতরে ডেলিভারি' : 'Inside Dhaka'}
-                    </div>
-                    <div className="text-[#334155] font-semibold mt-0.5">
-                      {lang === 'bn' ? '৳৬০ · ২৪–৪৮ ঘণ্টা' : '৳60 · 24–48 Hours'}
-                    </div>
-                  </div>
-                  <div className="rounded-xl bg-[#FFFBEB] border border-[#FDE68A] px-3 py-2.5">
-                    <div className="font-extrabold text-[#B45309]">
-                      {lang === 'bn' ? 'সারাদেশে (৬৪ জেলা)' : 'All 64 Districts'}
-                    </div>
-                    <div className="text-[#334155] font-semibold mt-0.5">
-                      {lang === 'bn' ? '৳১২০ · ২–৪ কর্মদিবস' : '৳120 · 2–4 Business Days'}
-                    </div>
-                  </div>
-                  <div className="rounded-xl bg-[#F0FDF4] border border-[#BBF7D0] px-3 py-2.5">
-                    <div className="font-extrabold text-[#15803D]">
-                      {lang === 'bn' ? 'পেমেন্ট সুবিধা' : 'Flexible Payment'}
-                    </div>
-                    <div className="text-[#334155] font-semibold mt-0.5">
-                      {lang === 'bn'
-                        ? 'COD · বিকাশ · নগদ · রকেট · উপায়'
-                        : 'COD · bKash · Nagad · Rocket · Upay'}
-                    </div>
-                  </div>
-                </div>
-              </form>
-
-              {/* Essential Online Store Quick Services */}
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-6 items-stretch">
+            {/* LEFT: Essential Online Store Quick Services */}
+            <div className="lg:col-span-6 grid grid-cols-2 gap-3 sm:gap-4 h-full">
                 <Link
                   href="/track-order"
-                  className="group rounded-[20px] p-4 shadow-[0_2px_10px_-4px_rgba(17,24,39,0.08)] hover:shadow-[0_14px_24px_-12px_rgba(215,15,100,0.28)] transition-all duration-300 hover:-translate-y-1 samsung-edge-glitter edge-surface-rose"
+                  className="group flex flex-col justify-center rounded-[20px] p-5 shadow-[0_2px_10px_-4px_rgba(17,24,39,0.08)] hover:shadow-[0_14px_24px_-12px_rgba(215,15,100,0.28)] transition-all duration-300 hover:-translate-y-1 samsung-edge-glitter edge-surface-rose"
                 >
                   <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#E21B70] to-[#B80B54] text-white shadow-sm flex items-center justify-center mb-3 transition-transform duration-300 group-hover:scale-110">
                     <Truck className="w-4 h-4" />
@@ -1314,7 +1139,7 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
 
                 <Link
                   href="/return-policy"
-                  className="group rounded-[20px] p-4 shadow-[0_2px_10px_-4px_rgba(17,24,39,0.08)] hover:shadow-[0_14px_24px_-12px_rgba(245,158,11,0.32)] transition-all duration-300 hover:-translate-y-1 samsung-edge-glitter edge-surface-amber"
+                  className="group flex flex-col justify-center rounded-[20px] p-5 shadow-[0_2px_10px_-4px_rgba(17,24,39,0.08)] hover:shadow-[0_14px_24px_-12px_rgba(245,158,11,0.32)] transition-all duration-300 hover:-translate-y-1 samsung-edge-glitter edge-surface-amber"
                 >
                   <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#F59E0B] to-[#D97706] text-white shadow-sm flex items-center justify-center mb-3 transition-transform duration-300 group-hover:scale-110">
                     <RotateCcw className="w-4 h-4" />
@@ -1329,7 +1154,7 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
 
                 <Link
                   href="/shipping-policy"
-                  className="group rounded-[20px] p-4 shadow-[0_2px_10px_-4px_rgba(17,24,39,0.08)] hover:shadow-[0_14px_24px_-12px_rgba(16,185,129,0.28)] transition-all duration-300 hover:-translate-y-1 samsung-edge-glitter edge-surface-mint"
+                  className="group flex flex-col justify-center rounded-[20px] p-5 shadow-[0_2px_10px_-4px_rgba(17,24,39,0.08)] hover:shadow-[0_14px_24px_-12px_rgba(16,185,129,0.28)] transition-all duration-300 hover:-translate-y-1 samsung-edge-glitter edge-surface-mint"
                 >
                   <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#10B981] to-[#0D9488] text-white shadow-sm flex items-center justify-center mb-3 transition-transform duration-300 group-hover:scale-110">
                     <ShieldCheck className="w-4 h-4" />
@@ -1344,7 +1169,7 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
 
                 <Link
                   href="/shop"
-                  className="group rounded-[20px] p-4 shadow-[0_2px_10px_-4px_rgba(17,24,39,0.08)] hover:shadow-[0_14px_24px_-12px_rgba(99,102,241,0.30)] transition-all duration-300 hover:-translate-y-1 samsung-edge-glitter edge-surface-violet"
+                  className="group flex flex-col justify-center rounded-[20px] p-5 shadow-[0_2px_10px_-4px_rgba(17,24,39,0.08)] hover:shadow-[0_14px_24px_-12px_rgba(99,102,241,0.30)] transition-all duration-300 hover:-translate-y-1 samsung-edge-glitter edge-surface-violet"
                 >
                   <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#6366F1] to-[#7C3AED] text-white shadow-sm flex items-center justify-center mb-3 transition-transform duration-300 group-hover:scale-110">
                     <ShoppingBag className="w-4 h-4" />
@@ -1356,11 +1181,10 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
                     {lang === 'bn' ? 'নারী, পুরুষ ও বাচ্চাদের' : 'All online arrivals'}
                   </p>
                 </Link>
-              </div>
             </div>
 
             {/* RIGHT: Direct Customer Message Box + WhatsApp / Messenger / Call */}
-            <div className="lg:col-span-5 rounded-2xl p-5 space-y-4 samsung-edge-glitter edge-surface-sky">
+            <div className="lg:col-span-6 rounded-2xl p-5 space-y-4 samsung-edge-glitter edge-surface-sky">
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <h3 className="text-base font-extrabold text-[#111827] flex items-center gap-2">
