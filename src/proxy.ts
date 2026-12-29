@@ -34,7 +34,11 @@ export async function proxy(request: NextRequest) {
     },
   });
 
-  await supabase.auth.getUser();
+  try {
+    await supabase.auth.getUser();
+  } catch {
+    // Client aborted or upstream auth timed out; continue without crashing proxy.
+  }
   return response;
 }
 

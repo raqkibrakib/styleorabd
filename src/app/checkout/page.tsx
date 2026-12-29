@@ -1,6 +1,6 @@
 'use client';
 
-import React, { Suspense, useEffect, useMemo, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Check, AlertCircle, CheckCircle2, Copy, Crosshair, Loader2, Lock, MapPin, ShieldCheck, Smartphone, Truck } from 'lucide-react';
@@ -13,6 +13,11 @@ import {
   formatBdt,
   validateBangladeshPhone,
 } from '@/lib/bangladesh';
+import {
+  buildLiveGpsSyncHref,
+  formatDeliveryAddressLine,
+  shouldAutoLocateOnMount,
+} from '@/lib/gps-location';
 import {
   PAYMENT_METHOD_CATALOG,
   PAYMENT_METHOD_ORDER,
@@ -32,7 +37,11 @@ function CheckoutInner() {
     deliveryLocation,
     detectingLocation,
     gpsStatus,
+    wifiSyncWaiting,
+    lastGpsUpdatedAt,
     detectMyLocation,
+    startWifiSyncSession,
+    getWifiSyncUrl,
     openLocationPicker,
     cart,
     cartSubtotal,
@@ -49,8 +58,18 @@ function CheckoutInner() {
   const [customerEmail, setCustomerEmail] = useState('');
   const [district, setDistrict] = useState(deliveryLocation.district || 'Dhaka');
   const [area, setArea] = useState(deliveryLocation.area || 'Banani');
-  const [deliveryAddress, setDeliveryAddress] = useState('');
+  const [deliveryAddress, setDeliveryAddress] = useState(() =>
+    deliveryLocation.insideBangladesh === false
+      ? ''
+      : formatDeliveryAddressLine(deliveryLocation)
+  );
   const [deliveryInstructions, setDeliveryInstructions] = useState('');
+  const userEditedAddressRef = useRef(false);
+  const accountLoadedForUserRef = useRef<string | null>(null);
+  const autoLocatedCheckoutRef = useRef(false);
+  const waitingForLiveGpsRef = useRef(false);
+  const lastSyncTsBeforeClickRef = useRef<number | null>(null);
+  const [liveGpsHref, setLiveGpsHref] = useState('/live-gps?returnTo=%2Fcheckout');
 
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cod');
   const [paymentSenderPhone, setPaymentSenderPhone] = useState('');
@@ -67,36 +86,79 @@ function CheckoutInner() {
   const [errorMsg, setErrorMsg] = useState('');
 
   useEffect(() => {
-    setDistrict(deliveryLocation.district || 'Dhaka');
-    setArea(deliveryLocation.area || 'Banani');
-    if (deliveryLocation.detectedAddress) {
-      setDeliveryAddress((prev) => prev || deliveryLocation.detectedAddress || '');
+    if (!autoLocatedCheckoutRef.current && shouldAutoLocateOnMount(deliveryLocation)) {
+      autoLocatedCheckoutRef.current = true;
+      void detectMyLocation(true);
     }
-  }, [deliveryLocation.district, deliveryLocation.area, deliveryLocation.detectedAddress]);
+  }, [deliveryLocation, detectMyLocation]);
 
   useEffect(() => {
-    if (user) {
-      setCustomerName((prev) => prev || user.fullName);
-      setCustomerPhone((prev) => prev || user.phone);
-      setCustomerEmail((prev) => prev || user.email);
-      authFetch('/api/account')
-        .then((r) => (r.ok ? r.json() : null))
-        .then((data) => {
-          if (data?.addresses?.length) {
-            setSavedAddresses(data.addresses);
-            const def = data.addresses.find((a: Address) => a.isDefault) || data.addresses[0];
-            if (def && !deliveryAddress) {
-              setCustomerName(def.recipientName);
-              setCustomerPhone(def.phone);
+    const base = getWifiSyncUrl();
+    if (typeof window !== 'undefined') {
+      const ret = `${window.location.pathname}${window.location.search}`;
+      setLiveGpsHref(buildLiveGpsSyncHref(base, ret));
+    } else {
+      setLiveGpsHref(buildLiveGpsSyncHref(base, '/checkout'));
+    }
+  }, [getWifiSyncUrl]);
+
+  useEffect(() => {
+    setDistrict(deliveryLocation.district || 'Dhaka');
+    setArea(deliveryLocation.area || 'Banani');
+    const receivedLiveGpsSync =
+      waitingForLiveGpsRef.current &&
+      lastGpsUpdatedAt !== null &&
+      lastGpsUpdatedAt !== lastSyncTsBeforeClickRef.current;
+
+    if (receivedLiveGpsSync && deliveryLocation.insideBangladesh !== false) {
+      waitingForLiveGpsRef.current = false;
+      const liveAddr = formatDeliveryAddressLine(deliveryLocation);
+      if (liveAddr) {
+        userEditedAddressRef.current = false;
+        setDeliveryAddress(liveAddr);
+      }
+      return;
+    }
+
+    if (!userEditedAddressRef.current && deliveryLocation.insideBangladesh !== false) {
+      const autoAddr = formatDeliveryAddressLine(deliveryLocation);
+      if (autoAddr) {
+        setDeliveryAddress(autoAddr);
+      }
+    }
+  }, [
+    deliveryLocation.district,
+    deliveryLocation.area,
+    deliveryLocation.detectedAddress,
+    deliveryLocation.insideBangladesh,
+    lastGpsUpdatedAt,
+  ]);
+
+  useEffect(() => {
+    if (!user || accountLoadedForUserRef.current === user.id) return;
+    accountLoadedForUserRef.current = user.id;
+    setCustomerName((prev) => prev || user.fullName);
+    setCustomerPhone((prev) => prev || user.phone);
+    setCustomerEmail((prev) => prev || user.email);
+    authFetch('/api/account')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (data?.addresses?.length) {
+          setSavedAddresses(data.addresses);
+          const def = data.addresses.find((a: Address) => a.isDefault) || data.addresses[0];
+          if (def && !userEditedAddressRef.current) {
+            setCustomerName((prev) => prev || def.recipientName);
+            setCustomerPhone((prev) => prev || def.phone);
+            if (!deliveryLocation.autoDetected && !deliveryLocation.source) {
               setDistrict(def.district);
               setArea(def.area);
               setDeliveryAddress(def.addressLine);
             }
           }
-        })
-        .catch(() => {});
-    }
-  }, [user, deliveryAddress]);
+        }
+      })
+      .catch(() => {});
+  }, [user, deliveryLocation.autoDetected, deliveryLocation.source]);
 
   const activeZone = useMemo(() => {
     const clean = district.trim().toLowerCase();
@@ -360,6 +422,7 @@ function CheckoutInner() {
                     key={a.id}
                     type="button"
                     onClick={() => {
+                      userEditedAddressRef.current = true;
                       setCustomerName(a.recipientName);
                       setCustomerPhone(a.phone);
                       setDistrict(a.district);
@@ -384,31 +447,40 @@ function CheckoutInner() {
                   : '1. Customer & Delivery Address (Bangladesh)'}
               </h2>
               <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
+                <a
+                  href={liveGpsHref}
+                  target="_blank"
+                  rel="opener"
                   data-testid="checkout-auto-detect-btn"
-                  disabled={detectingLocation}
-                  onClick={async () => {
-                    const detected = await detectMyLocation(false);
-                    if (detected) {
-                      setDistrict(detected.district);
-                      if (detected.area) {
-                        setArea(detected.area);
-                        if (!deliveryAddress.trim() && detected.detectedAddress && detected.area !== 'Dhaka City') {
-                          setDeliveryAddress(detected.detectedAddress);
-                        }
-                      }
+                  onClick={(e) => {
+                    waitingForLiveGpsRef.current = true;
+                    lastSyncTsBeforeClickRef.current = lastGpsUpdatedAt;
+                    const token = startWifiSyncSession();
+                    const base = getWifiSyncUrl();
+                    const updatedBase =
+                      token && !base.includes('token=')
+                        ? `${base}${base.includes('?') ? '&' : '?'}token=${encodeURIComponent(token)}`
+                        : base;
+                    if (typeof window !== 'undefined') {
+                      const ret = `${window.location.pathname}${window.location.search}`;
+                      const nextHref = buildLiveGpsSyncHref(updatedBase, ret);
+                      e.currentTarget.href = nextHref;
+                      setLiveGpsHref(nextHref);
                     }
                   }}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-[#111827] hover:bg-[#D70F64] disabled:opacity-70 text-white px-3.5 py-1.5 text-[11px] font-bold transition-colors cursor-pointer"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#111827] hover:bg-[#D70F64] text-white px-3.5 py-1.5 text-[11px] font-bold transition-colors cursor-pointer"
                 >
-                  {detectingLocation ? (
+                  {wifiSyncWaiting || detectingLocation ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin text-[#F9C823]" />
                   ) : (
                     <Crosshair className="w-3.5 h-3.5 text-[#F9C823]" />
                   )}
                   <span>
-                    {detectingLocation
+                    {wifiSyncWaiting
+                      ? lang === 'bn'
+                        ? 'লাইভ লোকেশন সিঙ্ক হচ্ছে...'
+                        : 'Waiting for GPS...'
+                      : detectingLocation
                       ? lang === 'bn'
                         ? 'লোকেশন খুঁজছে...'
                         : 'Detecting...'
@@ -416,7 +488,7 @@ function CheckoutInner() {
                       ? 'জিপিএস দিয়ে ঠিকানা অটো-ফিল'
                       : 'Auto-Fill via GPS'}
                   </span>
-                </button>
+                </a>
                 <button
                   type="button"
                   data-testid="checkout-open-picker-btn"
@@ -550,8 +622,12 @@ function CheckoutInner() {
               <input
                 type="text"
                 required
+                data-testid="checkout-delivery-address"
                 value={deliveryAddress}
-                onChange={(e) => setDeliveryAddress(e.target.value)}
+                onChange={(e) => {
+                  userEditedAddressRef.current = true;
+                  setDeliveryAddress(e.target.value);
+                }}
                 placeholder={lang === 'bn' ? 'বাড়ি ১৪, রোড ৬, ব্লক সি, বনানী' : 'House 14, Road 6, Block C, Banani'}
                 className="w-full rounded-xl border border-[#F1DCE6] px-3.5 py-2.5 text-sm outline-none focus:border-[#D70F64]"
               />

@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
+import { pathToFileURL } from 'node:url';
 
 const rawArgs = process.argv.slice(2);
 let port = process.env.PORT && process.env.PORT !== '8080' ? process.env.PORT : '3000';
@@ -30,12 +31,20 @@ try {
   // ignore lock cleanup errors
 }
 
+const guardFileUrl = pathToFileURL(path.join(process.cwd(), 'scripts', 'abort-guard.mjs')).href;
+const importFlag = `--import ${guardFileUrl}`;
+const existingNodeOptions = process.env.NODE_OPTIONS || '';
+const nextNodeOptions = existingNodeOptions.includes(guardFileUrl)
+  ? existingNodeOptions
+  : [existingNodeOptions, importFlag].filter(Boolean).join(' ');
+
 const nextBin = path.join(process.cwd(), 'node_modules', '.bin', 'next');
 const child = spawn(nextBin, ['dev', '-p', port, '-H', host], {
   stdio: 'inherit',
   env: {
     ...process.env,
     PORT: port,
+    NODE_OPTIONS: nextNodeOptions,
   },
 });
 

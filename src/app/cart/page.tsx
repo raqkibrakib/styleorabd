@@ -1,11 +1,13 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowRight,
   Check,
   Copy,
+  Crosshair,
+  Loader2,
   MapPin,
   MessageCircle,
   Minus,
@@ -22,12 +24,16 @@ import {
   getCardBorderTheme,
   toBengaliDigits,
 } from '@/lib/bangladesh';
+import { formatDeliveryAddressLine, shouldAutoLocateOnMount } from '@/lib/gps-location';
 
 export default function CartPage() {
   const {
     lang,
     settings,
     deliveryLocation,
+    detectingLocation,
+    detectMyLocation,
+    openLocationPicker,
     cart,
     cartCount,
     cartSubtotal,
@@ -40,6 +46,16 @@ export default function CartPage() {
   const [couponDiscount, setCouponDiscount] = useState(0);
   const [appliedCoupon, setAppliedCoupon] = useState('');
   const [copiedBag, setCopiedBag] = useState(false);
+  const autoLocatedRef = useRef(false);
+
+  useEffect(() => {
+    if (!autoLocatedRef.current && shouldAutoLocateOnMount(deliveryLocation)) {
+      autoLocatedRef.current = true;
+      void detectMyLocation(true);
+    }
+  }, [deliveryLocation, detectMyLocation]);
+
+  const fullDeliveryAddress = formatDeliveryAddressLine(deliveryLocation);
 
   const isInsideDhaka = deliveryLocation.district.toLowerCase() === 'dhaka';
   const freeThreshold = isInsideDhaka ? 3000 : 4500;
@@ -95,7 +111,7 @@ export default function CartPage() {
     items: cart,
     subtotal: cartSubtotal,
     deliveryCharge: deliveryEstimate,
-    area: deliveryLocation.area,
+    area: fullDeliveryAddress || deliveryLocation.area,
     district: deliveryLocation.district,
   });
   const whatsappUrl = `https://wa.me/${(settings?.whatsappNumber || '8801700000000').replace(/[^\d]/g, '')}?text=${encodeURIComponent(whatsappText)}`;
@@ -168,8 +184,8 @@ export default function CartPage() {
                       : `Add ${formatBdt(remainingForFree, lang)} more for free delivery`}
                   </p>
                   <p className="text-[#475569] inline-flex items-center gap-1 mt-0.5">
-                    <MapPin className="w-3 h-3 text-[#D70F64]" />
-                    {deliveryLocation.area}, {deliveryLocation.district}
+                    <MapPin className="w-3 h-3 text-[#D70F64] shrink-0" />
+                    <span>{fullDeliveryAddress}</span>
                   </p>
                 </div>
               </div>
@@ -291,6 +307,69 @@ export default function CartPage() {
             <h2 className="text-xs uppercase tracking-[0.14em] font-extrabold text-[#D70F64] border-b border-[#F1DCE6] pb-3">
               {lang === 'bn' ? 'অর্ডার সামারি' : 'Order Summary'}
             </h2>
+
+            {/* Auto-Set Delivery Address Card */}
+            <div
+              data-testid="cart-auto-address-card"
+              className="rounded-2xl border border-[#F1DCE6] bg-white p-3.5 space-y-2.5"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-start gap-2 min-w-0">
+                  <div className="w-8 h-8 rounded-xl bg-[#FFF5F9] border border-[#F1DCE6] flex items-center justify-center text-[#D70F64] shrink-0 mt-0.5">
+                    {detectingLocation ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <MapPin className="w-4 h-4" />
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#D70F64]">
+                      {lang === 'bn'
+                        ? deliveryLocation.autoDetected || deliveryLocation.source === 'gps' || deliveryLocation.source === 'ip'
+                          ? 'ডেলিভারি ঠিকানা (অটো-সেট)'
+                          : 'ডেলিভারি ঠিকানা'
+                        : deliveryLocation.autoDetected || deliveryLocation.source === 'gps' || deliveryLocation.source === 'ip'
+                        ? 'Delivery Address (Auto-set)'
+                        : 'Delivery Address'}
+                    </p>
+                    <p
+                      data-testid="cart-auto-address-text"
+                      className="text-xs font-semibold text-[#111827] leading-snug mt-0.5 break-words"
+                    >
+                      {detectingLocation
+                        ? lang === 'bn'
+                          ? 'আপনার লোকেশন থেকে ঠিকানা অটো-সেট হচ্ছে...'
+                          : 'Auto-setting your location address...'
+                        : fullDeliveryAddress}
+                    </p>
+                  </div>
+                </div>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                <button
+                  type="button"
+                  data-testid="cart-gps-refresh-btn"
+                  disabled={detectingLocation}
+                  onClick={() => void detectMyLocation(false)}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-[#111827] hover:bg-[#D70F64] disabled:opacity-65 text-white px-3 py-1.5 text-[11px] font-bold transition-colors cursor-pointer"
+                >
+                  {detectingLocation ? (
+                    <Loader2 className="w-3 h-3 animate-spin text-[#F9C823]" />
+                  ) : (
+                    <Crosshair className="w-3 h-3 text-[#F9C823]" />
+                  )}
+                  <span>{lang === 'bn' ? 'অটো GPS' : 'Auto GPS'}</span>
+                </button>
+                <button
+                  type="button"
+                  data-testid="cart-change-location-btn"
+                  onClick={openLocationPicker}
+                  className="inline-flex items-center gap-1 rounded-full border border-[#F1DCE6] bg-[#FFF5F9] hover:border-[#D70F64] text-[#D70F64] px-3 py-1.5 text-[11px] font-bold transition-colors cursor-pointer"
+                >
+                  <span>{lang === 'bn' ? 'পরিবর্তন' : 'Change'}</span>
+                </button>
+              </div>
+            </div>
 
             <div className="space-y-2">
               <form onSubmit={handleApplyCoupon} className="flex gap-2">

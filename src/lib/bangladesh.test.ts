@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  buildWhatsAppCartMessage,
   findNearestBangladeshLocation,
   isBangladeshCoordinate,
   normalizeBangladeshDistrict,
@@ -197,6 +198,30 @@ test('searchBangladeshPlaces returns instant English and Bengali neighborhood ma
   assert.equal(dhakaNorthIp.lat, 23.8194);
   assert.equal(dhakaNorthIp.lng, 90.4206);
 });
+
+test('buildWhatsAppCartMessage avoids repeating district when full address is already passed', () => {
+  const bnMsg = buildWhatsAppCartMessage({
+    lang: 'bn',
+    items: [],
+    subtotal: 0,
+    deliveryCharge: 0,
+    area: 'House 10, Road 11, Banani, Dhaka',
+    district: 'Dhaka',
+  });
+  assert.ok(bnMsg.includes('ডেলিভারি এলাকা: House 10, Road 11, Banani, Dhaka'));
+  assert.ok(!bnMsg.includes('Dhaka, Dhaka'));
+
+  const enMsg = buildWhatsAppCartMessage({
+    lang: 'en',
+    items: [],
+    subtotal: 1000,
+    deliveryCharge: 70,
+    area: 'Dhanmondi',
+    district: 'Dhaka',
+  });
+  assert.ok(enMsg.includes('Location: Dhanmondi, Dhaka'));
+});
+
 
 
 

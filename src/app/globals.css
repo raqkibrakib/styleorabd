@@ -45,7 +45,18 @@ body {
 }
 
 .font-script {
-  font-family: var(--font-script), cursive, sans-serif;
+  font-family: var(--font-script), var(--font-bn-script), cursive, sans-serif;
+}
+
+.font-script-bn {
+  font-family: var(--font-bn-script), var(--font-bn-display), var(--font-hind), cursive, sans-serif;
+  font-weight: 400;
+  letter-spacing: 0.005em;
+}
+
+.font-display-bn {
+  font-family: var(--font-bn-display), var(--font-hind), system-ui, sans-serif;
+  letter-spacing: 0;
 }
 
 .font-brand {

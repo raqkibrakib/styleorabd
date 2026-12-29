@@ -550,36 +550,60 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
             <div className="relative z-20 mx-auto w-full max-w-[1440px] px-4 sm:px-10 md:px-12 lg:pl-14 lg:pr-6 xl:pl-16 xl:pr-10 pt-7 pb-24 sm:pb-28 md:pt-10 md:pb-24 lg:py-9">
               <div
                 key={heroSlideIdx}
-                className="max-w-2xl md:max-w-[390px] lg:max-w-[330px] xl:max-w-[435px] 2xl:max-w-[495px] space-y-3.5 lg:space-y-3 xl:space-y-3.5 animate-hero-enter"
+                className="max-w-2xl md:max-w-[420px] lg:max-w-[390px] xl:max-w-[515px] 2xl:max-w-[575px] space-y-3.5 lg:space-y-3 xl:space-y-3.5 animate-hero-enter"
               >
                 <div className="select-none">
-                  <p className="font-script text-4xl sm:text-5xl lg:text-[38px] xl:text-[48px] 2xl:text-[54px] text-white leading-[1.04] drop-shadow-sm">
+                  <p
+                    className={
+                      lang === 'bn'
+                        ? 'font-script-bn text-[34px] sm:text-[48px] lg:text-[36px] xl:text-[46px] 2xl:text-[52px] text-white/95 leading-[1.18] drop-shadow-[0_3px_12px_rgba(92,4,42,0.42)]'
+                        : 'font-script text-4xl sm:text-5xl lg:text-[38px] xl:text-[48px] 2xl:text-[54px] text-white leading-[1.04] drop-shadow-sm'
+                    }
+                  >
                     {heroLine1}
                   </p>
-                  <h1 className="font-script text-4xl sm:text-6xl lg:text-[42px] xl:text-[52px] 2xl:text-[60px] text-[#F9C823] leading-[1.08] mt-0.5 drop-shadow-sm">
+                  <h1
+                    className={
+                      lang === 'bn'
+                        ? 'font-script-bn text-[42px] sm:text-[58px] lg:text-[42px] xl:text-[52px] 2xl:text-[60px] text-[#FFE047] leading-[1.18] text-balance mt-0.5 drop-shadow-[0_4px_16px_rgba(92,4,42,0.52)]'
+                        : 'font-script text-4xl sm:text-6xl lg:text-[42px] xl:text-[52px] 2xl:text-[60px] text-[#F9C823] leading-[1.08] mt-0.5 drop-shadow-sm'
+                    }
+                  >
                     {heroLine2}
                   </h1>
                 </div>
 
                 {/* Tilted Jagged Brushstroke Ribbon */}
-                <div className="pt-1 relative inline-block -rotate-2 transition-transform duration-300 hover:rotate-0">
-                  <svg
-                    viewBox="0 0 380 56"
-                    className="w-72 sm:w-96 lg:w-[290px] xl:w-[360px] h-12 sm:h-14 lg:h-11 xl:h-13 text-[#111827] fill-current drop-shadow-md"
-                    preserveAspectRatio="none"
-                    aria-hidden="true"
-                  >
-                    <path d="M8,12 C90,4 260,6 372,10 L364,22 L375,34 L360,46 C240,51 95,48 12,50 L2,36 L14,24 Z" />
-                  </svg>
-                  <span className="absolute inset-0 flex items-center justify-center font-editorial italic uppercase tracking-[0.05em] text-sm sm:text-lg lg:text-sm xl:text-base text-[#F9C823] px-5 text-center truncate">
-                    {heroRibbon}
-                  </span>
+                <div className="pt-1 max-w-full">
+                  <div className="relative inline-flex items-center justify-center max-w-full px-7 sm:px-8 py-2.5 sm:py-3 -rotate-2 transition-transform duration-300 hover:rotate-0">
+                    <svg
+                      viewBox="0 0 380 56"
+                      className="absolute inset-0 w-full h-full text-[#111827] fill-current drop-shadow-[0_8px_18px_rgba(17,24,39,0.34)] pointer-events-none"
+                      preserveAspectRatio="none"
+                      aria-hidden="true"
+                    >
+                      <path d="M8,12 C90,4 260,6 372,10 L364,22 L375,34 L360,46 C240,51 95,48 12,50 L2,36 L14,24 Z" />
+                    </svg>
+                    <span
+                      className={
+                        lang === 'bn'
+                          ? 'relative z-10 font-display-bn font-bold text-[13.5px] sm:text-[16px] lg:text-[13.5px] xl:text-[15.5px] text-[#FFE047] text-center leading-snug text-balance'
+                          : 'relative z-10 font-editorial italic uppercase tracking-[0.05em] text-sm sm:text-base lg:text-sm xl:text-[15px] text-[#F9C823] text-center leading-snug'
+                      }
+                    >
+                      {heroRibbon}
+                    </span>
+                  </div>
                 </div>
 
                 <div className="pt-2.5 lg:pt-1.5 flex flex-wrap items-center gap-3.5 xl:gap-4">
                   <Link
                     href={heroCtaHref}
-                    className="group inline-flex items-center gap-2.5 bg-white text-[#111827] hover:bg-[#F9C823] px-7 lg:px-6 xl:px-7 py-3 rounded-full text-xs font-extrabold uppercase tracking-wider shadow-lg transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98]"
+                    className={
+                      lang === 'bn'
+                        ? 'group inline-flex items-center gap-2.5 bg-white text-[#111827] hover:bg-[#F9C823] px-7 lg:px-6 xl:px-7 py-3 rounded-full font-display-bn text-[14px] font-bold shadow-lg transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98]'
+                        : 'group inline-flex items-center gap-2.5 bg-white text-[#111827] hover:bg-[#F9C823] px-7 lg:px-6 xl:px-7 py-3 rounded-full text-xs font-extrabold uppercase tracking-wider shadow-lg transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98]'
+                    }
                   >
                     <span>{heroCtaLabel}</span>
                     <ArrowRight className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-1" />
@@ -593,7 +617,13 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
                     <span className="w-10 h-10 rounded-full bg-[#F9C823] text-[#111827] flex items-center justify-center shadow-lg group-hover:scale-105 transition-transform">
                       <Play className="w-4 h-4 fill-current ml-0.5" />
                     </span>
-                    <span className="text-xs font-extrabold uppercase tracking-wider drop-shadow-xs">
+                    <span
+                      className={
+                        lang === 'bn'
+                          ? 'font-display-bn text-[14px] font-bold drop-shadow-xs'
+                          : 'text-xs font-extrabold uppercase tracking-wider drop-shadow-xs'
+                      }
+                    >
                       {lang === 'bn' ? 'লুকবুক দেখুন' : 'SEE THE STORY'}
                     </span>
                   </button>
@@ -605,7 +635,11 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
                     type="button"
                     data-testid="hero-location-trigger"
                     onClick={openLocationPicker}
-                    className="inline-flex items-center gap-2 rounded-full bg-white/15 hover:bg-white/25 border border-white/30 px-3.5 py-1.5 text-xs font-semibold text-white transition-colors cursor-pointer backdrop-blur-xs max-w-full"
+                    className={
+                      lang === 'bn'
+                        ? 'inline-flex items-center gap-2 rounded-full bg-white/15 hover:bg-white/25 border border-white/30 px-3.5 py-1.5 font-display-bn text-[13px] font-semibold text-white transition-colors cursor-pointer backdrop-blur-xs max-w-full'
+                        : 'inline-flex items-center gap-2 rounded-full bg-white/15 hover:bg-white/25 border border-white/30 px-3.5 py-1.5 text-xs font-semibold text-white transition-colors cursor-pointer backdrop-blur-xs max-w-full'
+                    }
                   >
                     {showLocatingSpinner ? (
                       <Loader2 className="w-3.5 h-3.5 text-[#F9C823] shrink-0 animate-spin" />
@@ -621,7 +655,13 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
                         ? `${displayLocationLabel} — ২৪–৪৮ ঘণ্টায় এক্সপ্রেস ডেলিভারি`
                         : `Delivering to ${displayLocationLabel} · 24–48H Express`}
                     </span>
-                    <span className="rounded-full bg-[#F9C823] text-[#111827] px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide shrink-0">
+                    <span
+                      className={
+                        lang === 'bn'
+                          ? 'rounded-full bg-[#F9C823] text-[#111827] px-2.5 py-0.5 font-display-bn text-[11px] font-bold shrink-0'
+                          : 'rounded-full bg-[#F9C823] text-[#111827] px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide shrink-0'
+                      }
+                    >
                       {lang === 'bn' ? 'পরিবর্তন / GPS' : 'Change / GPS'}
                     </span>
                   </button>

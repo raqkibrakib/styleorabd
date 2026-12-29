@@ -500,6 +500,27 @@ export function formatDeliveryDisplayLabel(loc: {
   return `${loc.area}, ${loc.district}`;
 }
 
+export function formatDeliveryAddressLine(loc: {
+  area?: string;
+  district?: string;
+  detectedAddress?: string;
+  insideBangladesh?: boolean;
+}): string {
+  const detected = (loc.detectedAddress || '').trim();
+  if (detected) {
+    return detected;
+  }
+  const cleanArea = (loc.area || '').trim();
+  const cleanDistrict = (loc.district || '').trim();
+  if (cleanArea && cleanDistrict) {
+    if (cleanArea.toLowerCase() === cleanDistrict.toLowerCase()) {
+      return cleanDistrict;
+    }
+    return `${cleanArea}, ${cleanDistrict}`;
+  }
+  return cleanArea || cleanDistrict || '';
+}
+
 export function shouldAutoLocateOnMount(
   saved:
     | {
@@ -536,3 +557,26 @@ export function shouldAutoLocateOnMount(
   }
   return false;
 }
+
+/**
+ * Safely appends a relative same-origin returnTo path to a Live GPS sync URL
+ * so /live-gps always returns the user to the page they started from.
+ */
+export function buildLiveGpsSyncHref(
+  baseSyncUrl: string,
+  returnTo?: string | null
+): string {
+  const base = (baseSyncUrl || '/live-gps').trim() || '/live-gps';
+  const rawReturn = (returnTo || '').trim();
+  if (
+    !rawReturn ||
+    !rawReturn.startsWith('/') ||
+    rawReturn.startsWith('//') ||
+    rawReturn.startsWith('/live-gps')
+  ) {
+    return base;
+  }
+  const sep = base.includes('?') ? '&' : '?';
+  return `${base}${sep}returnTo=${encodeURIComponent(rawReturn)}`;
+}
+

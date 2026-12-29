@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import {
+  Baloo_Da_2,
+  Galada,
   Hind_Siliguri,
   JetBrains_Mono,
   Kaushan_Script,
@@ -49,6 +51,18 @@ const hind = Hind_Siliguri({
   subsets: ['bengali', 'latin'],
   weight: ['400', '500', '600', '700'],
   variable: '--font-hind',
+});
+
+const galada = Galada({
+  subsets: ['bengali', 'latin'],
+  weight: ['400'],
+  variable: '--font-bn-script',
+});
+
+const balooDa2 = Baloo_Da_2({
+  subsets: ['bengali', 'latin'],
+  weight: ['500', '600', '700', '800'],
+  variable: '--font-bn-display',
 });
 
 const mono = JetBrains_Mono({
@@ -146,7 +160,7 @@ export default function RootLayout({
       lang="bn"
       data-scroll-behavior="smooth"
       suppressHydrationWarning
-      className={`${kaushan.variable} ${playfair.variable} ${jakarta.variable} ${hind.variable} ${mono.variable}`}
+      className={`${kaushan.variable} ${playfair.variable} ${jakarta.variable} ${hind.variable} ${galada.variable} ${balooDa2.variable} ${mono.variable}`}
     >
       <body
         suppressHydrationWarning

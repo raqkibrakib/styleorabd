@@ -1315,18 +1315,25 @@ export function buildWhatsAppCartMessage(params: {
     return `${idx + 1}. ${title} (${item.color}, ${item.size}) x${item.quantity} - ${formatBdt(item.unitPrice * item.quantity, params.lang)}`;
   });
   const total = params.subtotal + params.deliveryCharge;
+  const cleanArea = params.area.trim();
+  const cleanDistrict = params.district.trim();
+  const locationLine =
+    !cleanDistrict ||
+    cleanArea.toLowerCase().includes(cleanDistrict.toLowerCase())
+      ? cleanArea || cleanDistrict
+      : `${cleanArea}, ${cleanDistrict}`;
   if (params.lang === 'bn') {
     return [
       `${brand} অর্ডার অনুরোধ:`,
       ...lines,
-      `ডেলিভারি এলাকা: ${params.area}, ${params.district}`,
+      `ডেলিভারি এলাকা: ${locationLine}`,
       `সর্বমোট (ডেলিভারিসহ): ${formatBdt(total, 'bn')}`,
     ].join('\n');
   }
   return [
     `${brand} Quick Order:`,
     ...lines,
-    `Location: ${params.area}, ${params.district}`,
+    `Location: ${locationLine}`,
     `Total (incl. delivery): ${formatBdt(total, 'en')}`,
   ].join('\n');
 }

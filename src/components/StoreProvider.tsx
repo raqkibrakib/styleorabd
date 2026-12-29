@@ -495,18 +495,19 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         ? 'coarse'
         : 'gps';
 
+      const forceOverwriteWithExactGps = !silent && precision === 'gps';
       if (
         shouldPreservePreciseLocation(
           deliveryLocationRef.current,
           precision,
           accuracyMeters,
-          !silent
+          forceOverwriteWithExactGps
         )
       ) {
         const preservedMsg =
           lang === 'bn'
-            ? `আপনার সেট করা ঠিকানা (${deliveryLocationRef.current.area}) ঠিক রাখা হয়েছে — চাইলে উপরে এলাকার নাম লিখে বা পিন বসিয়ে পরিবর্তন করতে পারেন।`
-            : `Kept your saved address (${deliveryLocationRef.current.area}) — you can change it anytime by searching or dropping a pin.`;
+            ? `সঠিক GPS পাওয়া যায়নি, তাই আপনার সেট করা ঠিকানা (${deliveryLocationRef.current.area}) ঠিক রাখা হয়েছে — পরিবর্তন করতে ম্যাপ পিকার বা সার্চ ব্যবহার করুন।`
+            : `Exact GPS unavailable — kept your saved address (${deliveryLocationRef.current.area}). Use Search or Drop Pin to change it.`;
         setGpsStatus({ state: 'approximate', message: preservedMsg });
         if (!silent) showToast(preservedMsg);
         return deliveryLocationRef.current;
@@ -538,7 +539,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
               body: JSON.stringify({ mode: 'ip-fallback' }),
-              signal: AbortSignal.timeout(2200),
+              signal: AbortSignal.timeout(8000),
             })
               .then((r) => r.json().catch(() => null))
               .catch(() => null),
@@ -678,11 +679,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       silent?: boolean;
       preferredSignal?: 'wifi' | 'cell';
       shouldAbort?: () => boolean;
+      preservePrecise?: boolean;
     }): Promise<SelectedDeliveryLocation | null> => {
       const blockedReason = options?.blockedReason;
       const silent = Boolean(options?.silent);
       const preferredSignal = options?.preferredSignal;
       const shouldAbort = options?.shouldAbort;
+      const allowOverwritePrecise = options?.preservePrecise === false && !silent;
       const conn = readBrowserConnectionHint();
       setDetectingLocation(true);
       setGpsStatus({ state: 'detecting' });
@@ -760,7 +763,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ mode: 'ip-fallback' }),
-            signal: AbortSignal.timeout(2200),
+            signal: AbortSignal.timeout(8000),
           })
             .then((r) => r.json().catch(() => null))
             .then((data) => {
@@ -883,11 +886,18 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             if (shouldAbort?.()) {
               return deliveryLocationRef.current;
             }
-            if (shouldPreservePreciseLocation(deliveryLocationRef.current, 'ip', undefined, !silent)) {
+            if (
+              shouldPreservePreciseLocation(
+                deliveryLocationRef.current,
+                'ip',
+                undefined,
+                allowOverwritePrecise
+              )
+            ) {
               const preservedMsg =
                 lang === 'bn'
-                  ? `আপনার সেট করা ঠিকানা (${deliveryLocationRef.current.area}) ঠিক রাখা হয়েছে — পরিবর্তন করতে চাইলে এলাকা সার্চ বা পিন ব্যবহার করুন।`
-                  : `Kept your saved address (${deliveryLocationRef.current.area}) — use Search or Drop Pin to change it.`;
+                  ? `সঠিক GPS পাওয়া যায়নি, তাই আপনার সেট করা ঠিকানা (${deliveryLocationRef.current.area}) ঠিক রাখা হয়েছে — পরিবর্তন করতে ম্যাপ পিকার বা সার্চ ব্যবহার করুন।`
+                  : `Exact GPS unavailable — kept your saved address (${deliveryLocationRef.current.area}). Use Search or Drop Pin to change it.`;
               setGpsStatus({
                 state: 'approximate',
                 blockedReason,
@@ -966,11 +976,18 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           if (shouldAbort?.()) {
             return deliveryLocationRef.current;
           }
-          if (shouldPreservePreciseLocation(deliveryLocationRef.current, 'ip', undefined, !silent)) {
+          if (
+            shouldPreservePreciseLocation(
+              deliveryLocationRef.current,
+              'ip',
+              undefined,
+              allowOverwritePrecise
+            )
+          ) {
             const preservedMsg =
               lang === 'bn'
-                ? `আপনার সেট করা ঠিকানা (${deliveryLocationRef.current.area}) ঠিক রাখা হয়েছে — পরিবর্তন করতে চাইলে এলাকা সার্চ বা পিন ব্যবহার করুন।`
-                : `Kept your saved address (${deliveryLocationRef.current.area}) — search or drop a pin to change it.`;
+                ? `সঠিক GPS পাওয়া যায়নি, তাই আপনার সেট করা ঠিকানা (${deliveryLocationRef.current.area}) ঠিক রাখা হয়েছে — পরিবর্তন করতে ম্যাপ পিকার বা সার্চ ব্যবহার করুন।`
+                : `Exact GPS unavailable — kept your saved address (${deliveryLocationRef.current.area}). Use Search or Drop Pin to change it.`;
             setGpsStatus({
               state: 'approximate',
               blockedReason,
@@ -1180,34 +1197,48 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         }
 
         if (lat === null || lng === null) {
-          try {
-            const rawCache = localStorage.getItem('styleora_exact_gps_cache');
-            if (rawCache) {
-              const cached = JSON.parse(rawCache) as {
-                lat?: number;
-                lng?: number;
-                accuracyMeters?: number;
-                ts?: number;
-              };
-              if (
-                typeof cached.lat === 'number' &&
-                typeof cached.lng === 'number' &&
-                typeof cached.accuracyMeters === 'number' &&
-                cached.accuracyMeters <= 150 &&
-                typeof cached.ts === 'number' &&
-                Date.now() - cached.ts < 5 * 60 * 1000
-              ) {
-                return await resolveAndApplyGpsCoords(
-                  cached.lat,
-                  cached.lng,
-                  cached.accuracyMeters,
-                  silent,
-                  preferredSignal
-                );
+          const currentLoc = deliveryLocationRef.current;
+          const hasExplicitUserLocation =
+            !currentLoc.isApproximate &&
+            (currentLoc.source === 'map-pin' ||
+              currentLoc.source === 'search' ||
+              (currentLoc.source === 'manual' &&
+                !(
+                  currentLoc.district?.toLowerCase() === 'dhaka' &&
+                  currentLoc.area?.toLowerCase() === 'banani' &&
+                  typeof currentLoc.lat !== 'number'
+                )));
+
+          if (!hasExplicitUserLocation) {
+            try {
+              const rawCache = localStorage.getItem('styleora_exact_gps_cache');
+              if (rawCache) {
+                const cached = JSON.parse(rawCache) as {
+                  lat?: number;
+                  lng?: number;
+                  accuracyMeters?: number;
+                  ts?: number;
+                };
+                if (
+                  typeof cached.lat === 'number' &&
+                  typeof cached.lng === 'number' &&
+                  typeof cached.accuracyMeters === 'number' &&
+                  cached.accuracyMeters <= 150 &&
+                  typeof cached.ts === 'number' &&
+                  Date.now() - cached.ts < 5 * 60 * 1000
+                ) {
+                  return await resolveAndApplyGpsCoords(
+                    cached.lat,
+                    cached.lng,
+                    cached.accuracyMeters,
+                    silent,
+                    preferredSignal
+                  );
+                }
               }
+            } catch {
+              // ignore cache parse errors
             }
-          } catch {
-            // ignore cache parse errors
           }
 
           const blockedReason = blockedByPolicy
@@ -1228,11 +1259,13 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
             return ipLoc;
           }
 
-          // Seamlessly locate via multi-node network & postal lookup inside the current view
+          // Seamlessly locate via multi-node network & postal lookup inside the current view,
+          // while NEVER overwriting an existing precise saved address with an approximate IP guess.
           return await detectLocationByIp({
             blockedReason,
             silent,
             preferredSignal: explicitNetworkSignal || 'wifi',
+            preservePrecise: true,
           });
         }
 
@@ -1549,6 +1582,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           isApproximate: false,
           insideBangladesh: true,
         });
+        setLastGpsUpdatedAt(Date.now());
         setGpsStatus({ state: 'active' });
         showToast(
           lang === 'bn'

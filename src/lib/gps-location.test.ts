@@ -2,7 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   buildGoogleMapsEmbedUrl,
+  buildLiveGpsSyncHref,
   classifyPositioningMechanism,
+  formatDeliveryAddressLine,
   formatDeliveryDisplayLabel,
   getPositioningMechanismLabel,
   isCellularCarrierIsp,
@@ -403,3 +405,62 @@ test('shouldAutoLocateOnMount auto-locates fresh/stale/auto/default entries whil
   assert.equal(shouldAutoLocateOnMount({ district: 'Dhaka', area: 'Uttara', source: 'map-pin', isApproximate: false, autoDetected: false }), false);
   assert.equal(shouldAutoLocateOnMount({ district: 'Chattogram', area: 'GEC Circle', source: 'search', isApproximate: false, autoDetected: false }), false);
 });
+
+test('formatDeliveryAddressLine prefers detectedAddress and avoids duplicate area/district names', () => {
+  assert.equal(
+    formatDeliveryAddressLine({
+      area: 'Kuril',
+      district: 'Dhaka',
+      detectedAddress: 'Pragati Sarani, Kuril, Dhaka',
+    }),
+    'Pragati Sarani, Kuril, Dhaka'
+  );
+  assert.equal(
+    formatDeliveryAddressLine({
+      area: 'Banani',
+      district: 'Dhaka',
+      detectedAddress: '   ',
+    }),
+    'Banani, Dhaka'
+  );
+  assert.equal(
+    formatDeliveryAddressLine({
+      area: 'Dhaka',
+      district: 'Dhaka',
+    }),
+    'Dhaka'
+  );
+  assert.equal(
+    formatDeliveryAddressLine({
+      area: '',
+      district: 'Sylhet',
+    }),
+    'Sylhet'
+  );
+  assert.equal(formatDeliveryAddressLine({}), '');
+});
+
+test('buildLiveGpsSyncHref appends safe relative returnTo and blocks loops or external redirects', () => {
+  assert.equal(
+    buildLiveGpsSyncHref('/live-gps?token=abc12345', '/checkout?coupon=STYLE15'),
+    '/live-gps?token=abc12345&returnTo=%2Fcheckout%3Fcoupon%3DSTYLE15'
+  );
+  assert.equal(
+    buildLiveGpsSyncHref('https://example.com/live-gps', '/checkout'),
+    'https://example.com/live-gps?returnTo=%2Fcheckout'
+  );
+  assert.equal(
+    buildLiveGpsSyncHref('/live-gps?token=abc', '//evil.com/phish'),
+    '/live-gps?token=abc'
+  );
+  assert.equal(
+    buildLiveGpsSyncHref('/live-gps?token=abc', 'https://evil.com'),
+    '/live-gps?token=abc'
+  );
+  assert.equal(
+    buildLiveGpsSyncHref('/live-gps?token=abc', '/live-gps?token=xyz'),
+    '/live-gps?token=abc'
+  );
+  assert.equal(buildLiveGpsSyncHref('', '/cart'), '/live-gps?returnTo=%2Fcart');
+});
+

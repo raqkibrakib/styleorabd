@@ -1,10 +1,12 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   Check,
   Copy,
+  Crosshair,
+  Loader2,
   MapPin,
   MessageCircle,
   Minus,
@@ -19,7 +21,7 @@ import {
 import { useStore } from '@/components/StoreProvider';
 import { CartUpsellSlider } from '@/components/CartUpsellSlider';
 import { buildWhatsAppCartMessage, formatBdt, toBengaliDigits } from '@/lib/bangladesh';
-import { formatDeliveryDisplayLabel } from '@/lib/gps-location';
+import { formatDeliveryAddressLine, shouldAutoLocateOnMount } from '@/lib/gps-location';
 import type { CartItem } from '@/types/fashion';
 
 export function CartDrawer() {
@@ -27,6 +29,9 @@ export function CartDrawer() {
     lang,
     settings,
     deliveryLocation,
+    detectingLocation,
+    detectMyLocation,
+    openLocationPicker,
     cart,
     cartCount,
     cartSubtotal,
@@ -44,6 +49,15 @@ export function CartDrawer() {
   );
   const [lastRemoved, setLastRemoved] = useState<CartItem | null>(null);
   const [copiedSummary, setCopiedSummary] = useState(false);
+  const autoLocatedOnOpenRef = useRef(false);
+
+  useEffect(() => {
+    if (!isCartOpen) return;
+    if (!autoLocatedOnOpenRef.current && shouldAutoLocateOnMount(deliveryLocation)) {
+      autoLocatedOnOpenRef.current = true;
+      void detectMyLocation(true);
+    }
+  }, [isCartOpen, deliveryLocation, detectMyLocation]);
 
   useEffect(() => {
     if (!isCartOpen) return;
@@ -120,13 +134,14 @@ export function CartDrawer() {
     ? `/checkout?coupon=${encodeURIComponent(appliedDiscount.code)}`
     : '/checkout';
 
+  const fullDeliveryAddress = formatDeliveryAddressLine(deliveryLocation);
   const whatsappText = buildWhatsAppCartMessage({
     lang,
     brandName: settings?.brandName || 'STYLEORA',
     items: cart,
     subtotal: cartSubtotal,
     deliveryCharge: baseShipping,
-    area: deliveryLocation.area,
+    area: fullDeliveryAddress || deliveryLocation.area,
     district: deliveryLocation.district,
   });
   const whatsappUrl = `https://wa.me/${(settings?.whatsappNumber || '8801700000000').replace(/[^\d]/g, '')}?text=${encodeURIComponent(whatsappText)}`;
@@ -247,19 +262,48 @@ export function CartDrawer() {
             </button>
           </div>
 
-          <div className="mt-3 flex items-center justify-between text-[11px] bg-white/15 rounded-xl px-3 py-1.5">
-            <span className="inline-flex items-center gap-1.5 font-semibold truncate">
+          <div className="mt-3 flex items-center justify-between gap-2 text-[11px] bg-white/15 rounded-xl px-2.5 py-2 border border-white/15">
+            <button
+              type="button"
+              data-testid="cart-drawer-location-btn"
+              onClick={openLocationPicker}
+              className="flex-1 min-w-0 flex items-center gap-1.5 text-left font-semibold hover:text-[#F9C823] transition-colors cursor-pointer"
+              title={lang === 'bn' ? 'ডেলিভারি ঠিকানা পরিবর্তন করুন' : 'Change delivery address'}
+            >
               <MapPin className="w-3.5 h-3.5 text-[#F9C823] shrink-0" />
-              {formatDeliveryDisplayLabel(deliveryLocation)}
-            </span>
-            <span className="inline-flex items-center gap-1 font-bold text-[#F9C823] shrink-0">
-              <Truck className="w-3.5 h-3.5" />
-              {baseShipping === 0
-                ? lang === 'bn'
-                  ? 'ফ্রি ডেলিভারি'
-                  : 'FREE SHIPPING'
-                : formatBdt(baseShipping, lang)}
-            </span>
+              <span className="truncate">
+                {detectingLocation
+                  ? lang === 'bn'
+                    ? 'ঠিকানা অটো-সেট হচ্ছে...'
+                    : 'Auto-setting address...'
+                  : fullDeliveryAddress}
+              </span>
+            </button>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                data-testid="cart-drawer-gps-btn"
+                disabled={detectingLocation}
+                onClick={() => void detectMyLocation(false)}
+                aria-label={lang === 'bn' ? 'জিপিএস দিয়ে ঠিকানা রিফ্রেশ' : 'Refresh GPS address'}
+                title={lang === 'bn' ? 'জিপিএস দিয়ে ঠিকানা অটো-সেট করুন' : 'Auto-set address via GPS'}
+                className="w-6 h-6 rounded-lg bg-white/20 hover:bg-white/30 disabled:opacity-60 flex items-center justify-center transition-colors cursor-pointer"
+              >
+                {detectingLocation ? (
+                  <Loader2 className="w-3 h-3 animate-spin text-[#F9C823]" />
+                ) : (
+                  <Crosshair className="w-3 h-3 text-[#F9C823]" />
+                )}
+              </button>
+              <span className="inline-flex items-center gap-1 font-bold text-[#F9C823] shrink-0 pl-1 border-l border-white/20">
+                <Truck className="w-3.5 h-3.5" />
+                {baseShipping === 0
+                  ? lang === 'bn'
+                    ? 'ফ্রি'
+                    : 'FREE'
+                  : formatBdt(baseShipping, lang)}
+              </span>
+            </div>
           </div>
 
           <div className="mt-2.5">
