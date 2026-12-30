@@ -138,16 +138,16 @@ export function AiStylistWidget() {
   };
 
   return (
-    <div className="fixed bottom-16 right-3 lg:bottom-16 lg:right-5 z-30 no-print">
+    <div className="ai-stylist-widget fixed bottom-16 right-3 lg:bottom-16 lg:right-5 z-30 no-print">
       {!open ? (
         <button
           type="button"
           data-testid="ai-stylist-trigger"
           onClick={() => setOpen(true)}
           aria-label={lang === 'bn' ? 'AI ফ্যাশন স্টাইলিস্ট খুলুন' : 'Open AI Fashion Stylist'}
-          className="inline-flex items-center justify-center gap-2 rounded-full bg-[#111827] hover:bg-[#D70F64] text-white w-11 h-11 lg:w-auto lg:h-auto lg:px-4 lg:py-2.5 text-xs font-extrabold tracking-wide shadow-xl border border-white/20 transition-all cursor-pointer"
+          className="ai-stylist-trigger inline-flex items-center justify-center gap-2 rounded-full bg-[#111827] hover:bg-[#D70F64] text-white w-11 h-11 lg:w-auto lg:h-auto lg:px-4 lg:py-2.5 text-xs font-extrabold tracking-wide shadow-xl hover:shadow-2xl border border-white/20 transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer"
         >
-          <Sparkles className="w-4 h-4 text-[#F9C823] shrink-0" />
+          <Sparkles className="ai-stylist-sparkle w-4 h-4 text-[#F9C823] shrink-0" />
           <span className="hidden lg:inline">
             {lang === 'bn' ? 'AI ফ্যাশন স্টাইলিস্ট' : 'AI Stylist'}
           </span>
@@ -157,7 +157,7 @@ export function AiStylistWidget() {
           role="dialog"
           aria-label={lang === 'bn' ? 'STYLEORA AI ফ্যাশন স্টাইলিস্ট' : 'STYLEORA AI Fashion Stylist'}
           data-testid="ai-stylist-panel"
-          className="w-[calc(100vw-2rem)] sm:w-[390px] max-h-[78vh] flex flex-col rounded-3xl border border-[#F1DCE6] bg-white shadow-2xl overflow-hidden"
+          className="ai-stylist-panel w-[calc(100vw-2rem)] sm:w-[390px] max-h-[78vh] flex flex-col rounded-3xl border border-[#F1DCE6] bg-white shadow-2xl overflow-hidden"
         >
           {/* Header */}
           <div className="bg-[#111827] text-white px-4 py-3.5 flex items-center justify-between gap-2">

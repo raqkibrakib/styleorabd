@@ -457,13 +457,13 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
         className="mx-auto max-w-[1440px] lg:px-8 lg:pt-5 lg:pb-3"
       >
         <div className="flex flex-col lg:flex-row lg:items-center gap-5 lg:gap-5 xl:gap-6">
-          {/* Left Rail: Live Offers Sidebar (shows below hero on mobile/tablet) */}
-          <div className="order-2 lg:order-1 w-full lg:w-[274px] xl:w-[290px] shrink-0 px-4 sm:px-6 md:px-8 lg:px-0 pt-2 pb-3 lg:py-0">
+          {/* Left Rail: Live Offers Sidebar (shows first on mobile when hero banner is hidden) */}
+          <div className="order-2 lg:order-1 w-full lg:w-[274px] xl:w-[290px] shrink-0 px-4 sm:px-6 md:px-8 lg:px-0 pt-4 pb-3 md:pt-2 lg:py-0">
             <OffersSidebar products={products} />
           </div>
 
-          {/* Right Main Area: Interactive Multi-Slide Hero Banner with matched Aurora Glow */}
-          <div className="order-1 lg:order-2 flex-1 min-w-0 hero-aurora-wrap">
+          {/* Right Main Area: Interactive Multi-Slide Hero Banner with matched Aurora Glow (hidden on mobile) */}
+          <div className="hidden md:block order-1 lg:order-2 flex-1 min-w-0 hero-aurora-wrap">
             <div className="hero-aurora-halo" aria-hidden="true" />
             <div className="hero-aurora-glitter">
               <div
@@ -1457,7 +1457,7 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
                     </span>
                     <Link
                       href={`/products/${item.slug}`}
-                      className="block aspect-square rounded-[13px] overflow-hidden bg-white/70"
+                      className="block aspect-[4/5] rounded-[13px] overflow-hidden bg-[#F3F1ED]"
                     >
                       <img
                         src={item.mainImageUrl}
@@ -1523,10 +1523,10 @@ export function HomeClient({ initialProducts, initialBanners }: HomeClientProps)
                 href={limitedEditionItem ? `/products/${limitedEditionItem.slug}` : '/panjabi'}
                 className="block w-full max-w-[200px] relative z-10"
               >
-                <div className="aspect-square rounded-2xl p-[2px] samsung-edge-glitter-frame mx-auto w-[86%] relative z-10 -mb-3 transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-2">
-                  <div className="w-full h-full rounded-[14px] overflow-hidden bg-white">
+                <div className="aspect-[4/5] rounded-2xl p-[2px] samsung-edge-glitter-frame mx-auto w-[84%] relative z-10 -mb-3 transition-transform duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:-translate-y-2">
+                  <div className="w-full h-full rounded-[14px] overflow-hidden bg-[#F3F1ED]">
                     <img
-                      src={limitedEditionItem?.mainImageUrl || '/images/fashion_panjabi_festive.jpg'}
+                      src={limitedEditionItem?.mainImageUrl || '/images/prod_panjabi_noir.jpg'}
                       alt={
                         lang === 'bn' && limitedEditionItem?.nameBn
                           ? limitedEditionItem.nameBn

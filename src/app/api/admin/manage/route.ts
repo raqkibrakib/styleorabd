@@ -62,7 +62,7 @@ async function handleManagePost(req: NextRequest) {
       nameBn: String(body.nameBn || name),
       slug: slugify(String(body.slug || name)),
       description: String(body.description || ''),
-      imageUrl: String(body.imageUrl || '/images/fashion_men_tailored.jpg'),
+      imageUrl: String(body.imageUrl || '/images/prod_men_shirt_olive.jpg'),
       audience: (String(body.audience || 'all') as 'all' | 'men' | 'women' | 'kids' | 'boys' | 'girls'),
       sortOrder: db.categories.length + 1,
       isActive: true,

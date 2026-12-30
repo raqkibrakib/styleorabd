@@ -133,11 +133,14 @@ const BANNER_IMAGE_PRESETS = [
   { url: '/images/hero_panjabi_editorial.jpg', label: 'Cartoon Panjabi' },
   { url: '/images/hero_cartoon_streetwear.jpg', label: 'Cartoon Streetwear' },
   { url: '/images/hero_fashion_campaign.jpg', label: 'Campaign' },
-  { url: '/images/fashion_women_atelier.jpg', label: 'Women' },
-  { url: '/images/fashion_panjabi_festive.jpg', label: 'Panjabi' },
-  { url: '/images/fashion_men_tailored.jpg', label: 'Men' },
-  { url: '/images/fashion_outerwear_denim.jpg', label: 'Outerwear' },
-  { url: '/images/fashion_kids_collection.jpg', label: 'Kids' },
+  { url: '/images/prod_panjabi_noir.jpg', label: 'Noir Panjabi' },
+  { url: '/images/prod_men_shirt_olive.jpg', label: 'Olive Shirt' },
+  { url: '/images/prod_men_hoodie_charcoal.jpg', label: 'Charcoal Hoodie' },
+  { url: '/images/prod_women_kurta_rosewood.jpg', label: 'Rosewood Kurta' },
+  { url: '/images/prod_women_linen_ivory.jpg', label: 'Ivory Linen' },
+  { url: '/images/prod_kids_festive_set.jpg', label: 'Kids Festive' },
+  { url: '/images/fashion_outerwear_denim.jpg', label: 'Denim Outerwear' },
+  { url: '/images/fashion_kids_collection.jpg', label: 'Kids Playwear' },
 ];
 
 const BANNER_HREF_PRESETS = [
@@ -217,7 +220,7 @@ export function AdminDashboardClient({
   const [pOrigPrice, setPOrigPrice] = useState(2500);
   const [pDiscPrice, setPDiscPrice] = useState<string>('2150');
   const [pMaterial, setPMaterial] = useState('100% Organic Cotton');
-  const [pImageUrl, setPImageUrl] = useState('/images/fashion_men_tailored.jpg');
+  const [pImageUrl, setPImageUrl] = useState('/images/prod_men_shirt_olive.jpg');
   const [pGalleryUrls, setPGalleryUrls] = useState<string[]>([]);
   const [pSizes, setPSizes] = useState<string[]>(['S', 'M', 'L', 'XL']);
   const [pColors, setPColors] = useState<string[]>(['Black', 'White']);

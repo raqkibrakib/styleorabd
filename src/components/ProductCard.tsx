@@ -109,7 +109,7 @@ export function ProductCard({
               : `${theme.frameGradient} shadow-xs group-hover:shadow-lg`
           } transition-shadow duration-300`}
         >
-          <div className={`relative aspect-square w-full overflow-hidden rounded-[13px] ${theme.softTint}`}>
+          <div className={`relative aspect-[4/5] w-full overflow-hidden rounded-[13px] bg-[#F3F1ED] dark:bg-[#1E293B]`}>
             <Link href={`/products/${product.slug}`} className="block relative w-full h-full">
               {imgFailed ? (
                 <div className={`w-full h-full flex flex-col items-center justify-center p-4 text-center ${theme.softTint}`}>
@@ -123,7 +123,7 @@ export function ProductCard({
                     alt={title}
                     referrerPolicy="no-referrer"
                     onError={() => setImgFailed(true)}
-                    className={`w-full h-full object-cover object-top transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.06] ${
+                    className={`w-full h-full object-cover object-top transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.04] ${
                       hovered && hasSecondImage ? 'opacity-0' : 'opacity-100'
                     }`}
                   />
@@ -132,7 +132,7 @@ export function ProductCard({
                       src={secondImage}
                       alt={title}
                       referrerPolicy="no-referrer"
-                      className={`absolute inset-0 w-full h-full object-cover object-top transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.06] ${
+                      className={`absolute inset-0 w-full h-full object-cover object-top transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.04] ${
                         hovered ? 'opacity-100' : 'opacity-0'
                       }`}
                     />

@@ -62,7 +62,7 @@ export function ProductImageGallery({
     () =>
       images.length > 0
         ? images
-        : [{ id: 'fallback', imageUrl: '/images/fashion_women_atelier.jpg', altText: productName }],
+        : [{ id: 'fallback', imageUrl: '/images/prod_women_linen_ivory.jpg', altText: productName }],
     [images, productName]
   );
 

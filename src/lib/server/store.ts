@@ -105,16 +105,16 @@ function buildInitialSeed(): StoreDatabase {
   const now = new Date().toISOString();
 
   const categories: Category[] = [
-    { id: 1, parentId: null, name: 'Men', nameBn: 'পুরুষদের কালেকশন', slug: 'men', description: 'Tailored menswear, shirts, panjabis, and everyday essentials.', imageUrl: '/images/fashion_men_tailored.jpg', audience: 'men', sortOrder: 1, isActive: true },
-    { id: 2, parentId: null, name: 'Women', nameBn: 'নারীদের কালেকশন', slug: 'women', description: 'Contemporary silhouettes, linen dresses, and atelier co-ords.', imageUrl: '/images/fashion_women_atelier.jpg', audience: 'women', sortOrder: 2, isActive: true },
-    { id: 3, parentId: null, name: 'Kids', nameBn: 'বাচ্চাদের কালেকশন', slug: 'kids', description: 'Breathable organic cotton outfits for ages 2Y to 6Y.', imageUrl: '/images/fashion_kids_collection.jpg', audience: 'kids', sortOrder: 3, isActive: true },
-    { id: 4, parentId: 3, name: 'Boys', nameBn: 'ছেলেদের পোশাক', slug: 'boys', description: 'Durable cotton tees, shirts, and denim for boys.', imageUrl: '/images/fashion_kids_collection.jpg', audience: 'boys', sortOrder: 4, isActive: true },
+    { id: 1, parentId: null, name: 'Men', nameBn: 'পুরুষদের কালেকশন', slug: 'men', description: 'Tailored menswear, shirts, panjabis, and everyday essentials.', imageUrl: '/images/prod_men_shirt_olive.jpg', audience: 'men', sortOrder: 1, isActive: true },
+    { id: 2, parentId: null, name: 'Women', nameBn: 'নারীদের কালেকশন', slug: 'women', description: 'Contemporary silhouettes, linen dresses, and atelier co-ords.', imageUrl: '/images/prod_women_kurta_rosewood.jpg', audience: 'women', sortOrder: 2, isActive: true },
+    { id: 3, parentId: null, name: 'Kids', nameBn: 'বাচ্চাদের কালেকশন', slug: 'kids', description: 'Breathable organic cotton outfits for ages 2Y to 6Y.', imageUrl: '/images/prod_kids_festive_set.jpg', audience: 'kids', sortOrder: 3, isActive: true },
+    { id: 4, parentId: 3, name: 'Boys', nameBn: 'ছেলেদের পোশাক', slug: 'boys', description: 'Durable cotton tees, shirts, and denim for boys.', imageUrl: '/images/prod_kids_festive_set.jpg', audience: 'boys', sortOrder: 4, isActive: true },
     { id: 5, parentId: 3, name: 'Girls', nameBn: 'মেয়েদের পোশাক', slug: 'girls', description: 'Soft pastel co-ords, frocks, and casual denim for girls.', imageUrl: '/images/fashion_kids_collection.jpg', audience: 'girls', sortOrder: 5, isActive: true },
-    { id: 6, parentId: null, name: 'T-Shirts', nameBn: 'টি-শার্ট', slug: 't-shirts', description: 'Heavyweight 220 GSM combed cotton tees.', imageUrl: '/images/fashion_outerwear_denim.jpg', audience: 'all', sortOrder: 6, isActive: true },
-    { id: 7, parentId: 1, name: 'Shirts', nameBn: 'শার্ট', slug: 'shirts', description: 'Oxford button-downs and relaxed linen shirts.', imageUrl: '/images/fashion_men_tailored.jpg', audience: 'men', sortOrder: 7, isActive: true },
-    { id: 8, parentId: null, name: 'Jeans & Pants', nameBn: 'জিন্স ও প্যান্ট', slug: 'jeans-pants', description: 'Selvedge denim, tailored chinos, and pleated trousers.', imageUrl: '/images/fashion_men_tailored.jpg', audience: 'all', sortOrder: 8, isActive: true },
-    { id: 9, parentId: null, name: 'Hoodies & Jackets', nameBn: 'হুডি ও জ্যাকেট', slug: 'hoodies-jackets', description: 'Washed fleece hoodies and structured denim jackets.', imageUrl: '/images/fashion_outerwear_denim.jpg', audience: 'all', sortOrder: 9, isActive: true },
-    { id: 10, parentId: 1, name: 'Panjabi', nameBn: 'পাঞ্জাবি', slug: 'panjabi', description: 'Hand-embroidered cotton-silk Panjabis for festive occasions.', imageUrl: '/images/fashion_panjabi_festive.jpg', audience: 'men', sortOrder: 10, isActive: true },
+    { id: 6, parentId: null, name: 'T-Shirts', nameBn: 'টি-শার্ট', slug: 't-shirts', description: 'Heavyweight 220 GSM combed cotton tees.', imageUrl: '/images/prod_men_hoodie_charcoal.jpg', audience: 'all', sortOrder: 6, isActive: true },
+    { id: 7, parentId: 1, name: 'Shirts', nameBn: 'শার্ট', slug: 'shirts', description: 'Oxford button-downs and relaxed linen shirts.', imageUrl: '/images/prod_men_shirt_olive.jpg', audience: 'men', sortOrder: 7, isActive: true },
+    { id: 8, parentId: null, name: 'Jeans & Pants', nameBn: 'জিন্স ও প্যান্ট', slug: 'jeans-pants', description: 'Selvedge denim, tailored chinos, and pleated trousers.', imageUrl: '/images/prod_women_linen_ivory.jpg', audience: 'all', sortOrder: 8, isActive: true },
+    { id: 9, parentId: null, name: 'Hoodies & Jackets', nameBn: 'হুডি ও জ্যাকেট', slug: 'hoodies-jackets', description: 'Washed fleece hoodies and structured denim jackets.', imageUrl: '/images/prod_men_hoodie_charcoal.jpg', audience: 'all', sortOrder: 9, isActive: true },
+    { id: 10, parentId: 1, name: 'Panjabi', nameBn: 'পাঞ্জাবি', slug: 'panjabi', description: 'Hand-embroidered cotton-silk Panjabis for festive occasions.', imageUrl: '/images/prod_panjabi_noir.jpg', audience: 'men', sortOrder: 10, isActive: true },
   ];
 
   let nextVariantId = 1;
@@ -172,8 +172,8 @@ function buildInitialSeed(): StoreDatabase {
       slug: 'noir-artisanal-cotton-silk-panjabi',
       shortDescription: 'Hand-embroidered collar & placket on breathable Dhaka loom cotton-silk.',
       description: 'Crafted for Eid, weddings, and evening gatherings across Bangladesh. Woven from 70% long-staple cotton and 30% mulberry silk with delicate geometric zari embroidery along the mandarin collar and cuffs.',
-      mainImageUrl: '/images/fashion_panjabi_festive.jpg',
-      extraImages: ['/images/fashion_men_tailored.jpg'],
+      mainImageUrl: '/images/prod_panjabi_noir.jpg',
+      extraImages: ['/images/fashion_panjabi_festive.jpg'],
       categoryId: 10,
       categoryName: 'Panjabi',
       categorySlug: 'panjabi',
@@ -210,8 +210,8 @@ function buildInitialSeed(): StoreDatabase {
       slug: 'atelier-olive-oxford-tailored-shirt',
       shortDescription: 'Crisp enzyme-washed Oxford cotton shirt engineered for humid tropical days.',
       description: 'Designed for effortless Dhaka office-to-dinner wear. Features mother-of-pearl buttons, single-needle side seams, and a breathable 155 GSM Oxford weave that softens with every wash.',
-      mainImageUrl: '/images/fashion_men_tailored.jpg',
-      extraImages: ['/images/hero_fashion_campaign.jpg'],
+      mainImageUrl: '/images/prod_men_shirt_olive.jpg',
+      extraImages: ['/images/prod_panjabi_noir.jpg'],
       categoryId: 7,
       categoryName: 'Shirts',
       categorySlug: 'shirts',
@@ -248,7 +248,7 @@ function buildInitialSeed(): StoreDatabase {
       slug: 'alabaster-belted-linen-dress-set',
       shortDescription: 'Architectural sleeveless longline tunic paired with wide-leg linen trousers.',
       description: 'An elevated modest-contemporary two-piece tailored from pre-shrunk European flax linen blend. Features concealed side pockets, adjustable waist sash, and ultra-breathable drape suited for Bangladesh summers.',
-      mainImageUrl: '/images/fashion_women_atelier.jpg',
+      mainImageUrl: '/images/prod_women_linen_ivory.jpg',
       extraImages: ['/images/hero_fashion_campaign.jpg'],
       categoryId: 2,
       categoryName: 'Women',
@@ -287,7 +287,7 @@ function buildInitialSeed(): StoreDatabase {
       shortDescription: 'Structured 13oz raw indigo denim jacket with brushed antique brass hardware.',
       description: 'Built to develop unique character over years of wear. Cut in a relaxed boxy silhouette ideal for layering over heavyweight tees and hoodies.',
       mainImageUrl: '/images/fashion_outerwear_denim.jpg',
-      extraImages: ['/images/fashion_men_tailored.jpg'],
+      extraImages: ['/images/prod_men_hoodie_charcoal.jpg'],
       categoryId: 9,
       categoryName: 'Hoodies & Jackets',
       categorySlug: 'hoodies-jackets',
@@ -323,7 +323,8 @@ function buildInitialSeed(): StoreDatabase {
       slug: 'washed-charcoal-420gsm-boxy-hoodie',
       shortDescription: 'Double-lined hood, drop-shoulder streetwear cut, and enzyme-washed fleece.',
       description: 'Our signature heavyweight winter fleece crafted in Savar with 100% brushed French terry cotton. Pre-washed for zero shrinkage and a soft vintage hand-feel.',
-      mainImageUrl: '/images/fashion_outerwear_denim.jpg',
+      mainImageUrl: '/images/prod_men_hoodie_charcoal.jpg',
+      extraImages: ['/images/fashion_outerwear_denim.jpg'],
       categoryId: 9,
       categoryName: 'Hoodies & Jackets',
       categorySlug: 'hoodies-jackets',
@@ -360,7 +361,7 @@ function buildInitialSeed(): StoreDatabase {
       slug: 'tapered-raw-indigo-selvedge-jeans',
       shortDescription: 'Stretch-comfort 12oz selvedge denim with clean tapered ankle profile.',
       description: 'Precision-cut everyday denim with 2% elastane recovery so knees never bag out. Finished with reinforced copper rivets and chain-stitched hems.',
-      mainImageUrl: '/images/fashion_men_tailored.jpg',
+      mainImageUrl: '/images/prod_men_shirt_olive.jpg',
       extraImages: ['/images/fashion_outerwear_denim.jpg'],
       categoryId: 8,
       categoryName: 'Jeans & Pants',
@@ -397,8 +398,8 @@ function buildInitialSeed(): StoreDatabase {
       slug: 'supima-minimalist-crewneck-tshirt',
       shortDescription: 'Silky 220 GSM interlock cotton tee that holds its collar shape all day.',
       description: 'The foundation of a modern wardrobe. Knit from extra-long staple cotton with a dense ribbed collar and breathable relaxed fit.',
-      mainImageUrl: '/images/fashion_outerwear_denim.jpg',
-      extraImages: ['/images/hero_fashion_campaign.jpg'],
+      mainImageUrl: '/images/prod_men_hoodie_charcoal.jpg',
+      extraImages: ['/images/prod_men_shirt_olive.jpg'],
       categoryId: 6,
       categoryName: 'T-Shirts',
       categorySlug: 't-shirts',
@@ -437,7 +438,7 @@ function buildInitialSeed(): StoreDatabase {
       shortDescription: 'Single-breasted relaxed linen blazer with matching high-rise pleated trousers.',
       description: 'Sophisticated warm-weather tailoring. Fully breathable Bemberg lining with structured shoulders and fluid drape.',
       mainImageUrl: '/images/hero_fashion_campaign.jpg',
-      extraImages: ['/images/fashion_women_atelier.jpg'],
+      extraImages: ['/images/prod_women_linen_ivory.jpg'],
       categoryId: 2,
       categoryName: 'Women',
       categorySlug: 'women',
@@ -582,7 +583,7 @@ function buildInitialSeed(): StoreDatabase {
       shortDescription: 'Clean side-slit linen tunic paired with wide tailored charcoal culottes.',
       description: 'Effortless monochrome elegance from morning studio meetings to evening dinners. Wrinkle-resistant cotton-linen blend.',
       mainImageUrl: '/images/hero_fashion_campaign.jpg',
-      extraImages: ['/images/fashion_women_atelier.jpg'],
+      extraImages: ['/images/prod_women_linen_ivory.jpg'],
       categoryId: 8,
       categoryName: 'Jeans & Pants',
       categorySlug: 'jeans-pants',
@@ -618,8 +619,8 @@ function buildInitialSeed(): StoreDatabase {
       slug: 'rosewood-satin-midi-kurta-palazzo',
       shortDescription: 'Flowy satin-cotton kurta with delicate cuff piping and wide palazzo trousers.',
       description: 'Breathable festive-casual women ensemble tailored for Dhaka day events and dinner outings. Soft crease-resistant satin-blend finish.',
-      mainImageUrl: '/images/fashion_women_atelier.jpg',
-      extraImages: ['/images/hero_fashion_campaign.jpg'],
+      mainImageUrl: '/images/prod_women_kurta_rosewood.jpg',
+      extraImages: ['/images/prod_women_linen_ivory.jpg'],
       categoryId: 2,
       categoryName: 'Women',
       categorySlug: 'women',
@@ -655,7 +656,7 @@ function buildInitialSeed(): StoreDatabase {
       slug: 'dhaka-breeze-striped-cuban-shirt',
       shortDescription: 'Relaxed camp-collar linen-cotton summer shirt for weekend & coastal wear.',
       description: 'Featherweight 145 GSM open-weave cotton-linen keeps airflow high in tropical weather. Pairs smoothly with chinos or relaxed denim.',
-      mainImageUrl: '/images/fashion_men_tailored.jpg',
+      mainImageUrl: '/images/prod_men_shirt_olive.jpg',
       categoryId: 7,
       categoryName: 'Shirts',
       categorySlug: 'shirts',
@@ -691,8 +692,8 @@ function buildInitialSeed(): StoreDatabase {
       slug: 'gulshan-heritage-jamdani-capsule-coord',
       shortDescription: 'Small-batch Dhaka woven motif capsule with matching belt & scarf accent.',
       description: 'Numbered limited edition run celebrating Bangladeshi handloom artistry in a crisp contemporary silhouette.',
-      mainImageUrl: '/images/fashion_panjabi_festive.jpg',
-      extraImages: ['/images/fashion_women_atelier.jpg'],
+      mainImageUrl: '/images/prod_women_kurta_rosewood.jpg',
+      extraImages: ['/images/prod_panjabi_noir.jpg'],
       categoryId: 10,
       categoryName: 'Panjabi',
       categorySlug: 'panjabi',
@@ -728,7 +729,7 @@ function buildInitialSeed(): StoreDatabase {
       slug: 'banani-oversized-drop-shoulder-tee',
       shortDescription: '240 GSM heavy jersey boxy streetwear tee with crisp puff-print back motif.',
       description: 'Street-ready relaxed cut engineered for comfort. Pre-shrunk combed cotton with thick rib-knit neckline.',
-      mainImageUrl: '/images/fashion_outerwear_denim.jpg',
+      mainImageUrl: '/images/prod_men_hoodie_charcoal.jpg',
       categoryId: 6,
       categoryName: 'T-Shirts',
       categorySlug: 't-shirts',
@@ -765,7 +766,7 @@ function buildInitialSeed(): StoreDatabase {
       slug: 'executive-sand-stretch-chino-trousers',
       shortDescription: 'Slim-tapered brushed twill chinos built for smart office & daily comfort.',
       description: 'Soft-touch peached cotton twill with 2% stretch, deep coin pocket, and neat ankle finish.',
-      mainImageUrl: '/images/fashion_men_tailored.jpg',
+      mainImageUrl: '/images/prod_men_hoodie_charcoal.jpg',
       categoryId: 8,
       categoryName: 'Jeans & Pants',
       categorySlug: 'jeans-pants',
@@ -802,7 +803,7 @@ function buildInitialSeed(): StoreDatabase {
       slug: 'dhaka-polo-pique-breathable-tee',
       shortDescription: 'Honeycomb pique knit polo with contrast tipped collar for smart casual days.',
       description: 'Light, crisp honeycomb weave designed to stay cool outdoors while keeping a polished collar shape.',
-      mainImageUrl: '/images/fashion_men_tailored.jpg',
+      mainImageUrl: '/images/prod_men_shirt_olive.jpg',
       categoryId: 6,
       categoryName: 'T-Shirts',
       categorySlug: 't-shirts',
@@ -839,8 +840,8 @@ function buildInitialSeed(): StoreDatabase {
       slug: 'monsoon-breeze-floral-lawn-kurti',
       shortDescription: 'Soft printed Swiss lawn cotton kurti with breathable side slits.',
       description: 'Designed for daily university, office, and casual gatherings across Bangladesh with colorfast digital prints.',
-      mainImageUrl: '/images/hero_fashion_campaign.jpg',
-      extraImages: ['/images/fashion_women_atelier.jpg'],
+      mainImageUrl: '/images/prod_women_kurta_rosewood.jpg',
+      extraImages: ['/images/prod_women_linen_ivory.jpg'],
       categoryId: 2,
       categoryName: 'Women',
       categorySlug: 'women',
@@ -876,8 +877,8 @@ function buildInitialSeed(): StoreDatabase {
       slug: 'junior-festive-cotton-panjabi-set',
       shortDescription: 'Soft breathable cotton Panjabi with matching elastic pajama for ages 2Y–6Y.',
       description: 'Festive charm without stiff fabrics. Smooth seams, wooden-look buttons, and airy cotton perfect for kids.',
-      mainImageUrl: '/images/fashion_kids_collection.jpg',
-      extraImages: ['/images/fashion_panjabi_festive.jpg'],
+      mainImageUrl: '/images/prod_kids_festive_set.jpg',
+      extraImages: ['/images/prod_panjabi_noir.jpg'],
       categoryId: 4,
       categoryName: 'Boys',
       categorySlug: 'boys',
@@ -913,8 +914,8 @@ function buildInitialSeed(): StoreDatabase {
       slug: 'gulshan-silk-blend-palazzo-set',
       shortDescription: 'Flowing embroidered kameez with wide-leg palazzo and printed chiffon dupatta.',
       description: 'Graceful three-piece modest ensemble tailored for evening invitations and festive gatherings in Dhaka.',
-      mainImageUrl: '/images/fashion_women_atelier.jpg',
-      extraImages: ['/images/hero_fashion_campaign.jpg'],
+      mainImageUrl: '/images/prod_women_linen_ivory.jpg',
+      extraImages: ['/images/prod_women_kurta_rosewood.jpg'],
       categoryId: 2,
       categoryName: 'Women',
       categorySlug: 'women',
@@ -950,7 +951,7 @@ function buildInitialSeed(): StoreDatabase {
       slug: 'baridhara-linen-mandarin-shirt',
       shortDescription: 'Lightweight washed European flax shirt with concealed placket and roll-tab sleeves.',
       description: 'Effortless summer sophistication designed for humid Bangladesh afternoons and rooftop dinners.',
-      mainImageUrl: '/images/fashion_men_tailored.jpg',
+      mainImageUrl: '/images/prod_men_shirt_olive.jpg',
       categoryId: 7,
       categoryName: 'Shirts',
       categorySlug: 'shirts',
@@ -1024,6 +1025,7 @@ function buildInitialSeed(): StoreDatabase {
       shortDescription: 'Heavy 320 GSM cotton-twill utility jacket with matte snaps and chest pockets.',
       description: 'Ideal evening windbreaker for Dhaka winters and AC studios, pairing cleanly with relaxed denim.',
       mainImageUrl: '/images/fashion_outerwear_denim.jpg',
+      extraImages: ['/images/prod_men_hoodie_charcoal.jpg'],
       categoryId: 9,
       categoryName: 'Hoodies & Jackets',
       categorySlug: 'hoodies-jackets',
@@ -1661,9 +1663,47 @@ function hydrateFromDisk(): StoreDatabase | null {
           return b;
         })
       : seed.banners;
+    const legacyProductImgs = new Set([
+      '/images/fashion_panjabi_festive.jpg',
+      '/images/fashion_men_tailored.jpg',
+      '/images/fashion_women_atelier.jpg',
+      '/images/fashion_outerwear_denim.jpg',
+      '/images/fashion_kids_collection.jpg',
+      '/images/hero_fashion_campaign.jpg',
+    ]);
+    const seedCategoryBySlug = new Map(seed.categories.map((c) => [c.slug, c]));
+    const migratedCategories = Array.isArray(parsed.categories)
+      ? parsed.categories.map((c) => {
+          const seedCat = seedCategoryBySlug.get(c.slug);
+          if (seedCat && (!c.imageUrl || legacyProductImgs.has(c.imageUrl))) {
+            return { ...c, imageUrl: seedCat.imageUrl };
+          }
+          return c;
+        })
+      : seed.categories;
+    const seedProductBySlug = new Map(seed.products.map((p) => [p.slug, p]));
+    const migratedProducts = Array.isArray(parsed.products)
+      ? parsed.products.map((p) => {
+          const seedProd = seedProductBySlug.get(p.slug);
+          if (seedProd && (!p.mainImageUrl || legacyProductImgs.has(p.mainImageUrl))) {
+            return {
+              ...p,
+              mainImageUrl: seedProd.mainImageUrl,
+              galleryImages: seedProd.galleryImages.map((g, idx) => ({
+                ...g,
+                id: p.galleryImages?.[idx]?.id ?? g.id,
+                productId: p.id,
+              })),
+            };
+          }
+          return p;
+        })
+      : seed.products;
     return {
       ...seed,
       ...parsed,
+      categories: migratedCategories,
+      products: migratedProducts,
       banners: migratedBanners,
       settings: { ...seed.settings, ...(parsed.settings || {}) },
       wishlists: new Map(Array.isArray(parsed.wishlists) ? parsed.wishlists : []),
