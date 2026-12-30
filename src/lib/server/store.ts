@@ -23,6 +23,8 @@ import type {
   ProfileUser,
   ReturnRequest,
   ShippingZone,
+  SmtpDeliveryLog,
+  SmtpIntegrationConfig,
   StoreSettings,
   UserRole,
   WebhookDeliveryLog,
@@ -66,6 +68,8 @@ export interface StoreDatabase {
   webhooks: WebhookEndpoint[];
   webhookLogs: WebhookDeliveryLog[];
   courierIntegrations: CourierIntegrationConfig[];
+  smtpConfig: SmtpIntegrationConfig;
+  smtpLogs: SmtpDeliveryLog[];
   seq: {
     category: number;
     product: number;
@@ -89,6 +93,7 @@ export interface StoreDatabase {
     apiKey: number;
     webhook: number;
     webhookLog: number;
+    smtpLog: number;
   };
 }
 
@@ -1598,6 +1603,25 @@ function buildInitialSeed(): StoreDatabase {
         autoSyncOnShip: false,
       },
     ],
+    smtpConfig: {
+      enabled: false,
+      provider: 'custom',
+      host: '',
+      port: 587,
+      secure: false,
+      username: '',
+      passwordEncrypted: null,
+      fromName: 'STYLEORA',
+      fromEmail: '',
+      adminAlertEmail: 'support@styleora.com.bd',
+      notifyOnOrder: true,
+      notifyOnMessage: true,
+      lastTestedAt: null,
+      lastTestStatus: null,
+      lastTestMessage: null,
+      updatedAt: null,
+    },
+    smtpLogs: [],
     seq: {
       category: 10,
       product: 24,
@@ -1621,6 +1645,7 @@ function buildInitialSeed(): StoreDatabase {
       apiKey: 0,
       webhook: 0,
       webhookLog: 0,
+      smtpLog: 0,
     },
   };
 }
@@ -1717,6 +1742,10 @@ function hydrateFromDisk(): StoreDatabase | null {
       courierIntegrations: Array.isArray(parsed.courierIntegrations)
         ? parsed.courierIntegrations
         : seed.courierIntegrations,
+      smtpConfig: parsed.smtpConfig
+        ? { ...seed.smtpConfig, ...parsed.smtpConfig }
+        : seed.smtpConfig,
+      smtpLogs: Array.isArray(parsed.smtpLogs) ? parsed.smtpLogs : seed.smtpLogs,
       seq: { ...seed.seq, ...(parsed.seq || {}) },
     };
   } catch (err) {

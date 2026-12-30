@@ -9,6 +9,15 @@ import {
   validateWebhookTargetUrl,
 } from '@/lib/server/integrations';
 import { getPaymentGatewayCapabilities } from '@/lib/server/payments';
+import {
+  encryptSmtpPassword,
+  getSmtpPublicView,
+  isValidEmail,
+  isValidProviderPreset,
+  stripHeaderNewlines,
+  validateSmtpHost,
+  verifyAndTestSmtp,
+} from '@/lib/server/smtp';
 import type { ApiKeyRecord, WebhookEventType } from '@/types/fashion';
 
 export const dynamic = 'force-dynamic';
@@ -43,6 +52,8 @@ export async function GET(req: NextRequest) {
     webhookLogs: db.webhookLogs.slice(0, 30),
     couriers: getCourierIntegrationStatus(),
     paymentGateways: getPaymentGatewayCapabilities(),
+    smtp: getSmtpPublicView(),
+    smtpLogs: db.smtpLogs.slice(0, 20),
   });
 }
 
@@ -200,6 +211,96 @@ export async function POST(req: NextRequest) {
     if (typeof body.pickupHub === 'string') target.pickupHub = body.pickupHub.trim().slice(0, 80);
     persistStoreDb();
     return NextResponse.json({ courier: target });
+  }
+
+  if (action === 'save_smtp') {
+    const enabled = Boolean(body.enabled);
+    const provider = isValidProviderPreset(body.provider);
+    const rawHost = String(body.host || '').trim();
+    const portNum = Number(body.port ?? 587);
+    const secure = Boolean(body.secure);
+    const username = stripHeaderNewlines(String(body.username || ''), 160);
+    const rawPassword = typeof body.password === 'string' ? body.password : '';
+    const fromName = stripHeaderNewlines(String(body.fromName || db.settings.brandName || 'STYLEORA'), 80);
+    const fromEmail = String(body.fromEmail || '').trim();
+    const adminAlertEmail = String(body.adminAlertEmail || '').trim();
+    const notifyOnOrder = typeof body.notifyOnOrder === 'boolean' ? body.notifyOnOrder : true;
+    const notifyOnMessage = typeof body.notifyOnMessage === 'boolean' ? body.notifyOnMessage : true;
+
+    if (!Number.isInteger(portNum) || portNum < 1 || portNum > 65535) {
+      return NextResponse.json({ error: 'SMTP port must be between 1 and 65535.' }, { status: 400 });
+    }
+
+    if (enabled || rawHost) {
+      const hostCheck = validateSmtpHost(rawHost);
+      if (!hostCheck.valid || !hostCheck.host) {
+        return NextResponse.json({ error: hostCheck.error || 'Invalid SMTP host.' }, { status: 400 });
+      }
+      db.smtpConfig.host = hostCheck.host;
+    } else {
+      db.smtpConfig.host = '';
+    }
+
+    if ((enabled || fromEmail) && !isValidEmail(fromEmail)) {
+      return NextResponse.json({ error: 'Please enter a valid Sender (From) email address.' }, { status: 400 });
+    }
+
+    if (adminAlertEmail && !isValidEmail(adminAlertEmail)) {
+      return NextResponse.json({ error: 'Please enter a valid Admin Alert email address.' }, { status: 400 });
+    }
+
+    db.smtpConfig.enabled = enabled;
+    db.smtpConfig.provider = provider;
+    db.smtpConfig.port = portNum;
+    db.smtpConfig.secure = secure;
+    db.smtpConfig.username = username;
+    if (rawPassword.length > 0) {
+      db.smtpConfig.passwordEncrypted = encryptSmtpPassword(rawPassword);
+    }
+    db.smtpConfig.fromName = fromName;
+    db.smtpConfig.fromEmail = fromEmail;
+    db.smtpConfig.adminAlertEmail = adminAlertEmail;
+    db.smtpConfig.notifyOnOrder = notifyOnOrder;
+    db.smtpConfig.notifyOnMessage = notifyOnMessage;
+    db.smtpConfig.updatedAt = new Date().toISOString();
+
+    persistStoreDb();
+    return NextResponse.json({ ok: true, smtp: getSmtpPublicView() });
+  }
+
+  if (action === 'test_smtp') {
+    const recipient = String(body.toEmail || '').trim();
+    const result = await verifyAndTestSmtp(recipient || undefined);
+    return NextResponse.json({
+      ok: result.ok,
+      message: result.message,
+      log: result.log,
+      smtp: getSmtpPublicView(),
+      smtpLogs: db.smtpLogs.slice(0, 20),
+    });
+  }
+
+  if (action === 'clear_smtp') {
+    db.smtpConfig = {
+      enabled: false,
+      provider: 'custom',
+      host: '',
+      port: 587,
+      secure: false,
+      username: '',
+      passwordEncrypted: null,
+      fromName: db.settings.brandName || 'STYLEORA',
+      fromEmail: '',
+      adminAlertEmail: db.settings.supportEmail || '',
+      notifyOnOrder: true,
+      notifyOnMessage: true,
+      lastTestedAt: null,
+      lastTestStatus: null,
+      lastTestMessage: null,
+      updatedAt: new Date().toISOString(),
+    };
+    persistStoreDb();
+    return NextResponse.json({ ok: true, smtp: getSmtpPublicView() });
   }
 
   if (action === 'force_backup') {

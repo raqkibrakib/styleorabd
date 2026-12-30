@@ -1349,7 +1349,7 @@ export function AdminDashboardClient({
         },
         {
           id: 'integrations',
-          label: lang === 'bn' ? 'API, ওয়েববুক ও AI' : 'Backend, API & AI',
+          label: lang === 'bn' ? 'API, SMTP, ওয়েববুক ও AI' : 'Backend, SMTP & API',
           icon: Webhook,
         },
       ],

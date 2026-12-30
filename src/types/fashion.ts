@@ -457,3 +457,33 @@ export interface CourierIntegrationConfig {
   autoSyncOnShip: boolean;
 }
 
+export interface SmtpIntegrationConfig {
+  enabled: boolean;
+  provider: 'custom' | 'gmail' | 'brevo' | 'zoho' | 'mailgun' | 'resend';
+  host: string;
+  port: number;
+  secure: boolean;
+  username: string;
+  passwordEncrypted: string | null;
+  fromName: string;
+  fromEmail: string;
+  adminAlertEmail: string;
+  notifyOnOrder: boolean;
+  notifyOnMessage: boolean;
+  lastTestedAt: string | null;
+  lastTestStatus: 'ok' | 'error' | null;
+  lastTestMessage: string | null;
+  updatedAt: string | null;
+}
+
+export interface SmtpDeliveryLog {
+  id: number;
+  kind: 'test' | 'order_admin' | 'order_customer' | 'contact_admin';
+  to: string;
+  subject: string;
+  success: boolean;
+  messageId: string | null;
+  error: string | null;
+  durationMs: number;
+  createdAt: string;
+}

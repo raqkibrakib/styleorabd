@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getStoreDb, persistStoreDb } from '@/lib/server/store';
 import { dispatchWebhookEvent } from '@/lib/server/integrations';
+import { sendCustomerMessageAlertEmail } from '@/lib/server/smtp';
 
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => ({}));
@@ -53,6 +54,7 @@ export async function POST(req: NextRequest) {
   });
 
   persistStoreDb();
+  void sendCustomerMessageAlertEmail(entry);
   void dispatchWebhookEvent('customer.message', entry);
 
   return NextResponse.json({ ok: true, customerMessage: entry }, { status: 201 });

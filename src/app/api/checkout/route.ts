@@ -11,6 +11,7 @@ import {
   validateAndComputeCoupon,
 } from '@/lib/server/store';
 import { dispatchWebhookEvent } from '@/lib/server/integrations';
+import { sendOrderNotificationEmails } from '@/lib/server/smtp';
 import { getAuthenticatedUser } from '@/lib/server/auth';
 import { initiateGatewayPayment } from '@/lib/server/payments';
 import { validateBangladeshPhone } from '@/lib/bangladesh';
@@ -307,6 +308,7 @@ export async function POST(req: NextRequest) {
 
   await syncOrderToSupabaseIfConfigured(order);
   persistStoreDb();
+  void sendOrderNotificationEmails(order);
   void dispatchWebhookEvent('order.created', {
     orderId: order.id,
     orderNumber: order.orderNumber,
