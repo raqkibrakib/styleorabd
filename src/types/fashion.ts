@@ -487,3 +487,26 @@ export interface SmtpDeliveryLog {
   durationMs: number;
   createdAt: string;
 }
+
+export type TrafficSourceType = 'direct' | 'organic' | 'social' | 'campaign' | 'referral';
+export type DeviceType = 'mobile' | 'desktop' | 'tablet';
+
+export interface SiteAnalyticsDailyBucket {
+  date: string; // YYYY-MM-DD
+  pageViews: number;
+  productViews: number;
+  uniqueHashes: string[]; // SHA-256 truncated daily visitor hashes (no raw IP/PII)
+  sources: Record<TrafficSourceType, number>;
+  devices: Record<DeviceType, number>;
+  pages: Record<string, number>;
+  products: Record<string, number>; // product slug -> view count
+  searches: Record<string, number>; // normalized query -> count
+}
+
+export interface SiteAnalyticsState {
+  totalPageViews: number;
+  totalProductViews: number;
+  daily: Record<string, SiteAnalyticsDailyBucket>;
+  updatedAt: string | null;
+}
+

@@ -15,6 +15,7 @@ import {
   AlertTriangle,
   ArrowDown,
   ArrowUp,
+  BarChart3,
   Check,
   ChevronRight,
   Copy,
@@ -1335,17 +1336,22 @@ export function AdminDashboardClient({
       ],
     },
     {
+      groupLabel: lang === 'bn' ? 'SEO ও গ্রোথ' : 'SEO & Growth',
+      items: [
+        {
+          id: 'seo',
+          label: lang === 'bn' ? 'SEO ও অ্যানালিটিক্স' : 'SEO & Analytics',
+          icon: BarChart3,
+        },
+      ],
+    },
+    {
       groupLabel: lang === 'bn' ? 'সেটিংস ও ইন্টিগ্রেশন' : 'Configuration',
       items: [
         {
           id: 'settings',
           label: lang === 'bn' ? 'স্টোর, ম্যাপ ও পেমেন্ট' : 'Store, Map & Payments',
           icon: Store,
-        },
-        {
-          id: 'seo',
-          label: lang === 'bn' ? 'SEO ও অ্যানালিটিক্স' : 'SEO & Analytics',
-          icon: Search,
         },
         {
           id: 'integrations',
@@ -4469,7 +4475,16 @@ export function AdminDashboardClient({
       ) : null}
 
       {/* TAB 8: SEO & ANALYTICS */}
-      {tab === 'seo' ? <AdminSeoPanel lang={lang} showToast={showToast} /> : null}
+      {tab === 'seo' ? (
+        <AdminSeoPanel
+          lang={lang}
+          showToast={showToast}
+          onSettingsUpdated={(updated) => {
+            setSettingsDraft((prev) => (prev ? { ...prev, ...updated } : prev));
+            void refreshStoreConfig();
+          }}
+        />
+      ) : null}
 
       {/* TAB 9: BACKEND, EXTERNAL REST APIs, WEBHOOKS, COURIERS & AI */}
       {tab === 'integrations' ? (

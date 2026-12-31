@@ -19,6 +19,7 @@ import { RouteProgress } from '@/components/RouteProgress';
 import { AiStylistWidget } from '@/components/AiStylistWidget';
 import { JsonLd } from '@/components/JsonLd';
 import { AnalyticsScripts } from '@/components/AnalyticsScripts';
+import { AnalyticsTracker } from '@/components/AnalyticsTracker';
 import {
   buildOrganizationJsonLd,
   buildWebSiteJsonLd,
@@ -182,6 +183,7 @@ export default function RootLayout({
         <StoreProvider>
           <Suspense fallback={null}>
             <RouteProgress />
+            <AnalyticsTracker gaMeasurementId={effective.gaMeasurementId} />
           </Suspense>
           <Header />
           <CartDrawer />

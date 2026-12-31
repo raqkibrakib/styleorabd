@@ -7,6 +7,7 @@ import {
   resolveEffectiveSeoConfig,
   sanitizeIndexNowKey,
 } from '@/lib/seo-integrations';
+import { summarizeSiteAnalytics } from '@/lib/analytics';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,6 +16,9 @@ export async function GET(req: NextRequest) {
   if (!hasRole(user, ['super_admin', 'admin'])) {
     return NextResponse.json({ error: 'Admin authorization required.' }, { status: 403 });
   }
+
+  const rawRange = Number(req.nextUrl.searchParams.get('range') || 14);
+  const rangeDays = [7, 14, 30].includes(rawRange) ? rawRange : 14;
 
   const db = getStoreDb();
   const siteUrl = getSiteUrl();
@@ -26,11 +30,28 @@ export async function GET(req: NextRequest) {
     siteUrl,
   });
   const effective = resolveEffectiveSeoConfig(db.settings);
+  const analytics = summarizeSiteAnalytics({
+    state: db.siteAnalytics,
+    products: db.products,
+    orders: db.orders,
+    rangeDays,
+  });
+
+  const publishedProducts = db.products.filter((p) => p.isPublished).length;
+  const activeCategories = db.categories.filter((c) => c.isActive).length;
+  const totalSitemapUrls = 24 + publishedProducts;
 
   return NextResponse.json({
     siteUrl,
     indexNowConfigured,
     audit,
+    analytics,
+    sitemapStats: {
+      totalUrls: totalSitemapUrls,
+      staticPages: 24,
+      productPages: publishedProducts,
+      categories: activeCategories,
+    },
     settings: {
       seoTitle: db.settings.seoTitle || '',
       seoDescription: db.settings.seoDescription || '',
@@ -53,3 +74,4 @@ export async function GET(req: NextRequest) {
     },
   });
 }
+

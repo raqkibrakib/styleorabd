@@ -23,6 +23,7 @@ import type {
   ProfileUser,
   ReturnRequest,
   ShippingZone,
+  SiteAnalyticsState,
   SmtpDeliveryLog,
   SmtpIntegrationConfig,
   StoreSettings,
@@ -32,6 +33,7 @@ import type {
 } from '@/types/fashion';
 import { createAdminSupabaseClient, isSupabaseAdminConfigured } from '@/lib/supabase/admin';
 import { searchAndRankProducts } from '@/lib/product-search';
+import { createEmptyAnalyticsState } from '@/lib/analytics';
 
 export interface LocalAuthRecord {
   userId: string;
@@ -70,6 +72,7 @@ export interface StoreDatabase {
   courierIntegrations: CourierIntegrationConfig[];
   smtpConfig: SmtpIntegrationConfig;
   smtpLogs: SmtpDeliveryLog[];
+  siteAnalytics: SiteAnalyticsState;
   seq: {
     category: number;
     product: number;
@@ -1622,6 +1625,7 @@ function buildInitialSeed(): StoreDatabase {
       updatedAt: null,
     },
     smtpLogs: [],
+    siteAnalytics: createEmptyAnalyticsState(),
     seq: {
       category: 10,
       product: 24,
@@ -1746,6 +1750,15 @@ function hydrateFromDisk(): StoreDatabase | null {
         ? { ...seed.smtpConfig, ...parsed.smtpConfig }
         : seed.smtpConfig,
       smtpLogs: Array.isArray(parsed.smtpLogs) ? parsed.smtpLogs : seed.smtpLogs,
+      siteAnalytics:
+        parsed.siteAnalytics && typeof parsed.siteAnalytics === 'object' && parsed.siteAnalytics.daily
+          ? {
+              totalPageViews: Number(parsed.siteAnalytics.totalPageViews) || 0,
+              totalProductViews: Number(parsed.siteAnalytics.totalProductViews) || 0,
+              daily: parsed.siteAnalytics.daily,
+              updatedAt: parsed.siteAnalytics.updatedAt || null,
+            }
+          : seed.siteAnalytics,
       seq: { ...seed.seq, ...(parsed.seq || {}) },
     };
   } catch (err) {
